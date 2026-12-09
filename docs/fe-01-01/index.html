@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PACC · Referencia FE-01-01</title>
+<link rel="stylesheet" href="styles.css">
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header><strong>PACC / Planificación institucional</strong><p>Prototipo FE-01-01 · datos sintéticos · sin conexión ni guardado</p></header>
+<section class="controls" aria-label="Controles del prototipo">
+<label>Perfil de demostración<select id="perfil"><option value="planificador">Planificador</option><option value="aprobador">Aprobador de área</option></select></label>
+<label>Institución<select id="institucion"><option>Institución A (demo)</option><option>Institución B (demo)</option></select></label>
+<label>Ejercicio fiscal<select id="ejercicio"><option>2026</option><option>2027</option></select></label>
+<label>Estado de referencia<select id="estado"><option value="listo">Con datos</option><option value="carga">Carga</option><option value="vacio">Sin registros</option><option value="filtro">Sin coincidencias</option><option value="error">Error de lectura</option><option value="denegado">Acceso denegado</option><option value="conflicto">Conflicto de revisión</option><option value="sesion">Sesión vencida</option></select></label>
+</section>
+<div class="layout"><nav aria-label="Navegación principal" id="menu"></nav>
+<main id="contenido" tabindex="-1"><p id="contexto"></p><h1 id="titulo" tabindex="-1"></h1><p id="aviso" role="status" aria-live="polite"></p><div id="pantalla"></div></main></div>
+<footer>Propuesta RNF-005 · permisos reales y ámbito siempre validados por el servidor.</footer>
+<script src="prototype.js"></script>
+</html>
