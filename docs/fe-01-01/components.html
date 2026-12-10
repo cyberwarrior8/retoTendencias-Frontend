@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PACC · Componentes de referencia</title><link rel="stylesheet" href="styles.css">
+<a class="skip" href="#componentes">Saltar al contenido</a>
+<header><strong>PACC / Componentes comunes</strong><p>Referencia reutilizable sin dependencias · datos sintéticos</p></header>
+<main id="componentes" tabindex="-1"><h1>Catálogo de componentes</h1><p><a href="index.html">Volver al prototipo de navegación</a></p>
+<p>Ejemplos locales. Ninguna acción envía ni guarda datos institucionales.</p>
+<section class="panel"><h2>Estados de proceso</h2><div id="badges" class="actions"></div></section>
+<div id="notice"></div>
+<section class="panel"><h2>Formulario y resumen de errores</h2><div id="summary"></div><form id="example-form" novalidate><div id="fields"></div><button type="submit">Validar campos</button></form><p id="form-result" role="status"></p></section>
+<section class="panel"><h2>Confirmación de descarte</h2><button type="button" id="open-dialog">Probar confirmación</button><p id="dialog-result" role="status"></p></section>
+<section class="panel"><h2>Filtros y paginación</h2><form id="filters"><label>Buscar referencia<input name="query" type="search"></label><button>Aplicar filtros</button><button type="reset">Limpiar filtros</button></form><p id="results" role="status"></p><ul id="rows"></ul><div id="pager"></div></section>
+<section class="panel"><h2>Techos por ámbito</h2><p>Cero es un saldo, sin configuración indica ausencia. Importes suministrados como texto por el consumidor; no se calculan reglas de presupuesto.</p><div id="budgets" class="cards"></div></section>
+<section class="panel"><h2>Historial y procedencia</h2><div id="timeline"></div></section>
+</main><footer>Propuesta FE-01-01 · pendiente de integración en el stack definitivo.</footer>
+<script src="components.js"></script><script src="gallery.js"></script></html>
