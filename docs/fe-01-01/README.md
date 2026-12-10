@@ -3,8 +3,8 @@
 Fecha: 2026-12-08. Autor: Fernando. Revisión independiente pendiente: Engels.
 Requisito: RNF-005. Estado: propuesta de diseño verificable, sin autenticación ni API.
 
-Abrir `index.html` en el navegador. Para pruebas automatizadas, servir esta carpeta con `python -m http.server 5181 --bind 127.0.0.1`.
-Los selectores de perfil/estado son herramientas de demostración; no aparecerán como controles de autorización en producción. Todos los datos son sintéticos. El prototipo no guarda operaciones; conserva únicamente un comentario demo en sessionStorage y lo descarta al cambiar contexto.
+Abrir `index.html` en el navegador. Para pruebas automatizadas, ejecutar verify.cjs; inicia su propio servidor temporal.
+Los selectores de perfil/estado son herramientas de demostración; no aparecerán como controles de autorización en producción. Todos los datos son sintéticos. El prototipo no guarda operaciones; conserva comentarios demo en memoria por pantalla. Antes de cambiar contexto con un borrador, permite seguir editando o descartarlo explícitamente. La recarga pierde esta memoria.
 
 ## Estructura y mapa propuesto
 
@@ -71,3 +71,8 @@ FE-02-01 puede usar React Router para rutas anidadas/retorno y un proveedor de c
 
 Ejecutar `verify.cjs` usando Playwright y axe del ensayo ORQ-02-02 (ver EVIDENCIA.md). Revisar además teclado manual, lector de pantalla, zoom, densidad con datos largos e identidad institucional antes de aceptar WCAG 2.1 AA. Una prueba axe no certifica cumplimiento completo.
 Engels debe revisar los mapas y componentes antes de cerrar FE-01-01. Raimond/equipo confirman capacidades, DEC-02/04/05/09/10 y códigos del contrato. La seguridad de tenant, sesión y solicitudes pendientes se implementa y prueba con backend en FE-02-01; este prototipo solo demuestra presentación y recuperación local.
+
+
+## Ampliación 2026-12-10
+
+Ver `components.html` para la galería interactiva, `COMPONENTES.md` para la API de las ocho fábricas DOM reutilizables y `REGRESIONES.md` para los dos defectos reportados y la evidencia actual. La evidencia original del primer PR se conserva en EVIDENCIA.md como registro histórico.
