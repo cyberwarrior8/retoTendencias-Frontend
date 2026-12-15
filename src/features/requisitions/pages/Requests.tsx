@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Badge,
   Dialog,
@@ -17,6 +17,7 @@ type Props = {
   edit: (key: string, value: string) => void;
 };
 export function Requests({ rows, year, drafts, edit }: Props) {
+  const searchInput = useRef<HTMLInputElement>(null);
   const [query, search] = useState(""),
     [page, change] = useState(1),
     [selected, select] = useState<Item>();
@@ -30,6 +31,7 @@ export function Requests({ rows, year, drafts, edit }: Props) {
     <>
       <div className="toolbar">
         <input
+          ref={searchInput}
           type="search"
           aria-label="Buscar requerimientos"
           placeholder="Buscar por nombre o referencia"
@@ -45,6 +47,7 @@ export function Requests({ rows, year, drafts, edit }: Props) {
         <Notice title="Sin coincidencias">
           <button
             onClick={() => {
+              searchInput.current?.focus();
               search("");
               change(1);
             }}
