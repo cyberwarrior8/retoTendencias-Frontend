@@ -1,0 +1,156 @@
+import { useEffect, useId, useRef, type ReactNode } from "react";
+
+export function Badge({ children }: { children: ReactNode }) {
+  return (
+    <span className="badge" data-state={children}>
+      {children}
+    </span>
+  );
+}
+export function Notice({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="notice">
+      <h2>{title}</h2>
+      {children}
+    </section>
+  );
+}
+export function Field({
+  label,
+  value,
+  onChange,
+  error,
+  hint,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  error?: string;
+  hint: string;
+}) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id}>{label}</label>
+      <textarea
+        id={id}
+        required
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={!!error}
+        aria-describedby={id + "-help"}
+      />
+      <p id={id + "-help"} className={error ? "error" : ""}>
+        {error || hint}
+      </p>
+    </div>
+  );
+}
+export function Dialog({
+  title,
+  children,
+  close,
+}: {
+  title: string;
+  children: ReactNode;
+  close: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null),
+    id = useId();
+  useEffect(() => {
+    const node = ref.current!;
+    const trigger = document.activeElement;
+    node.showModal();
+    return () => {
+      node.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected)
+        trigger.focus();
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={id}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+    >
+      <h2 id={id}>{title}</h2>
+      {children}
+    </dialog>
+  );
+}
+export function Pager({
+  page,
+  total,
+  change,
+}: {
+  page: number;
+  total: number;
+  change: (n: number) => void;
+}) {
+  return (
+    <nav className="pager" aria-label="Paginación">
+      <button disabled={page <= 1} onClick={() => change(page - 1)}>
+        Anterior
+      </button>
+      <span role="status">
+        {page} de {total}
+      </span>
+      <button disabled={page >= total} onClick={() => change(page + 1)}>
+        Siguiente
+      </button>
+    </nav>
+  );
+}
+export function Timeline({
+  events,
+}: {
+  events: { title: string; detail: string }[];
+}) {
+  return (
+    <ol className="timeline">
+      {events.map((e) => (
+        <li key={e.title}>
+          <strong>{e.title}</strong> · {e.detail}
+        </li>
+      ))}
+    </ol>
+  );
+}
+export function Summary({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | null;
+}) {
+  return (
+    <div className="metric">
+      <span>{label}</span>
+      <strong>{value === null ? "Sin configuración" : value}</strong>
+    </div>
+  );
+}
+export function ErrorSummary({
+  message,
+  focus,
+}: {
+  message: string;
+  focus: () => void;
+}) {
+  return (
+    <div role="alert">
+      <button className="link error" onClick={focus} type="button">
+        {message}
+      </button>
+    </div>
+  );
+}
