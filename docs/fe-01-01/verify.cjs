@@ -36,6 +36,7 @@ const http = require('node:http');
    await page.keyboard.press('Enter');
    await page.locator('[data-demo]').click();
    assert.equal(await page.locator('#comentario').count(),1,'Reabrir no duplica el formulario');
+   assert.deepEqual((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()).violations.map(v=>v.id),[], `Formulario abierto: ${profile}`);
    await page.getByRole('button', {name:'Validar ejemplo'}).focus(); await page.keyboard.press('Enter');
    assert.equal(await page.locator('#comentario').getAttribute('aria-invalid'), 'true');
    assert.equal(await page.locator('#comentario').evaluate(e => e === document.activeElement), true);
@@ -48,7 +49,7 @@ const http = require('node:http');
    for (const state of ['listo','carga','vacio','filtro','error','denegado','conflicto','sesion']) {
     await page.selectOption('#estado', state);
     if(state !== 'listo') assert.equal(await page.locator('[data-demo]').count(),0);
-    const result = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+    const result = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
     assert.deepEqual(result.violations.map(v => v.id), [], `${profile}/${state}`);
    }
   }
@@ -77,7 +78,7 @@ const http = require('node:http');
   for(const width of [320,375,1280]) {
    await page.setViewportSize({width,height:900});
    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
-   const result = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+   const result = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
    assert.deepEqual(result.violations.map(v=>v.id),[]);
    await page.screenshot({path:`preview-${width}.png`,fullPage:true});
   }
@@ -108,7 +109,7 @@ const http = require('node:http');
   await page.getByRole('button',{name:'Validar campos',exact:true}).click();
   assert.equal(await page.locator('#summary a').count(),0);
   await page.getByRole('button',{name:'Probar confirmación'}).click();
-  assert.deepEqual((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()).violations.map(v=>v.id),[]);
+  assert.deepEqual((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()).violations.map(v=>v.id),[]);
   await page.keyboard.press('Escape');
   assert.equal(await page.getByRole('button',{name:'Probar confirmación'}).evaluate(e=>e===document.activeElement),true);
   await page.getByRole('button',{name:'Probar confirmación'}).click();
@@ -135,11 +136,25 @@ const http = require('node:http');
   for(const width of [320,375,1280]) {
     await page.setViewportSize({width,height:900});
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-    assert.deepEqual((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()).violations.map(v=>v.id),[]);
+    assert.deepEqual((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()).violations.map(v=>v.id),[]);
     await page.screenshot({path:`components-${width}.png`,fullPage:true});
   }
   console.log('PASS componentes: resumen, diálogo/Escape/foco, filtros/paginación, cero/ausencia, texto seguro y axe/reflujo');
 
+  // Regresión: referencias sin espacios no ensanchan el historial.
+  await page.evaluate(() => {
+    const reference = 'REF-' + 'A'.repeat(160);
+    document.getElementById('timeline').replaceChildren(PaccUI.timeline([
+      {date:'14 de diciembre de 2026',datetime:'2026-12-14',title:reference,detail:reference},
+    ]));
+  });
+  for (const width of [320,375,1280]) {
+    await page.setViewportSize({width,height:900});
+    const dimensions = await page.evaluate(() => ({viewport:innerWidth,page:document.documentElement.scrollWidth}));
+    assert.ok(dimensions.page <= dimensions.viewport, `Historial largo: ${JSON.stringify(dimensions)}`);
+    assert.deepEqual((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()).violations.map(v=>v.id),[]);
+  }
+  console.log('PASS historial largo a 320/375/1280 px y etiquetas WCAG 2.0/2.1 A/AA');
   assert.deepEqual(errors,[]);
   console.log('PASS reflujo 320/375/1280 px, axe y ausencia de errores JS');
  } finally { if(browser) await browser.close(); await new Promise(resolve => server.close(resolve)); }

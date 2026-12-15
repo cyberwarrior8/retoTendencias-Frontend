@@ -39,3 +39,13 @@ Resultados: PASS salto al contenido; ambos perfiles con teclado/validación/foco
 Capturas: preview-*.png para navegación; components-*.png para galería. Inspección visual de 375 y 1280 px: sin solapamientos, tarjetas y campos legibles, estados textuales. La captura de galería muestra datos introducidos por el propio ensayo.
 
 Pendientes: revisión independiente de Engels, lector de pantalla, zoom real y contrato de permisos. Axe no acredita por sí solo WCAG completo. Las pruebas son de presentación/estado local; no demuestran aislamiento del servidor ni persistencia institucional.
+
+
+## Revisión posterior · 2026-12-14
+
+Fuente: comentario de PR #2, issuecomment-7720143123.
+
+- DEF-FE-003: una referencia larga sin espacios desbordaba el historial en móvil. La regresión inserta título y detalle con REF- seguido de 160 caracteres: antes de la corrección la página medía 1887 px con viewport de 320 px y fallaba. Se aplica overflow-wrap:anywhere a los elementos del historial; la misma regresión pasa a 320/375/1280 px, sin ocultar ni truncar el contenido.
+- DEF-FE-004: todos los escaneos incorporan wcag21a junto con wcag2a, wcag2aa y wcag21aa. Se añade escaneo explícito del formulario abierto de ambos perfiles; el diálogo abierto conserva su escaneo con las cuatro etiquetas.
+- Resultado: comando verify.cjs documentado arriba ejecutado en el directorio de entrega, código de salida 0; todas las regresiones anteriores y nuevas pasan, sin infracciones axe detectadas ni errores JS.
+- Alcance: regla local al historial, sin modificar el desplazamiento de tablas ni contratos de componentes. Continúan pendientes las comprobaciones humanas de WCAG.
