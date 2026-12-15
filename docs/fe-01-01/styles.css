@@ -62,5 +62,5 @@ nav[aria-label="Paginación"]{border:0;padding:1rem 0;display:flex;align-items:c
 
 #componentes{max-width:1100px;margin:auto}
 .catalog-link{padding:0 2rem}
-.timeline li{padding:.5rem}
+.timeline li{padding:.5rem;overflow-wrap:anywhere}
 .timeline p{margin:.3rem 0}
