@@ -21,6 +21,13 @@ Seleccionar un nombre para consultar origen y revisión. En móvil, abrir Ver tr
 
 ## Verificación local
 
-Desde la raíz, npm ci y npm run build (TypeScript estricto y Vite) pasaron. npm test pasó 2 casos de rutas y capacidades. Con Chromium instalado (npx playwright install chromium), npm run test:e2e pasó 4 recorridos. Incluyen 16 combinaciones de rol y estado, formulario único, validación y foco, descarte o cancelación, enlace denegado, filtro, paginación, saldo cero, ausencia de techo, historial largo y desglose móvil. Axe no detectó infracciones con wcag2a, wcag2aa, wcag21a y wcag21aa en las vistas analizadas. Pendientes lector de pantalla, zoom real y revisión independiente. No hay script de lint en la base de ensayo.
+Desde la raíz, npm ci y npm run build (TypeScript estricto y Vite) pasaron. npm test pasó 2 casos de rutas y capacidades. Con Chromium instalado (npx playwright install chromium), npm run test:e2e pasó 6 recorridos. Incluyen 16 combinaciones de rol y estado, formulario único, validación y foco, descarte o cancelación, enlace denegado, filtro, paginación, saldo cero, ausencia de techo, historial largo y desglose móvil. Axe no detectó infracciones con wcag2a, wcag2aa, wcag21a y wcag21aa en las vistas analizadas. Pendientes lector de pantalla, zoom real y revisión independiente. No hay script de lint en la base de ensayo.
 
 [320 px](layout-320.png) · [390 px con contraste aumentado](layout-390.png) · [834 px oscuro](layout-834.png) · [1440 px](layout-1440.png)
+
+## Regresiones de teclado de la revisión de 0cb3c4a
+
+Ambos casos de tests/e2e/focus.spec.ts fallaron antes de corregirlos y pasaron después en Chromium.
+
+- Al llegar al extremo con Enter, el foco quedaba en un botón deshabilitado. Ahora pasa al grupo de paginación y Tab alcanza Anterior en la última página o Siguiente en la primera.
+- Al activar Limpiar búsqueda con Enter, desaparecía el botón y se perdía el foco. Ahora vuelve al campo vacío y se puede escribir otra consulta sin pulsar Tab.

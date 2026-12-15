@@ -96,15 +96,21 @@ export function Pager({
   total: number;
   change: (n: number) => void;
 }) {
+  const navigation = useRef<HTMLElement>(null);
+  function goTo(next: number) {
+    // Antes de deshabilitar el botón, dejar Tab en el inicio de la paginación.
+    if (next === 1 || next === total) navigation.current?.focus();
+    change(next);
+  }
   return (
-    <nav className="pager" aria-label="Paginación">
-      <button disabled={page <= 1} onClick={() => change(page - 1)}>
+    <nav ref={navigation} tabIndex={-1} className="pager" aria-label="Paginación">
+      <button disabled={page <= 1} onClick={() => goTo(page - 1)}>
         Anterior
       </button>
       <span role="status">
         {page} de {total}
       </span>
-      <button disabled={page >= total} onClick={() => change(page + 1)}>
+      <button disabled={page >= total} onClick={() => goTo(page + 1)}>
         Siguiente
       </button>
     </nav>
