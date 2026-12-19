@@ -11,6 +11,18 @@ async function inspect(page: Page, info: TestInfo, name: string) {
   expect(report.violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
 }
 
+async function leave(page: Page, action: () => Promise<unknown>, accept = false) {
+  const dialog = page.waitForEvent("dialog", { timeout: 5_000 }).then(async prompt => {
+    const notice = { type: prompt.type(), message: prompt.message() };
+    if (accept) await prompt.accept();
+    else await prompt.dismiss();
+    return notice;
+  });
+  const [notice] = await Promise.all([dialog, action()]);
+  if (!accept) await expect(page).toHaveURL(/#requerimientos$/);
+  return notice;
+}
+
 async function planner(page: Page) {
   page.setDefaultTimeout(8000);
   await page.goto("http://localhost:5173/#requerimientos");
@@ -119,8 +131,15 @@ test.describe("Detalle y envío en base desechable", () => {
 
   test("otra sesión altera la cabecera, recupera el guardado y falta el techo", async ({ page, browser }, info) => {
     await planner(page);
+    await page.getByRole("link", { name: "Catálogo" }).click();
+    await expect(page.locator("h1")).toHaveText("Catálogo");
+    await page.getByRole("link", { name: "Mis requerimientos" }).click();
     await draft(page, true);
     await add(page);
+    expect((await leave(page, () => page.goBack())).message).toContain("sin guardar");
+    await expect(page.getByLabel("Cantidad T1")).toHaveValue("0.5");
+    expect((await leave(page, () => page.evaluate(() => location.reload()))).type).toBe("beforeunload");
+    await expect(page.getByLabel("Precio unitario")).toHaveValue("10.01");
     const other = await browser.newContext();
     try {
       const second = await other.newPage();
@@ -142,6 +161,13 @@ test.describe("Detalle y envío en base desechable", () => {
       await button(page, "Guardar detalle").click();
       await expect(page.getByRole("alert")).toContainText("aún no aparece");
       await expect(page.getByLabel("Cantidad T1")).toBeDisabled();
+      const reference = page.getByText("Referencia " + keys[0]);
+      await expect(reference).toBeVisible();
+      expect((await leave(page, () => page.getByRole("link", { name: "Periodos" }).click())).message)
+        .toContain("referencia");
+      await expect(reference).toBeVisible();
+      expect((await leave(page, () => page.goBack())).message).toContain("referencia");
+      await expect(reference).toBeVisible();
       await button(page, "Reintentar el mismo envío").click();
       await expect(page.getByRole("status")).toContainText("Revisión 3");
       expect(keys).toEqual([keys[0], keys[0]]);
@@ -175,6 +201,21 @@ test.describe("Detalle y envío en base desechable", () => {
         await expect(button(second, name)).toHaveCount(0);
     } finally { await other.close(); }
   });
+
+  for (const status of [401, 403]) {
+    test("la invalidación de acceso " + status + " retira el detalle sin pedir confirmación", async ({ page }) => {
+      await planner(page);
+      await draft(page);
+      await add(page);
+      let dialogs = 0;
+      page.on("dialog", prompt => { dialogs++; void prompt.dismiss(); });
+      await page.route("**/api/v1/sesion", route => route.fulfill({ status }), { times: 1 });
+      await button(page, "Guardar detalle").click();
+      await expect(page.locator("h1")).toHaveText(status === 401 ? "Sesión vencida" : "Acceso denegado");
+      await expect(page.getByLabel("Rubro")).toHaveCount(0);
+      expect(dialogs).toBe(0);
+    });
+  }
 
   test("ESC-012/014 · insumo inactivo al guardar y cierre en otra sesión", async ({ page, browser }, info) => {
     await planner(page);
@@ -211,10 +252,15 @@ test.describe("Detalle y envío en base desechable", () => {
       await expect(admin.getByRole("article")).toContainText("Cerrado");
       await send(page);
       await expect(page.getByRole("alert")).toContainText("El periodo está cerrado");
+      const periods = page.getByRole("link", { name: "Periodos" });
+      expect((await leave(page, () => periods.click())).type).toBe("confirm");
+      await expect(page.getByRole("alert")).toContainText("El periodo está cerrado");
       await button(page, "Comprobar vigencia").click();
       await expect(page.getByRole("alert")).toContainText("El periodo sigue cerrado");
       await expect(button(page, "Enviar a revisión")).toBeDisabled();
       await expect(page.locator(".line-total")).toContainText("20.03 DOP");
+      await leave(page, () => periods.click(), true);
+      await expect(page.locator("h1")).toHaveText("Periodos");
     } finally { await context.close(); }
   });
 });

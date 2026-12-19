@@ -9,9 +9,9 @@ import { Summary } from "../components/HeaderFields";
 import { editable, labels } from "../model/headers";
 import "./drafts.css";
 
-type Props = { period?: string; refreshAccess: () => void; children?: ReactNode };
+type Props = { period?: string; refreshAccess: () => void; children?: ReactNode; warn: (message: string | null) => void };
 
-export function Drafts({ period, refreshAccess, children }: Props) {
+export function Drafts({ period, refreshAccess, children, warn }: Props) {
   const { api, session } = usePortal();
   const writer = canWrite(session);
   const [lifetime] = useState(() => new AbortController());
@@ -78,7 +78,7 @@ export function Drafts({ period, refreshAccess, children }: Props) {
 
   const nav = { service: details, verify, close: reload };
   if (selected === "queue") return <Queue {...nav} />;
-  if (selected) return <LineEditor {...nav} id={selected.id} queue={() => view("queue")} />;
+  if (selected) return <LineEditor {...nav} id={selected.id} queue={() => view("queue")} warn={warn} />;
   if (opened) return <HeaderEditor options={opened.options} opened={opened.row} service={service} period={period}
     close={reload} showDetail={id => view({ id })} />;
   return <>{rows && children}<section className="surface draft-list">

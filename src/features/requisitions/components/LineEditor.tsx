@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { Dialog } from "../../../shared/ui";
 import { canWrite } from "../api/headers";
@@ -54,7 +54,9 @@ export function Queue({ service, verify, close }: Nav) {
 
 type DialogName = "add" | "replace" | "delete" | "send" | "exit";
 
-export function LineEditor({ service, id, verify, close, queue }: Nav & { id: string; queue: () => void }) {
+export function LineEditor({ service, id, verify, close, queue, warn }: Nav & {
+  id: string; queue: () => void; warn: (message: string | null) => void;
+}) {
   const { session } = usePortal();
   const writer = canWrite(session);
   const catalog = writer && session.permisos.includes("catalogo.consultar");
@@ -66,6 +68,15 @@ export function LineEditor({ service, id, verify, close, queue }: Nav & { id: st
   const feedback = useRef<HTMLParagraphElement>(null);
   const fields = useRef<HTMLFieldSetElement>(null);
   const totals = useMemo(() => preview(lines), [lines]);
+  const dirty = !!source && source.lines !== lines;
+  const warning = receipt ? null : pending || busy && source
+    ? "Hay una operación pendiente de comprobación. Al salir se perderá la referencia local. ¿Quieres salir?"
+    : dirty || reason.trim() ? "Se perderán los cambios sin guardar del detalle. ¿Quieres salir?" : null;
+
+  useLayoutEffect(() => {
+    warn(warning);
+    return () => warn(null);
+  }, [warn, warning]);
 
   useEffect(() => { title.current?.focus(); }, [receipt, !!source]);
   useEffect(() => {
@@ -86,7 +97,6 @@ export function LineEditor({ service, id, verify, close, queue }: Nav & { id: st
     </div>
   </section>;
 
-  const dirty = !!source && source.lines !== lines;
   const line = lines[row];
   const locked = busy || !!stale || !!pending || blocked;
   const currency = source?.header.moneda;
@@ -98,7 +108,7 @@ export function LineEditor({ service, id, verify, close, queue }: Nav & { id: st
   return <section className="surface draft-editor line-editor">
     <div className="toolbar">
       <h2 tabIndex={-1} ref={title}>Detalle trimestral</h2>
-      <button disabled={busy} onClick={() => dirty || pending ? open("exit") : close()}>Volver a borradores</button>
+      <button disabled={busy} onClick={() => warning ? open("exit") : close()}>Volver a borradores</button>
     </div>
     {source && <Summary row={source.header} />}
     {busy && <p role="status">Consultando al servidor…</p>}
@@ -198,8 +208,7 @@ export function LineEditor({ service, id, verify, close, queue }: Nav & { id: st
       </div>
     </Dialog>}
     {modal === "exit" && <Dialog title="Volver a borradores" close={cancel}>
-      <p>{pending ? "Falta confirmar la versión actual. Comprueba el resultado antes de repetir la operación."
-        : "Se perderán los cambios locales que aún no has guardado."}</p>
+      <p>{warning}</p>
       <div className="actions">
         <button onClick={cancel}>Seguir aquí</button>
         <button onClick={close}>Volver a la lista</button>
