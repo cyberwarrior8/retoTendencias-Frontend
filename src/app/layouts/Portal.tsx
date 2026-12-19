@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { PortalContext, type PortalAccess } from "../../shared/auth/context";
+import { Institutions } from "../../features/administration";
 import { navigation } from "../routes/protected";
 
 type Props = PortalAccess & {
@@ -26,7 +27,7 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
         event.preventDefault();
         heading.current?.focus();
       }}>Saltar al contenido</a>
-      <header>
+      <header className="portal-header">
         <strong><span className="mark" aria-hidden="true">P</span> PACC</strong>
         <div><b>{session.institucion}</b><small>{session.rol}</small></div>
         <button onClick={changeAccount}>Cambiar cuenta</button>
@@ -48,6 +49,8 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
               <p>Tu perfil no tiene acceso a la página solicitada.</p>
               <a href="#inicio">Volver al inicio</a>
             </section>
+          ) : current.id === "instituciones" ? (
+            <Institutions refreshAccess={refresh} />
           ) : (
             <section className="surface">
               <h2>{current.id === "inicio" ? "Ámbito de trabajo" : "Acceso al módulo"}</h2>

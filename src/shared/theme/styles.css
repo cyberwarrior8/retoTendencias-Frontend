@@ -320,6 +320,10 @@ dialog::backdrop {
   }
 }
 @media (max-width: 480px) {
+  .portal-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
   header label {
     flex-basis: 100%;
   }

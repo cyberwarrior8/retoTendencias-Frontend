@@ -1,0 +1,152 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { Input, Institution } from "../api/institutions";
+import { draft, failure, validate, type Draft, type Failure } from "../model/institutions";
+
+type Props = {
+  row: Institution | null;
+  editable: boolean;
+  close: (reload: boolean) => void;
+  save: (input: Input) => Promise<void>;
+};
+
+export function InstitutionForm({ row, editable, close, save }: Props) {
+  const [form, setForm] = useState(() => draft(row));
+  const [busy, setBusy] = useState(false);
+  const [issue, setIssue] = useState<Failure>();
+  const [fileError, setFileError] = useState("");
+  const focusError = useRef(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  const panel = useRef<HTMLFormElement>(null);
+  const file = useRef<HTMLInputElement>(null);
+  useEffect(() => { title.current?.focus(); }, []);
+  useEffect(() => {
+    if (!issue || !focusError.current) return;
+    focusError.current = false;
+    const invalid = panel.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    (invalid ?? panel.current?.querySelector<HTMLElement>('[role="alert"]'))?.focus();
+  }, [issue]);
+
+  function update<K extends keyof Draft>(key: K, value: Draft[K]) {
+    setForm(old => ({ ...old, [key]: value }));
+    setIssue(old => {
+      if (!old?.fields?.[key]) return old;
+      const fields = { ...old.fields, [key]: undefined };
+      return Object.values(fields).some(Boolean) ? { ...old, fields } : undefined;
+    });
+  }
+
+  async function selectLogo(selected: File) {
+    setFileError("");
+    setBusy(true);
+    try {
+      if (selected.type !== "image/png" || !selected.size || selected.size > 262144)
+        throw new Error();
+      const bytes = new Uint8Array(await selected.arrayBuffer());
+      let raw = "";
+      for (let i = 0; i < bytes.length; i += 8192)
+        raw += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      const data = btoa(raw);
+      if (!data.startsWith("iVBORw0KGgo")) throw new Error();
+      update("logoPng", data);
+    } catch {
+      setFileError("Selecciona un archivo PNG de hasta 256 KiB o descarta la selección.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy || !editable || issue?.reload) return;
+    const result = validate(form);
+    if ("fields" in result || fileError) {
+      focusError.current = true;
+      setIssue({ message: "Revisa los campos marcados.", fields: "fields" in result ? result.fields : {} });
+      return;
+    }
+    setBusy(true);
+    setIssue(undefined);
+    try {
+      await save(result.input);
+    } catch (error) {
+      focusError.current = true;
+      setIssue(failure(error));
+      setBusy(false);
+    }
+  }
+
+  function field(key: Exclude<keyof Draft, "logoPng">, label: string, hint?: string) {
+    const message = issue?.fields?.[key];
+    const props = {
+      id: key, name: key, required: true,
+      readOnly: !editable || (key === "codigo" && !!row),
+      value: form[key],
+      "aria-invalid": !!message, "aria-describedby": message || hint ? key + "-help" : undefined,
+    };
+    return (
+      <div className={"institution-field " + key}>
+        <label htmlFor={key}>{label}</label>
+        {key === "parametros"
+          ? <textarea {...props} rows={5} spellCheck={false} onChange={e => update(key, e.target.value)} />
+          : <input {...props} inputMode={key === "anio" ? "numeric" : undefined}
+              onChange={e => update(key, e.target.value)} />}
+        {(message || hint) && <small id={key + "-help"} className={message ? "error" : ""}>{message || hint}</small>}
+      </div>
+    );
+  }
+
+  const logoError = fileError || issue?.fields?.logoPng;
+  return (
+    <form onSubmit={submit} noValidate className="institution-form surface" ref={panel}>
+      <h2 tabIndex={-1} ref={title}>{row ? (editable ? "Editar institución" : "Detalles de la institución") : "Nueva institución"}</h2>
+      <p>{row ? row.nombre + " · " + (row.activa ? "Activa" : "Inactiva") + " · Revisión " + row.revision
+        : "La institución se activará al guardar su primer ejercicio."}</p>
+      {!editable && <p>Solo lectura. {row?.activa ? "Tu cuenta tiene permiso de consulta." : "Activa la institución para editarla."}</p>}
+      {issue && <p role="alert" tabIndex={-1} className="error">{issue.message}</p>}
+      <fieldset disabled={busy}>
+        <legend>Identificación</legend>
+        <div className="institution-fields">
+          {field("codigo", "Código", row ? "El código es permanente." : "Hasta 32 letras, números o guiones.")}
+          {field("nombre", "Nombre")}
+          {field("dominio", "Dominio", "Por ejemplo, compras.example.invalid")}
+        </div>
+        <div className="institution-logo">
+          {form.logoPng && <img alt="Logo de la institución" src={"data:image/png;base64," + form.logoPng} />}
+          {editable ? (
+            <div>
+              <label htmlFor="logoPng">Logo (opcional)</label>
+              <input id="logoPng" type="file" ref={file} accept="image/png" aria-describedby="logo-help"
+                aria-invalid={!!logoError} onChange={e => {
+                  const selected = e.target.files?.[0];
+                  if (selected) void selectLogo(selected);
+                }} />
+              <small id="logo-help" role={logoError ? "alert" : undefined} className={logoError ? "error" : ""}>
+                {logoError || "PNG de hasta 256 KiB y 1024 × 1024 píxeles."}
+              </small>
+              {(form.logoPng || fileError) && <button type="button" className="link" onClick={() => {
+                if (file.current) file.current.value = "";
+                if (!fileError) update("logoPng", null);
+                setFileError("");
+              }}>{fileError ? "Descartar selección" : "Quitar logo"}</button>}
+            </div>
+          ) : !form.logoPng && <small>Sin logo</small>}
+        </div>
+      </fieldset>
+      <fieldset disabled={busy}>
+        <legend>Configuración fiscal</legend>
+        <div className="institution-fields">
+          {field("anio", "Ejercicio fiscal")}
+          {field("moneda", "Moneda", "Cada ejercicio conserva su moneda de tres letras.")}
+          {field("parametros", "Parámetros", 'Objeto JSON con hasta 50 claves. Ejemplo {"region":"Norte","activo":true}')}
+        </div>
+      </fieldset>
+      <div className="actions">
+        <button type="button" disabled={busy} onClick={() => close(!!issue?.reload)}>
+          {issue?.reload ? "Descartar y actualizar" : editable ? "Cancelar" : "Volver"}
+        </button>
+        {editable && !issue?.reload &&
+          <button type="submit" className="primary" disabled={busy}>{busy ? "Procesando…" : "Guardar cambios"}</button>}
+      </div>
+    </form>
+  );
+}
