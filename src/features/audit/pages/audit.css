@@ -1,0 +1,104 @@
+.audit {
+  display: grid;
+  gap: 18px;
+}
+.audit fieldset {
+  display: grid;
+  gap: 14px 20px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  margin: 0 0 12px;
+}
+.audit label, .audit article > div {
+  min-width: 0;
+}
+.audit input {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.audit input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.audit article, .audit-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  justify-content: space-between;
+}
+.audit-controls {
+  align-items: end;
+  margin-top: 18px;
+}
+.audit-controls fieldset {
+  margin: 0;
+  width: min(100%, 168px);
+}
+.audit-controls .actions, .audit-retry p {
+  margin-top: 0;
+}
+.audit article {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+}
+.audit article > div:first-child {
+  flex: 1 1 280px;
+}
+.audit time {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9375rem;
+}
+.audit dialog {
+  width: min(680px, 94vw);
+}
+.audit-detail .toolbar {
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.audit-detail .toolbar p {
+  margin: 0;
+}
+.audit-detail dl, .audit-detail dd, .audit-detail h3 {
+  margin: 0;
+}
+.audit-detail dl > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.audit-detail dt {
+  color: var(--secondary);
+}
+.audit-detail dd {
+  font-weight: 600;
+}
+.audit-compare {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr));
+  gap: 14px;
+}
+.audit-compare section {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+.audit-compare h3 {
+  font-size: 1rem;
+  margin-bottom: 12px;
+}
+.audit-locked {
+  color: var(--accent);
+  font-weight: 600;
+}
+@media (max-width: 540px) {
+  .audit button, .audit-controls fieldset {
+    width: 100%;
+  }
+}

@@ -4,6 +4,7 @@ import { Institutions, Organization, Users } from "../../features/administration
 import { CaptureWindow, Periods, type Period } from "../../features/periods";
 import { CatalogPage } from "../../features/catalog";
 import { BudgetOverview } from "../../features/budget";
+import { AuditPage } from "../../features/audit";
 import { CorrectionsPage, Drafts } from "../../features/requisitions";
 import { ApprovalQueue } from "../../features/approvals";
 import { Consolidation } from "../../features/plans";
@@ -82,6 +83,8 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
             <ApprovalQueue warn={warn} refreshAccess={refresh} />
           ) : current.id === "catalogo" ? (
             <CatalogPage />
+          ) : current.id === "auditoria" ? (
+            <AuditPage refreshAccess={refresh} />
           ) : current.id === "techos" ? (
             <BudgetOverview refreshAccess={refresh} />
           ) : current.id === "consolidacion" ? (
