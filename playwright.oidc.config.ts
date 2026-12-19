@@ -1,5 +1,6 @@
 import { defineConfig } from "@playwright/test";
-const port = process.env.PACC_PANEL_DEMO === "1" ? 5203 : process.env.PACC_EJECUCION_DEMO === "1" ? 5201 :
+const port = process.env.PACC_CU050 ? 5204 : process.env.PACC_PANEL_DEMO === "1" ? 5203 :
+  process.env.PACC_EJECUCION_DEMO === "1" ? 5201 :
   process.env.PACC_COMPRAS_DEMO === "1" ? 5200 : process.env.PACC_VERSIONES_DEMO === "1" ? 5198 :
   process.env.PACC_AUDITORIA_DEMO === "1" ? 5197 : process.env.PACC_CORRECCIONES_DEMO === "1" ? 5187 : 5173;
 const baseURL = "http://localhost:" + port;
@@ -7,7 +8,8 @@ export default defineConfig({
   testDir: "tests/oidc",
   workers: 1,
   timeout: 60_000,
-  outputDir: "test-results/oidc",
+  outputDir: process.env.PACC_CU050 === "registro" ? "test-results/cu050-registro" :
+    process.env.PACC_CU050 === "lectura" ? "test-results/cu050-lectura" : "test-results/oidc",
   use: { baseURL, trace: "off", video: "off" },
   webServer: {
     command: "npm run dev -- --host localhost --strictPort --port " + port,
