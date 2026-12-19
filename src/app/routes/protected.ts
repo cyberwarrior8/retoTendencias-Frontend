@@ -13,8 +13,11 @@ export const sections = [
   { id: "periodos", label: "Periodos", permission: "periodos.administrar" },
 ] as const;
 
-export function navigation(permissions: readonly string[], hash: string, platform = false) {
+export function navigation(
+  permissions: readonly string[], hash: string, platform = false, department: string | null = null,
+) {
   const menu = sections.filter(({ id, permission }) =>
+    (id !== "organizacion" || department === null) &&
     (!platform || id === "inicio" || id === "instituciones") && permissions.includes(permission));
   const current = menu.find(({ id }) => "#" + id === (hash || "#inicio"));
   return { menu, current };

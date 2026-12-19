@@ -1,0 +1,116 @@
+.org-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 20px;
+}
+.organization .toolbar > div,
+.hierarchy form > div,
+.hierarchy > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.organization .toolbar > div {
+  flex-wrap: wrap;
+}
+.organization fieldset {
+  min-width: 0;
+  margin: 0;
+}
+.hierarchy form {
+  margin: 16px 0 4px;
+}
+.hierarchy form > div {
+  margin-top: 4px;
+}
+.hierarchy input {
+  min-width: 0;
+}
+.hierarchy form input {
+  flex: 1;
+}
+.hierarchy form button {
+  flex: none;
+}
+.hierarchy input[type="checkbox"] {
+  width: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.hierarchy ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hierarchy ul ul {
+  margin-left: 12px;
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+.hierarchy li button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  line-height: 1.35;
+  margin: 4px 0;
+  padding: 8px;
+  border: 0;
+}
+.hierarchy li button[aria-current] {
+  color: var(--accent);
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.hierarchy li button[aria-current] small {
+  color: inherit;
+}
+.org-detail > p {
+  font-size: 0.9375rem;
+  color: var(--secondary);
+}
+.org-detail > .scope {
+  padding: 16px 0;
+  border-block: 1px solid var(--line);
+}
+.org-links h3 {
+  font-size: 1rem;
+  margin: 20px 0 0;
+}
+.org-links button {
+  display: block;
+}
+.org-detail > .link {
+  margin-top: 12px;
+}
+.node-form fieldset {
+  border: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+.node-form :is(select, input) {
+  width: 100%;
+  margin-top: 4px;
+  font-size: 1rem;
+}
+.node-form [aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.node-form .actions {
+  margin-top: 0;
+}
+@media (max-width: 1080px) {
+  .org-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hierarchy:disabled {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .hierarchy li button[aria-current] {
+    border-left: 4px solid Highlight;
+  }
+}
