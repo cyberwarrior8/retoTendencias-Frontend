@@ -6,6 +6,7 @@ import type { PortalAccess } from "../../shared/auth/context";
 import { Access } from "../../features/auth";
 import { Portal } from "../layouts/Portal";
 import { destination } from "../routes/protected";
+import { forgetSelection, savedSelection } from "../../shared/auth/reportSelection";
 
 type Status = "loading" | "anonymous" | "failed" | AccessFailure;
 type Props = { manager: UserManager; base: string };
@@ -21,6 +22,7 @@ export function SessionProvider({ manager, base }: Props) {
   }
 
   function invalidate(reason: AccessFailure) {
+    forgetSelection();
     reset(reason);
     void manager.removeUser();
   }
@@ -45,7 +47,10 @@ export function SessionProvider({ manager, base }: Props) {
     }
     if (signal.aborted) return;
     try {
-      if (!user) return reset("anonymous");
+      if (!user) {
+        forgetSelection();
+        return reset("anonymous");
+      }
       if (callback) history.replaceState(null, "", "/" + destination(user.state));
       if (!user.access_token || !user.expires_at || user.expired)
         return invalidate("expired");
@@ -53,13 +58,17 @@ export function SessionProvider({ manager, base }: Props) {
       const session = await api("sesion", (data) => readSession(data, user.profile.sub), {
         signal: AbortSignal.timeout(15_000),
       });
-      if (!signal.aborted) render({ session, api });
+      if (!signal.aborted) {
+        savedSelection(session);
+        render({ session, api });
+      }
     } catch {
       if (!signal.aborted) reset("failed");
     }
   }
 
   async function redirect(exit: boolean) {
+    forgetSelection();
     const state = destination(location.hash);
     reset("loading");
     try {

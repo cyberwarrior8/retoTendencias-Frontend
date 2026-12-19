@@ -1,0 +1,88 @@
+import { Pager } from "../../../shared/ui";
+import { pageSize, stages, type Criteria, type Dimensions, type Report, type Stage } from "../model/orders";
+
+export function DimensionFilters({ value, choices, change, busy }: {
+  value: Criteria; choices?: Dimensions; change: (filters: Criteria) => void; busy: boolean;
+}) {
+  return <>
+    <label>Proyecto
+      <select disabled={busy || !choices} value={value.proyectoId ?? ""}
+        onChange={e => change({ ...value, proyectoId: e.target.value || null })}>
+        <option value="">Todos los proyectos</option>
+        {choices?.projects.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+      </select>
+    </label>
+    <label>Proveedor
+      <select disabled={busy || !choices} value={value.proveedor ?? ""}
+        onChange={e => change({ ...value, proveedor: e.target.value || null })}>
+        <option value="">Todos los proveedores</option>
+        {choices?.suppliers.map(s => <option key={s} value={s}>{s}</option>)}
+      </select>
+    </label>
+    <label>Partida
+      <select disabled={busy || !choices} value={value.partidaId ?? ""}
+        onChange={e => change({ ...value, partidaId: e.target.value || null })}>
+        <option value="">Todas las partidas</option>
+        {choices?.accounts.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+      </select>
+    </label>
+  </>;
+}
+
+export function Totals({ data }: { data: Report }) {
+  const { proyectoId, partidaId, proveedor } = data.criteria;
+  const labels = [
+    data.choices.projects.find(p => p.id === proyectoId)?.label,
+    proveedor,
+    data.choices.accounts.find(p => p.id === partidaId)?.label,
+  ].filter(Boolean);
+  return <>
+    <div className="panel-context">
+      <strong>{data.count} documentos · {data.period.anio} · {data.period.moneda}</strong>
+      <small>Periodo {data.period.periodoId} · {data.version ? "Versión publicada " + data.version : "Sin publicación al corte"}
+        {" · "}Corte <time dateTime={data.criteria.corte}>{data.criteria.corte}</time></small>
+      {!!labels.length && <small>{labels.join(" / ")}</small>}
+    </div>
+    <dl className="order-totals" aria-label="Totales del reporte">
+      {(Object.keys(stages) as Stage[]).map(k => <div key={k}><dt>{stages[k]}</dt>
+        <dd>{data.totals[k]} {data.period.moneda}</dd></div>)}
+    </dl>
+    <small>Importes de todas las páginas. Cada etapa se cuenta por separado. Compara los pagos con la ejecución del panel
+      cuando coincidan el corte, el periodo, el departamento y el trimestre, sin otros filtros.</small>
+  </>;
+}
+
+const kinds = { orden: "Orden", contrato: "Contrato", recepcion: "Recepción", factura: "Factura", pago: "Pago" };
+
+export function Documents({ data, go }: { data: Report; go: (page: number) => void }) {
+  if (!data.count) return <p role="status">Sin movimientos para esta selección. Puedes descargar el reporte vacío.</p>;
+  const pages = Math.ceil(data.count / pageSize);
+  return <section className="surface" aria-label="Documentos de compra">
+    <div className="order-header">
+      <h3>Documentos por fecha</h3>
+      <small>{(data.page - 1) * pageSize + 1}–{Math.min(data.page * pageSize, data.count)} de {data.count}</small>
+    </div>
+    <ol className="order-rows" start={(data.page - 1) * pageSize + 1}>
+      {data.rows.map(r => <li key={r.id}>
+        <div>
+          <small>{r.date} · T{r.quarter}</small>
+          <strong>{kinds[r.stage]} {r.number}</strong>
+          <details>
+            <summary>Origen del registro {r.id}</summary>
+            <small>Solicitud SC-{r.request} · Expediente {r.file}{r.origin && " · Registro anterior " + r.origin}</small>
+            <small>Versión {r.version} · Grupo {r.group} · Departamento {r.departmentId}</small>
+            <small>Rubro {r.category} · Auxiliar {r.code}</small>
+            {r.projects.length ? r.projects.map(p => <small key={p.id}>Proyecto {p.label}</small>) : <small>Sin proyecto</small>}
+          </details>
+        </div>
+        <div>
+          <small>{r.department}</small>
+          {r.supplier ?? "Sin proveedor"}
+          <small>{r.account ? "Partida " + r.account : "Sin partida"}</small>
+        </div>
+        <strong>{r.amount} {data.period.moneda}</strong>
+      </li>)}
+    </ol>
+    {pages > 1 && <Pager page={data.page} total={pages} change={go} />}
+  </section>;
+}

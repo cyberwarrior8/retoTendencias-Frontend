@@ -67,6 +67,9 @@ export function ExecutionHistory({ data, select, disabled }: Props) {
               <small>Registro {doc.registroId} · {doc.fecha}</small>
               <h4>{name}</h4>
               <strong>{doc.importe} {data.moneda}{doc.cantidad && " · " + doc.cantidad + " " + data.unit}</strong>
+              {doc.tipo === "orden" && <small>Proveedor {doc.proveedor ?? "sin indicar"} · Partida {
+                data.partidas.find(p => p.partidaId === doc.partidaId)?.codigo ?? doc.partidaId ?? "sin indicar"
+              }</small>}
               <div><button className="link" onClick={() => focusOrigin(doc.origenId)}>
                 Origen · {parent ? stages[parent.tipo] + " " + parent.numero : "SC-" + data.solicitudId}
               </button></div>

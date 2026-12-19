@@ -18,3 +18,4 @@
   margin: 16px 0;
 }
 .movement-fields input { margin-top: 5px; display: block; width: 100%; min-width: 0; }
+.movement-fields > div { min-width: 0; }

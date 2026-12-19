@@ -1406,6 +1406,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reportes/compras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar documentos y totales por etapa del período
+         * @description Una fila por documento en orden de fecha e ID. El proyecto debe estar entre los orígenes. Proveedor exacto y partida de la orden. Trimestre de fecha fiscal. Límite 1 a 100, 25 por defecto. Conserve filtros y corte ISO con zona para las páginas posteriores a la primera.
+         */
+        get: operations["ReporteCompras"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reportes/compras/exportar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Descargar todas las filas del reporte al mismo corte
+         * @description Corte y formato obligatorios. Use csv, xlsx, pdf o digecog (CSV de ensayo DIGECOG-DEMO-1 solo en desarrollo). Conserve los filtros. La paginación no afecta al archivo.
+         */
+        get: operations["ExportarCompras"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/expedientes/{id}/documentos/{documentoId}/cargas": {
         parameters: {
             query?: never;
@@ -1965,6 +2005,11 @@ export interface components {
             antes: null | components["schemas"]["OrigenPlan"];
             despues: null | components["schemas"]["OrigenPlan"];
         };
+        DimensionesCompra: {
+            proyectos: components["schemas"]["ProyectoReporte"][];
+            proveedores: string[];
+            partidas: components["schemas"]["PartidaReporte"][];
+        };
         Documento: {
             /** Format: int64 */
             expedienteId: number | string;
@@ -2033,6 +2078,7 @@ export interface components {
             importe: string;
             cantidad: string;
             registros: components["schemas"]["RegistroEjecucion"][];
+            partidas?: null | components["schemas"]["PartidaOrden"][];
         };
         EjercicioFiscal: {
             /** Format: int64 */
@@ -2130,6 +2176,37 @@ export interface components {
         FichaCompra: {
             proceso: components["schemas"]["ProcesoCompra"];
             solicitud: null | components["schemas"]["SolicitudCompra"];
+        };
+        FilaCompra: {
+            /** Format: int64 */
+            registroId: number | string;
+            /** Format: int64 */
+            solicitudId: number | string;
+            /** Format: int64 */
+            expedienteId: number | string;
+            /** Format: int64 */
+            versionId: number | string;
+            /** Format: int64 */
+            grupoId: number | string;
+            /** Format: int64 */
+            departamentoId: number | string;
+            departamento: string;
+            /** Format: int32 */
+            trimestre: number | string;
+            /** Format: date */
+            fecha: string;
+            tipo: string;
+            numero: string;
+            /** Format: int64 */
+            origenId: null | number | string;
+            proveedor: null | string;
+            /** Format: int64 */
+            partidaId: null | number | string;
+            partida: null | string;
+            codigoAuxiliar: string;
+            rubro: string;
+            proyectos: components["schemas"]["ProyectoReporte"][];
+            importe: string;
         };
         FilaImportada: {
             /** Format: int32 */
@@ -2444,6 +2521,18 @@ export interface components {
             trimestres: components["schemas"]["TrimestrePanel"][];
             departamentos: components["schemas"]["DepartamentoPanel"][];
         };
+        PartidaOrden: {
+            /** Format: int64 */
+            partidaId: number | string;
+            codigo: string;
+            nombre: string;
+        };
+        PartidaReporte: {
+            /** Format: int64 */
+            partidaId: number | string;
+            codigo: string;
+            nombre: string;
+        };
         Periodo: {
             /** Format: int64 */
             periodoId: number | string;
@@ -2563,6 +2652,12 @@ export interface components {
             codigo: string;
             nombre: string;
         };
+        ProyectoReporte: {
+            /** Format: int64 */
+            proyectoId: number | string;
+            codigo: string;
+            nombre: string;
+        };
         PublicacionPlan: {
             /** Format: int64 */
             tenantId: number | string;
@@ -2661,6 +2756,9 @@ export interface components {
             fecha: string;
             /** Format: uuid */
             referenciaOperacion: string;
+            proveedor?: null | string;
+            /** Format: int64 */
+            partidaId?: null | number | string;
         };
         RegistroEjecucion: {
             /** Format: int64 */
@@ -2684,6 +2782,9 @@ export interface components {
             referenciaOperacion: string;
             /** Format: date-time */
             creado: string;
+            proveedor?: null | string;
+            /** Format: int64 */
+            partidaId?: null | number | string;
         };
         RegistroRevision: {
             /** Format: int64 */
@@ -2695,6 +2796,31 @@ export interface components {
             estado: string;
             /** Format: date-time */
             instante: string;
+        };
+        ReporteCompras: {
+            periodo: components["schemas"]["PeriodoReporte"];
+            /** Format: int64 */
+            versionId: null | number | string;
+            /** Format: date-time */
+            corte: string;
+            /** Format: int64 */
+            departamentoId: null | number | string;
+            /** Format: int32 */
+            trimestre: null | number | string;
+            /** Format: int64 */
+            proyectoId: null | number | string;
+            proveedor: null | string;
+            /** Format: int64 */
+            partidaId: null | number | string;
+            /** Format: int32 */
+            pagina: number | string;
+            /** Format: int32 */
+            limite: number | string;
+            /** Format: int32 */
+            totalFilas: number | string;
+            totales: components["schemas"]["TotalesCompra"];
+            filas: components["schemas"]["FilaCompra"][];
+            opciones: components["schemas"]["DimensionesCompra"];
         };
         ResponsableCaptura: {
             /** Format: int64 */
@@ -2823,6 +2949,13 @@ export interface components {
             monto: null | string;
             disponible: null | string;
             condicion: string;
+        };
+        TotalesCompra: {
+            orden: string;
+            contrato: string;
+            recepcion: string;
+            factura: string;
+            pago: string;
         };
         Transicion: {
             requerimientoId: string;
@@ -11913,6 +12046,214 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PanelEjecucion"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    ReporteCompras: {
+        parameters: {
+            query: {
+                periodoId: number | string;
+                departamentoId?: number | string;
+                trimestre?: number | string;
+                moneda?: string;
+                corte?: string;
+                proyectoId?: number | string;
+                proveedor?: string;
+                partidaId?: number | string;
+                pagina?: number | string;
+                limite?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReporteCompras"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    ExportarCompras: {
+        parameters: {
+            query: {
+                periodoId: number | string;
+                departamentoId?: number | string;
+                trimestre?: number | string;
+                moneda?: string;
+                corte: string;
+                proyectoId?: number | string;
+                proveedor?: string;
+                partidaId?: number | string;
+                formato: string;
+                versionPlantilla?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
             /** @description Bad Request */

@@ -1,6 +1,7 @@
 import type { components } from "../../../shared/api/contract/openapi";
 import { id } from "../../../shared/api/contract/id";
 import { numberLiteral } from "../../../shared/api/contract/numbers";
+import { validSupplier } from "../../../shared/api/contract/supplier";
 import { check, type PurchaseRecord } from "./purchases";
 
 type Schema = components["schemas"];
@@ -12,7 +13,8 @@ export type Movement = ReturnType<typeof readMovement>;
 export type Execution = ReturnType<typeof readExecution>;
 export type Target = { origenId: string | null; tipo: Stage };
 export type Command = Schema["RegistrarEjecucion"] & Target & { expedienteId: string };
-export type Fields = Pick<Command, "numero" | "fecha" | "importe"> & { cantidad: string };
+export type Fields = Pick<Command, "numero" | "fecha" | "importe"> &
+  { cantidad: string; proveedor?: string; partidaId?: string };
 export type Balance = {
   origin: Movement | null;
   amount: bigint;
@@ -60,7 +62,12 @@ function readMovement(value: unknown, header: { solicitudId: string; expedienteI
     operation.test(row.referenciaOperacion) && /[1-9a-f]/.test(row.referenciaOperacion));
   check(quantified(tipo) ? typeof row.cantidad === "string" && quantity.test(row.cantidad) &&
     scaled(row.cantidad, 4) > 0n : row.cantidad === null);
+  const proveedor = row.proveedor ?? null;
+  const partidaId = row.partidaId == null ? null : key(row.partidaId);
+  check((proveedor === null || validSupplier(proveedor)) &&
+    (tipo === "orden" || proveedor === null && partidaId === null));
   return { registroId: key(row.registroId), tipo, numero: row.numero,
+    proveedor, partidaId,
     origenId: row.origenId === null ? null : key(row.origenId),
     importe: row.importe, cantidad: row.cantidad, fecha: row.fecha, usuarioId: key(row.usuarioId),
     referenciaOperacion: row.referenciaOperacion, creado: row.creado };
@@ -108,7 +115,12 @@ export function readExecution(value: unknown, record: PurchaseRecord) {
     balances.set(doc.registroId, current);
     return doc;
   });
-  return { ...header, movements, balances, totals };
+  const partidas = (row.partidas ?? []).map(p => {
+    check(typeof p.codigo === "string" && p.codigo.trim() && typeof p.nombre === "string" && p.nombre.trim());
+    return { partidaId: key(p.partidaId), codigo: p.codigo, nombre: p.nombre };
+  });
+  check(new Set(partidas.map(p => p.partidaId)).size === partidas.length);
+  return { ...header, movements, balances, totals, partidas };
 }
 
 export function validate(data: Execution, target: Target, form: Fields) {
@@ -129,6 +141,10 @@ export function validate(data: Execution, target: Target, form: Fields) {
     if (scaled(form.cantidad, 4) > remaining(parent))
       return { field: "cantidad", message: "La cantidad supera el saldo disponible del origen." };
   }
+  if (form.proveedor && (target.tipo !== "orden" || !validSupplier(form.proveedor)))
+    return { field: "proveedor", message: "Usa hasta 120 caracteres, sin controles ni espacios en los extremos." };
+  if (form.partidaId && (target.tipo !== "orden" || !data.partidas.some(p => p.partidaId === form.partidaId)))
+    return { field: "partidaId", message: "Selecciona una partida activa de este ejercicio." };
 }
 
 export function command(data: Execution, target: Target, form: Fields): Command {
@@ -136,12 +152,14 @@ export function command(data: Execution, target: Target, form: Fields): Command 
   return { expedienteId: data.expedienteId, tipo: target.tipo, origenId: target.origenId,
     moneda: data.moneda, importe: form.importe, numero: form.numero.toUpperCase(), fecha: form.fecha,
     cantidad: quantified(target.tipo) ? display(scaled(form.cantidad, 4), 4) : null,
+    ...(form.proveedor && { proveedor: form.proveedor }), ...(form.partidaId && { partidaId: form.partidaId }),
     referenciaOperacion: crypto.randomUUID() };
 }
 
 export function matches(doc: Movement, sent: Command) {
   return doc.tipo === sent.tipo && doc.numero === sent.numero && doc.origenId === sent.origenId &&
     doc.importe === sent.importe && doc.cantidad === sent.cantidad && doc.fecha === sent.fecha &&
+    doc.proveedor === (sent.proveedor ?? null) && doc.partidaId === (sent.partidaId ?? null) &&
     doc.referenciaOperacion === sent.referenciaOperacion;
 }
 

@@ -36,15 +36,15 @@ export function MovementDialog({ data, target, pending, busy, error, close, subm
     close();
   }
 
-  function input(name: keyof Fields, label: string, hint: string) {
+  function input(name: Exclude<keyof Fields, "partidaId">, label: string, hint: string) {
     const date = name === "fecha";
     const problem = issue?.field === name;
     return <div>
       <label htmlFor={"movement-" + name}>{label}</label>
-      <input id={"movement-" + name} name={name} aria-describedby={"hint-" + name} aria-required="true"
-        readOnly={disabled} type={date ? "date" : "text"} inputMode={date || name === "numero" ? undefined : "decimal"}
+      <input id={"movement-" + name} name={name} aria-describedby={"hint-" + name} aria-required={name !== "proveedor"}
+        readOnly={disabled} type={date ? "date" : "text"} inputMode={name === "importe" || name === "cantidad" ? "decimal" : undefined}
         min={date ? parent?.fecha ?? data.year + "-01-01" : undefined} max={date ? data.year + "-12-31" : undefined}
-        value={fields[name]} aria-invalid={problem} onChange={e => {
+        value={fields[name] ?? ""} aria-invalid={problem} onChange={e => {
           update({ ...fields, [name]: e.target.value });
           setIssue(undefined);
         }} />
@@ -72,6 +72,25 @@ export function MovementDialog({ data, target, pending, busy, error, close, subm
         {input("fecha", "Fecha del documento", "Desde " + (parent?.fecha ?? data.year + "-01-01") + " hasta " + data.year + "-12-31")}
         {input("importe", "Importe en " + data.moneda, "Dos decimales, por ejemplo 1.00")}
         {units && input("cantidad", "Cantidad en " + data.unit, "Hasta cuatro decimales, por ejemplo 0.7500")}
+        {target.tipo === "orden" && <>
+          {input("proveedor", "Proveedor (opcional)", "Nombre exacto para los reportes. Máximo 120 caracteres.")}
+          <div>
+            <label htmlFor="movement-partidaId">Partida (opcional)</label>
+            <select id="movement-partidaId" disabled={disabled} value={fields.partidaId ?? ""}
+              aria-describedby="hint-partida" aria-invalid={issue?.field === "partidaId"} onChange={e => {
+                update({ ...fields, partidaId: e.target.value });
+                setIssue(undefined);
+              }}>
+              <option value="">Sin partida</option>
+              {fields.partidaId && !data.partidas.some(p => p.partidaId === fields.partidaId) &&
+                <option value={fields.partidaId} disabled>Partida {fields.partidaId} no disponible</option>}
+              {data.partidas.map(p => <option value={p.partidaId} key={p.partidaId}>{p.codigo} · {p.nombre}</option>)}
+            </select>
+            <small id="hint-partida" className={issue?.field === "partidaId" ? "error" : ""}>
+              {issue?.field === "partidaId" ? issue.message : "Partida presupuestaria del ejercicio " + data.year}
+            </small>
+          </div>
+        </>}
       </div>
       {pending && <small>Referencia {pending.sent.referenciaOperacion}</small>}
       {busy && <p role="status">{busy}</p>}
