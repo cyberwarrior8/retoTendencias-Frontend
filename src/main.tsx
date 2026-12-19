@@ -1,8 +1,21 @@
 import { createRoot } from "react-dom/client";
-import { Workspace } from "./app/layouts/Workspace";
-import { sample } from "../tests/fixtures/demo";
+import { SessionProvider } from "./app/providers/SessionProvider";
+import { Access } from "./features/auth";
+import { accessConfig } from "./shared/config/access";
+import { identity } from "./shared/auth/identity";
 import "./shared/theme/styles.css";
 
-createRoot(document.getElementById("root")!).render(
-  <Workspace read={sample} />,
-);
+const root = createRoot(document.getElementById("root")!);
+
+if (import.meta.env.DEV && import.meta.env.MODE === "demo") {
+  const { Workspace } = await import("./app/layouts/Workspace");
+  const { sample } = await import("../tests/fixtures/demo");
+  root.render(<Workspace read={sample} />);
+} else {
+  try {
+    const { api, authority, clientId } = accessConfig();
+    root.render(<SessionProvider manager={identity(authority, clientId)} base={api} />);
+  } catch {
+    root.render(<Access status="configuration" />);
+  }
+}

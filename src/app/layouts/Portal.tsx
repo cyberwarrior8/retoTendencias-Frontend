@@ -1,0 +1,73 @@
+import { useEffect, useRef, useState } from "react";
+import { PortalContext, type PortalAccess } from "../../shared/auth/context";
+import { navigation } from "../routes/protected";
+
+type Props = PortalAccess & {
+  refresh: () => void;
+  changeAccount: () => void;
+  logout: () => void;
+};
+
+export function Portal({ session, api, refresh, logout, changeAccount }: Props) {
+  const [hash, navigate] = useState(location.hash);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const platform = session.tenantId === "0";
+  const { menu, current } = navigation(session.permisos, hash, platform);
+  useEffect(() => {
+    const changed = () => navigate(location.hash);
+    window.addEventListener("hashchange", changed);
+    return () => window.removeEventListener("hashchange", changed);
+  }, []);
+  useEffect(() => { heading.current?.focus(); }, [hash]);
+
+  return (
+    <PortalContext.Provider value={{ session, api }}>
+      <a href="#contenido" className="skip" onClick={(event) => {
+        event.preventDefault();
+        heading.current?.focus();
+      }}>Saltar al contenido</a>
+      <header>
+        <strong><span className="mark" aria-hidden="true">P</span> PACC</strong>
+        <div><b>{session.institucion}</b><small>{session.rol}</small></div>
+        <button onClick={changeAccount}>Cambiar cuenta</button>
+        <button onClick={logout}>Cerrar sesión</button>
+      </header>
+      <div className="layout">
+        <nav aria-label="Principal">
+          <small>Planificación</small>
+          {menu.map(({ id, label }) => (
+            <a href={"#" + id} key={id} aria-current={current?.id === id ? "page" : undefined}>
+              {label}
+            </a>
+          ))}
+        </nav>
+        <main id="contenido">
+          <h1 ref={heading} tabIndex={-1}>{current?.label ?? "Acceso denegado"}</h1>
+          {!current ? (
+            <section className="notice">
+              <p>Tu perfil no tiene acceso a la página solicitada.</p>
+              <a href="#inicio">Volver al inicio</a>
+            </section>
+          ) : (
+            <section className="surface">
+              <h2>{current.id === "inicio" ? "Ámbito de trabajo" : "Acceso al módulo"}</h2>
+              <dl className="scope">
+                <dt>Institución</dt><dd>{session.institucion}</dd>
+                <dt>Perfil</dt><dd>{session.rol}</dd>
+                <dt>Alcance</dt>
+                <dd>{platform ? "Registro de instituciones" : session.departamentoId
+                  ? "Departamento " + session.departamentoId : "Toda la institución"}</dd>
+              </dl>
+              {current.id === "inicio" ? (
+                <p>El menú muestra los módulos disponibles para tu cuenta.</p>
+              ) : (
+                <p>Tu cuenta tiene acceso a esta sección. Las operaciones de este módulo aún no están disponibles.</p>
+              )}
+              <button onClick={refresh}>Actualizar acceso</button>
+            </section>
+          )}
+        </main>
+      </div>
+    </PortalContext.Provider>
+  );
+}

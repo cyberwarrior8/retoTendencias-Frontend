@@ -1,5 +1,5 @@
-# PACC · FE-01-01
+# PACC · Frontend
 
-La referencia activa se ejecuta desde la raíz con Node 24.11.1 y npm 11.6.2. Ejecutar `npm ci` y `npm run dev`. Abrir la URL que muestra Vite. [Guía, decisiones y evidencia](docs/fe-01-01/REACT.md).
+La aplicación usa Node 24.11.1 y npm 11.6.2. Ejecute `npm ci` desde la raíz. Inicie el backend y Keycloak según SEC-01-01. Use `npm run dev -- --host localhost --strictPort --port 5173` y entre por [localhost](http://localhost:5173). Consulte la [configuración y las pruebas del acceso institucional](docs/FE-02-01.md).
 
-El HTML independiente en docs/fe-01-01 conserva la primera iteración. Los componentes compartidos actuales se importan desde src/shared/ui.
+La [referencia visual FE-01-01](docs/fe-01-01/REACT.md) sigue disponible en desarrollo con `npm run dev -- --mode demo`. Las cuentas, los permisos y las filas de esa demostración son simulados. El HTML independiente en docs/fe-01-01 conserva la primera iteración. Los componentes compartidos se importan desde src/shared/ui.
