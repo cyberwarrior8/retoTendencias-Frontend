@@ -197,7 +197,7 @@ test.describe("Detalle y envío en base desechable", () => {
       await expect(second.locator("header")).toContainText("consultor");
       await button(second, "Detalle trimestral").first().click();
       await expect(second.getByLabel("Precio unitario")).toHaveAttribute("readonly");
-      for (const name of ["Agregar línea", "Guardar detalle", "Enviar a revisión"])
+      for (const name of ["Agregar línea", "Guardar detalle", "Importar líneas", "Enviar a revisión"])
         await expect(button(second, name)).toHaveCount(0);
     } finally { await other.close(); }
   });

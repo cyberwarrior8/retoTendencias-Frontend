@@ -376,6 +376,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/requerimientos/{id}/importaciones/prevalidar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Comprobar el archivo y mostrar el reemplazo propuesto sin guardar
+         * @description Cuerpo binario PACC-REQ-V1. Formato csv o xlsx, hasta 5 000 000 bytes y 5 000 filas. La hoja Lineas declara la versión por fila o en Control. El ejercicio pertenece al borrador. Revisar lineasAnteriores antes de enviar confirmarReemplazo=true. Se sustituyen todas las líneas.
+         */
+        post: operations["PrevalidarRequerimiento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requerimientos/{id}/importaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar el reemplazo atómico con la misma referencia, revisión, huella y archivo
+         * @description Cuerpo binario PACC-REQ-V1. Formato csv o xlsx, hasta 5 000 000 bytes y 5 000 filas. La hoja Lineas declara la versión por fila o en Control. El ejercicio pertenece al borrador. Revisar lineasAnteriores antes de enviar confirmarReemplazo=true. Se sustituyen todas las líneas.
+         */
+        post: operations["ImportarRequerimiento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requerimientos/{id}/importaciones/{referencia}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recuperar el lote confirmado por el mismo usuario en el departamento autorizado */
+        get: operations["ConsultarImportacionRequerimiento"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/requerimientos/{id}/lineas": {
         parameters: {
             query?: never;
@@ -516,8 +573,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Enviar un borrador a revisión sin reservar saldo
-         * @description EnviarRevision requiere requerimientos.enviar en la unidad, revisión actual y UUID por intento lógico.
+         * Enviar a revisión o aprobar en el área sin reservar saldo
+         * @description EnviarRevision requiere requerimientos.enviar. AprobarArea requiere el director asignado al área y aprobaciones.aprobar_area. Ambas usan la revisión vigente, un UUID por operación y motivo opcional.
          */
         post: operations["DecidirRequerimiento"];
         delete?: never;
@@ -552,6 +609,23 @@ export interface paths {
         };
         /** Consultar envíos pendientes por ámbito y periodo */
         get: operations["ListarEnRevision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requerimientos/aprobados-area": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultar aprobaciones de área pendientes de presupuesto */
+        get: operations["ListarAprobadosArea"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1089,6 +1163,14 @@ export interface components {
             /** @default  */
             valor: string;
         };
+        ErrorImportacion: {
+            /** Format: int32 */
+            fila: number | string;
+            campo: string;
+            codigo: string;
+            /** @default  */
+            valor: string;
+        };
         EstadoInstitucion: {
             activa: boolean;
             /** Format: int64 */
@@ -1098,6 +1180,21 @@ export interface components {
             activa: boolean;
             /** Format: int64 */
             revisionEsperada: number | string;
+        };
+        FilaImportada: {
+            /** Format: int32 */
+            fila: number | string;
+            estado: string;
+            /** Format: uuid */
+            lineaId: null | string;
+            codigoInsumo: string;
+            /** Format: int64 */
+            revisionInsumo: number | string;
+            nombreInsumo: string;
+            codigoUnspsc: string;
+            codigoAuxiliar: string;
+            codigoUnidad: string;
+            importeAnual: string;
         };
         FuenteCaptura: {
             /** Format: int64 */
@@ -1285,6 +1382,19 @@ export interface components {
             nivel: string;
             errores: components["schemas"]["ErrorCatalogo"][];
         };
+        ProblemaImportacion: {
+            /** Format: int32 */
+            status: number | string;
+            code: string;
+            title: string;
+            correlationId: string;
+            estado: string;
+            /** Format: int32 */
+            confirmadas: number | string;
+            nivel: string;
+            filasValidadas: (number | string)[];
+            errores: components["schemas"]["ErrorImportacion"][];
+        };
         ProyectoCaptura: {
             /** Format: int64 */
             proyectoId: number | string;
@@ -1322,6 +1432,35 @@ export interface components {
             referenciaOperacion: string;
             estado: string;
             filas: components["schemas"]["RevisionInsumo"][];
+        };
+        ResultadoImportacion: {
+            /** Format: uuid */
+            referenciaOperacion: string;
+            formato: string;
+            versionPlantilla: string;
+            estrategia: string;
+            estado: string;
+            requerimientoId: string;
+            /** Format: int64 */
+            ejercicioId: number | string;
+            /** Format: int32 */
+            anio: number | string;
+            /** Format: int64 */
+            periodoId: number | string;
+            /** Format: int64 */
+            revisionEsperada: number | string;
+            /** Format: int64 */
+            revision: null | number | string;
+            moneda: string;
+            /** Format: int32 */
+            lineasAnteriores: number | string;
+            /** Format: int32 */
+            validadas: number | string;
+            /** Format: int32 */
+            confirmadas: number | string;
+            montoAnual: string;
+            huellaValidacion: string;
+            filas: components["schemas"]["FilaImportada"][];
         };
         Resumen: {
             id: string;
@@ -3812,6 +3951,455 @@ export interface operations {
             };
         };
     };
+    PrevalidarRequerimiento: {
+        parameters: {
+            query: {
+                revisionEsperada: number | string;
+                referenciaOperacion: string;
+                formato: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example version_plantilla,codigo_insumo,rubro,descripcion_tecnica,precio_unitario,cantidad_t1,cantidad_t2,cantidad_t3,cantidad_t4
+                 *     PACC-REQ-V1,PAPEL,Oficina,Resma,10.01,0.5,1.5,0,0
+                 */
+                "text/csv": string;
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "referenciaOperacion": "45190ef4-9b29-4b08-941b-849f37251c5a",
+                     *       "formato": "csv",
+                     *       "versionPlantilla": "PACC-REQ-V1",
+                     *       "estrategia": "REEMPLAZO_TOTAL",
+                     *       "estado": "VALIDADO",
+                     *       "requerimientoId": "8497375a-715c-4baa-9bc3-620d4c4c68ce",
+                     *       "ejercicioId": 1001,
+                     *       "anio": 2026,
+                     *       "periodoId": 1,
+                     *       "revisionEsperada": 2,
+                     *       "revision": null,
+                     *       "moneda": "DOP",
+                     *       "lineasAnteriores": 1,
+                     *       "validadas": 1,
+                     *       "confirmadas": 0,
+                     *       "montoAnual": "20.03",
+                     *       "huellaValidacion": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                     *       "filas": [
+                     *         {
+                     *           "fila": 2,
+                     *           "estado": "VALIDADA",
+                     *           "lineaId": null,
+                     *           "codigoInsumo": "PAPEL",
+                     *           "revisionInsumo": 1,
+                     *           "nombreInsumo": "Resma blanca",
+                     *           "codigoUnspsc": "14111507",
+                     *           "codigoAuxiliar": "211101",
+                     *           "codigoUnidad": "RES",
+                     *           "importeAnual": "20.03"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ResultadoImportacion"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 422,
+                     *       "code": "FILAS_INVALIDAS",
+                     *       "title": "Revise las filas indicadas. Ninguna se aplicó.",
+                     *       "correlationId": "ejemplo",
+                     *       "estado": "RECHAZADO",
+                     *       "confirmadas": 0,
+                     *       "nivel": "fila",
+                     *       "filasValidadas": [],
+                     *       "errores": [
+                     *         {
+                     *           "fila": 2,
+                     *           "campo": "cantidad_t2",
+                     *           "codigo": "CELDA_ERROR",
+                     *           "valor": "#REF!"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemaImportacion"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    ImportarRequerimiento: {
+        parameters: {
+            query: {
+                revisionEsperada: number | string;
+                referenciaOperacion: string;
+                formato: string;
+                huellaValidacion: string;
+                confirmarReemplazo: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example version_plantilla,codigo_insumo,rubro,descripcion_tecnica,precio_unitario,cantidad_t1,cantidad_t2,cantidad_t3,cantidad_t4
+                 *     PACC-REQ-V1,PAPEL,Oficina,Resma,10.01,0.5,1.5,0,0
+                 */
+                "text/csv": string;
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "referenciaOperacion": "45190ef4-9b29-4b08-941b-849f37251c5a",
+                     *       "formato": "csv",
+                     *       "versionPlantilla": "PACC-REQ-V1",
+                     *       "estrategia": "REEMPLAZO_TOTAL",
+                     *       "estado": "CONFIRMADO",
+                     *       "requerimientoId": "8497375a-715c-4baa-9bc3-620d4c4c68ce",
+                     *       "ejercicioId": 1001,
+                     *       "anio": 2026,
+                     *       "periodoId": 1,
+                     *       "revisionEsperada": 2,
+                     *       "revision": 3,
+                     *       "moneda": "DOP",
+                     *       "lineasAnteriores": 1,
+                     *       "validadas": 1,
+                     *       "confirmadas": 1,
+                     *       "montoAnual": "20.03",
+                     *       "huellaValidacion": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                     *       "filas": [
+                     *         {
+                     *           "fila": 2,
+                     *           "estado": "CONFIRMADA",
+                     *           "lineaId": "00548c9f-0d24-49d3-a894-7dfc30e3bb28",
+                     *           "codigoInsumo": "PAPEL",
+                     *           "revisionInsumo": 1,
+                     *           "nombreInsumo": "Resma blanca",
+                     *           "codigoUnspsc": "14111507",
+                     *           "codigoAuxiliar": "211101",
+                     *           "codigoUnidad": "RES",
+                     *           "importeAnual": "20.03"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ResultadoImportacion"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 422,
+                     *       "code": "FILAS_INVALIDAS",
+                     *       "title": "Revise las filas indicadas. Ninguna se aplicó.",
+                     *       "correlationId": "ejemplo",
+                     *       "estado": "RECHAZADO",
+                     *       "confirmadas": 0,
+                     *       "nivel": "fila",
+                     *       "filasValidadas": [],
+                     *       "errores": [
+                     *         {
+                     *           "fila": 2,
+                     *           "campo": "cantidad_t2",
+                     *           "codigo": "CELDA_ERROR",
+                     *           "valor": "#REF!"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemaImportacion"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    ConsultarImportacionRequerimiento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                referencia: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "referenciaOperacion": "45190ef4-9b29-4b08-941b-849f37251c5a",
+                     *       "formato": "csv",
+                     *       "versionPlantilla": "PACC-REQ-V1",
+                     *       "estrategia": "REEMPLAZO_TOTAL",
+                     *       "estado": "CONFIRMADO",
+                     *       "requerimientoId": "8497375a-715c-4baa-9bc3-620d4c4c68ce",
+                     *       "ejercicioId": 1001,
+                     *       "anio": 2026,
+                     *       "periodoId": 1,
+                     *       "revisionEsperada": 2,
+                     *       "revision": 3,
+                     *       "moneda": "DOP",
+                     *       "lineasAnteriores": 1,
+                     *       "validadas": 1,
+                     *       "confirmadas": 1,
+                     *       "montoAnual": "20.03",
+                     *       "huellaValidacion": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                     *       "filas": [
+                     *         {
+                     *           "fila": 2,
+                     *           "estado": "CONFIRMADA",
+                     *           "lineaId": "00548c9f-0d24-49d3-a894-7dfc30e3bb28",
+                     *           "codigoInsumo": "PAPEL",
+                     *           "revisionInsumo": 1,
+                     *           "nombreInsumo": "Resma blanca",
+                     *           "codigoUnspsc": "14111507",
+                     *           "codigoAuxiliar": "211101",
+                     *           "codigoUnidad": "RES",
+                     *           "importeAnual": "20.03"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ResultadoImportacion"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
     ConsultarLineas: {
         parameters: {
             query?: never;
@@ -5075,6 +5663,100 @@ export interface operations {
         };
     };
     ListarEnRevision: {
+        parameters: {
+            query?: {
+                periodoId?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnRevision"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    ListarAprobadosArea: {
         parameters: {
             query?: {
                 periodoId?: number | string;

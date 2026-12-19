@@ -7,6 +7,7 @@ import { canSend, fromCatalog, preview, quarters, sameLines } from "../model/lin
 import { editable, labels } from "../model/headers";
 import { lineCount, Summary } from "./HeaderFields";
 import { ItemPicker } from "./ItemPicker";
+import { ImportEditor } from "./ImportEditor";
 import { LineFields } from "./LineFields";
 import { useLines } from "./useLines";
 import "./lines.css";
@@ -63,6 +64,7 @@ export function LineEditor({ service, id, verify, close, queue, warn }: Nav & {
   const editor = useLines(id, service, verify);
   const { source, lines, receipt, row, change, busy, issue, notice, stale, pending, blocked } = editor;
   const [modal, open] = useState<DialogName>();
+  const [importing, showImport] = useState(false);
   const [reason, explain] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
@@ -74,17 +76,21 @@ export function LineEditor({ service, id, verify, close, queue, warn }: Nav & {
     : dirty || reason.trim() ? "Se perderán los cambios sin guardar del detalle. ¿Quieres salir?" : null;
 
   useLayoutEffect(() => {
+    if (importing) return;
     warn(warning);
     return () => warn(null);
-  }, [warn, warning]);
+  }, [importing, warn, warning]);
 
-  useEffect(() => { title.current?.focus(); }, [receipt, !!source]);
+  useEffect(() => { title.current?.focus(); }, [receipt, !!source, importing]);
   useEffect(() => {
     if (busy) return;
     const input = issue?.field && fields.current?.elements.namedItem(issue.field);
     if (input instanceof HTMLElement && !input.matches(":disabled")) input.focus();
     else feedback.current?.focus();
   }, [busy, issue, notice]);
+
+  if (source && importing) return <ImportEditor source={source} service={service} verify={verify}
+    warn={warn} close={() => showImport(false)} apply={editor.apply} list={close} />;
 
   if (receipt) return <section className="surface draft-editor">
     <h2 ref={title} tabIndex={-1}>Requerimiento en revisión</h2>
@@ -153,6 +159,7 @@ export function LineEditor({ service, id, verify, close, queue, warn }: Nav & {
             </option>)}
           </select>
         </label> : <p>El detalle está vacío.</p>}
+        {writer && <button disabled={locked || dirty} onClick={() => showImport(true)}>Importar líneas</button>}
         {catalog && <button disabled={locked || lines.length >= 5000} onClick={() => open("add")}>Agregar línea</button>}
       </div>
       {line && <>

@@ -1,0 +1,25 @@
+.import-editor details, .import-editor .line-total {
+  margin: 16px 0;
+}
+.import-editor label input {
+  width: 100%;
+}
+.import-editor details label {
+  margin-block: 14px;
+}
+.import-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) minmax(12rem, 3fr) minmax(8rem, 1fr);
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.import-row code {
+  white-space: pre-wrap;
+}
+@media (max-width: 850px) {
+  .import-row {
+    grid-template-columns: 1fr;
+  }
+}
