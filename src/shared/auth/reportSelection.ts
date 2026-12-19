@@ -5,7 +5,11 @@ const owner = (s: Session) => JSON.stringify([s.sujeto, s.tenantId, s.rol, s.dep
 
 // Solo la selección confirmada de esta pestaña. Sin filas, archivos, totales ni credenciales.
 export function forgetSelection() {
-  sessionStorage.removeItem(key);
+  try {
+    sessionStorage.removeItem(key);
+  } catch {
+    // El navegador puede bloquear incluso el acceso a sessionStorage. La sesión debe cerrarse igualmente.
+  }
 }
 
 export function saveSelection(session: Session, selection: unknown) {
@@ -19,9 +23,9 @@ export function saveSelection(session: Session, selection: unknown) {
 }
 
 export function savedSelection(session: Session): unknown {
-  const raw = sessionStorage.getItem(key);
-  if (!raw) return;
   try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return;
     const record = JSON.parse(raw);
     if (record?.owner === owner(session) && session.permisos.includes("reportes.consultar"))
       return record.selection;

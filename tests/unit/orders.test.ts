@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { navigation } from "../../src/app/routes/protected";
 import { createClient } from "../../src/shared/api/client";
 import { parseExact } from "../../src/shared/api/contract/numbers";
-import { savedSelection, saveSelection } from "../../src/shared/auth/reportSelection";
+import { forgetSelection, savedSelection, saveSelection } from "../../src/shared/auth/reportSelection";
 import { orders, template } from "../../src/features/reports/api/orders";
 import { readReport } from "../../src/features/reports/model/orders";
 import { readOptions, selection } from "../../src/features/reports/model/panel";
@@ -43,6 +43,18 @@ test("int64, monto y corte se conservan. Se rechazan filtros, etapas, totales o 
     expect(() => read({ ...response, filas: [{ ...row, ...change }] })).toThrow();
 });
 
+test("solo una consulta sin filas admite al proveedor ausente de las opciones del corte", () => {
+  const criteria = { ...filters, corte: "2000-01-01T00:00:00Z", proyectoId: null, partidaId: null };
+  const empty = { ...response, ...criteria, filas: [], totalFilas: 0,
+    opciones: { proveedores: [], proyectos: [], partidas: [] }, totales: { ...totales, orden: "0.00" } };
+  const result = readReport(empty, selected, criteria, 1);
+  expect(result.criteria.proveedor).toBe(filters.proveedor);
+  expect(result.choices.suppliers).toEqual([]);
+  expect(() => readReport({ ...empty, proveedor: null }, selected, criteria, 1)).toThrow();
+  expect(() => readReport({ ...empty, totales }, selected, criteria, 1)).toThrow();
+  expect(() => read({ ...response, opciones: { ...opciones, proveedores: [] } })).toThrow();
+});
+
 test("página y descarga comparten moneda, filtros y corte. Solo se pagina la consulta", async () => {
   const fetch = vi.fn().mockResolvedValueOnce(Response.json({ ...response, pagina: 2, totalFilas: 6 }));
   vi.stubGlobal("fetch", fetch);
@@ -63,6 +75,27 @@ test("página y descarga comparten moneda, filtros y corte. Solo se pagina la co
   for (const type of ["application/pdf", "text/html"]) {
     fetch.mockResolvedValueOnce(new Response("<html>", { headers: { "Content-Type": type } }));
     await expect(service.download(snapshot, "pdf", signal)).rejects.toThrow();
+  }
+});
+
+test("el cierre de sesión y la consulta pueden continuar si el navegador bloquea el almacenamiento", () => {
+  const blocked = () => { throw new DOMException("Acceso bloqueado", "SecurityError"); };
+  const original = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage");
+  function verify() {
+    expect(() => forgetSelection()).not.toThrow();
+    expect(savedSelection(session)).toBeUndefined();
+    expect(saveSelection(session, filters)).toBe(false);
+  }
+  try {
+    Object.defineProperty(globalThis, "sessionStorage", { configurable: true, get: blocked });
+    verify();
+    Object.defineProperty(globalThis, "sessionStorage", {
+      configurable: true, value: { removeItem: blocked, getItem: blocked, setItem: blocked },
+    });
+    verify();
+  } finally {
+    if (original) Object.defineProperty(globalThis, "sessionStorage", original);
+    else Reflect.deleteProperty(globalThis, "sessionStorage");
   }
 });
 
