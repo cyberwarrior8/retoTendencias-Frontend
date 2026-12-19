@@ -4,6 +4,7 @@ import { Institutions, Organization, Users } from "../../features/administration
 import { CaptureWindow, Periods, type Period } from "../../features/periods";
 import { CatalogPage } from "../../features/catalog";
 import { BudgetOverview } from "../../features/budget";
+import { Drafts } from "../../features/requisitions";
 import { navigation } from "../routes/protected";
 
 type Props = PortalAccess & {
@@ -65,27 +66,27 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
             <Users refreshAccess={refresh} />
           ) : current.id === "periodos" ? (
             <Periods selection={period} update={setPeriod} refreshAccess={refresh} />
+          ) : current.id === "requerimientos" ? (
+            <Drafts period={period?.tenantId === session.tenantId ? period.periodoId : undefined} refreshAccess={refresh}>
+              {period?.tenantId === session.tenantId && <CaptureWindow period={period} update={setPeriod} />}
+            </Drafts>
           ) : (
-            <>
-              {current.id === "requerimientos" && period?.tenantId === session.tenantId &&
-                <CaptureWindow period={period} update={setPeriod} />}
-              <section className="surface">
-                <h2>{current.id === "inicio" ? "Ámbito de trabajo" : "Acceso al módulo"}</h2>
-                <dl className="scope">
-                  <dt>Institución</dt><dd>{session.institucion}</dd>
-                  <dt>Perfil</dt><dd>{session.rol}</dd>
-                  <dt>Alcance</dt>
-                  <dd>{platform ? "Registro de instituciones" : session.departamentoId
-                    ? "Departamento " + session.departamentoId : "Toda la institución"}</dd>
-                </dl>
-                {current.id === "inicio" ? (
-                  <p>El menú muestra los módulos disponibles para tu cuenta.</p>
-                ) : (
-                  <p>Tu cuenta tiene acceso a esta sección. Las operaciones de este módulo aún no están disponibles.</p>
-                )}
-                <button onClick={refresh}>Actualizar acceso</button>
-              </section>
-            </>
+            <section className="surface">
+              <h2>{current.id === "inicio" ? "Ámbito de trabajo" : "Acceso al módulo"}</h2>
+              <dl className="scope">
+                <dt>Institución</dt><dd>{session.institucion}</dd>
+                <dt>Perfil</dt><dd>{session.rol}</dd>
+                <dt>Alcance</dt>
+                <dd>{platform ? "Registro de instituciones" : session.departamentoId
+                  ? "Departamento " + session.departamentoId : "Toda la institución"}</dd>
+              </dl>
+              {current.id === "inicio" ? (
+                <p>El menú muestra los módulos disponibles para tu cuenta.</p>
+              ) : (
+                <p>Tu cuenta tiene acceso a esta sección. Las operaciones de este módulo aún no están disponibles.</p>
+              )}
+              <button onClick={refresh}>Actualizar acceso</button>
+            </section>
           )}
         </main>
       </div>

@@ -1,0 +1,68 @@
+import type { Header, Options } from "../api/headers";
+import { choices, editable, fields, fixed, labels, values, type Field, type Values } from "../model/headers";
+
+type Props = {
+  options: Options; source?: Header; data: Values; errors?: Partial<Values>;
+  change: (field: Field, input: string) => void;
+};
+
+export function HeaderFields({ source, data, options, errors, change }: Props) {
+  const available = choices(options, data);
+  return <div className="draft-fields">
+    {fields.map(field => {
+      const list = available[field];
+      const locked = source && fixed(field);
+      const selected = list.find(ref => ref.id === data[field]);
+      const missing = data[field] && !selected;
+      const message = errors?.[field] || (missing ? "Esta referencia ya no está disponible." : "");
+      const fallback = field === "ejercicioId" && source ? source.anio + " · " + source.moneda : "ID " + data[field];
+      const name = "draft-" + field;
+      return <div key={field}>
+        <label htmlFor={name}>{labels[field]}</label>
+        <div className="draft-control">
+          <select id={name} name={field} required={fixed(field)} value={data[field]}
+            onChange={event => change(field, event.target.value)}
+            aria-invalid={!!message} aria-describedby={message ? name + "-error" : undefined}
+            disabled={!!locked || !list.length && !missing}>
+            <option value="">{fixed(field) ? "Selecciona una opción" : "Sin asignar"}</option>
+            {missing && <option disabled value={data[field]}>{fallback} · No disponible</option>}
+            {list.map(row => <option key={row.id} value={row.id}>{row.label}</option>)}
+          </select>
+          {selected && <span aria-hidden="true">{selected.label}</span>}
+        </div>
+        {message && <small className="error" id={name + "-error"}>{message}</small>}
+      </div>;
+    })}
+  </div>;
+}
+
+export function Summary({ row }: { row: Header }) {
+  return <>
+    <strong>{row.anio} · Departamento {row.departamentoId} · Periodo {row.periodoId}</strong>
+    <small>ID {row.requerimientoId} · Revisión {row.revision}</small>
+    <small>{row.numeroLineas} líneas · Total anual {row.montoAnual} {row.moneda}</small>
+  </>;
+}
+
+export function Changes({ source, draft, current, options }: {
+  source: Header; draft: Values; current: Header; options: Options;
+}) {
+  const latest = values(current);
+  const prior = values(source);
+  const list = choices(options, latest);
+  const changed = editable.filter(field => latest[field] !== prior[field] || draft[field] !== prior[field]);
+  function display(field: Field, id: string) {
+    return list[field].find(choice => choice.id === id)?.label ?? (id ? "ID " + id : "Sin asignar");
+  }
+  return <div>
+    <p>Revisión {source.revision} → {current.revision}. Revisa los cambios antes de seguir.</p>
+    {changed.length ? <dl className="draft-comparison">
+      {changed.map(field => <div key={field}>
+        <dt>{labels[field]}</dt>
+        <dd>Actual · {display(field, latest[field])}</dd>
+        <dd>Tu propuesta · {display(field, draft[field])}</dd>
+      </div>)}
+    </dl> : <p>La cabecera conserva los mismos valores.</p>}
+    <p>Al conservar tu propuesta solo se reemplazarán los campos que editaste.</p>
+  </div>;
+}

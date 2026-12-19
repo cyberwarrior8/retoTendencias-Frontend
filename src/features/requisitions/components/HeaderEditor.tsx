@@ -1,0 +1,177 @@
+import { useEffect, useRef, useState } from "react";
+import { ApiError } from "../../../shared/api/client";
+import { confirmed, type Attempt, type Header, type Options, type Service } from "../api/headers";
+import { attempt, fields, fixed, initial, merge, problem, select, validate, values, type Failure } from "../model/headers";
+import { Changes, HeaderFields, Summary } from "./HeaderFields";
+
+type Props = {
+  service: Service; options: Options; opened?: Header; period?: string;
+  close: () => void;
+};
+type Pending = { request: Attempt; missing?: boolean; saved?: Header };
+
+export function HeaderEditor({ service, options, opened, period, close }: Props) {
+  const [refs, replace] = useState(options);
+  const [source, edit] = useState(opened);
+  const [draft, setDraft] = useState(() => opened ? values(opened) : initial(options, period));
+  const [busy, wait] = useState(false);
+  const [issue, fail] = useState<Failure>();
+  const [notice, report] = useState("");
+  const [pending, track] = useState<Pending>();
+  const [stale, conflict] = useState(false);
+  const [current, compare] = useState<Header>();
+  const form = useRef<HTMLFormElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { title.current?.focus(); }, []);
+  const feedback = useRef<HTMLParagraphElement>(null);
+  const unavailable = source && !refs.periodos.some(p => p.id === source.periodoId && p.parent === source.ejercicioId);
+
+  useEffect(() => {
+    if (busy) return;
+    const field = fields.find(f => issue?.errors?.[f]);
+    const input = field && form.current?.elements.namedItem(field);
+    if (input instanceof HTMLSelectElement && !input.matches(":disabled")) input.focus();
+    else feedback.current?.focus();
+  }, [busy, issue, notice]);
+
+  function start() {
+    fail(undefined);
+    report("");
+    wait(true);
+  }
+
+  async function reload(checkRevision = false) {
+    start();
+    try {
+      const [next, latest] = await Promise.all([
+        service.options(), checkRevision && source ? service.detail(source.requerimientoId) : undefined,
+      ]);
+      replace(next);
+      if (latest && source) {
+        if (BigInt(latest.revision) <= BigInt(source.revision)) throw new Error("Revisión antigua");
+        compare(latest);
+        fail({ message: "Otra sesión modificó el borrador. Se conservó tu propuesta." });
+      } else {
+        const invalid = validate(next, draft);
+        if (invalid) fail(invalid);
+        else report("Opciones actualizadas.");
+      }
+    } catch {
+      fail({ message: "No se pudo consultar la versión actual. Conservamos tus datos. Vuelve a intentarlo." });
+    } finally { wait(false); }
+  }
+
+  async function resolve(request: Attempt, saved?: Header) {
+    let receipt = saved;
+    try {
+      receipt ??= await service.operation(request.data.referenciaOperacion);
+      if (!confirmed(receipt, request)) {
+        track({ request });
+        fail({ message: "La referencia corresponde a otros datos. Revisa la lista antes de volver a guardar." });
+        return;
+      }
+      const latest = await service.detail(receipt.requerimientoId);
+      if (BigInt(latest.revision) < BigInt(receipt.revision)) throw new Error("Revisión antigua");
+      track(undefined);
+      edit(latest);
+      setDraft(values(latest));
+      report(receipt.revision === latest.revision ? "Borrador guardado. Revisión " + latest.revision + "." :
+        "Guardaste la revisión " + receipt.revision + ". Otra edición posterior dejó vigente la revisión " + latest.revision + ".");
+    } catch (error) {
+      const missing = !receipt && error instanceof ApiError && error.status === 404;
+      track({ request, missing, saved: receipt });
+      fail({ message: receipt
+        ? "El servidor confirmó la operación. Falta consultar la versión actual del borrador."
+        : missing ? "La operación aún no aparece. Puedes consultar de nuevo o repetir el mismo envío."
+          : "No se pudo comprobar el resultado. Consulta la operación antes de continuar." });
+    }
+  }
+
+  async function save(request: Attempt) {
+    start();
+    try {
+      const saved = await service.save(request);
+      await resolve(request, saved);
+    } catch (error) {
+      track(undefined);
+      const code = error instanceof ApiError ? (error.problem as { code?: string } | null)?.code : undefined;
+      if (code === "REVISION_OBSOLETA" && source) {
+        conflict(true);
+        await reload(true);
+      } else {
+        const rejection = problem(error);
+        if (rejection) fail(rejection);
+        else await resolve(request);
+      }
+    } finally { wait(false); }
+  }
+
+  function choose(keep: boolean) {
+    if (!current || !source) return;
+    setDraft(keep ? merge(source, draft, current) : values(current));
+    edit(current);
+    compare(undefined);
+    conflict(false);
+    fail(undefined);
+    report(keep ? "Revisa la propuesta combinada. Aún no se ha guardado." : "Se cargó la versión actual.");
+  }
+
+  return <form className="surface draft-editor" ref={form} noValidate onSubmit={event => {
+    event.preventDefault();
+    if (pending || busy || stale || unavailable) return;
+    const invalid = validate(refs, draft);
+    if (invalid) { report(""); fail(invalid); return; }
+    void save(attempt(refs, draft, source));
+  }}>
+    <div className="toolbar">
+      <h2 tabIndex={-1} ref={title}>
+        {source ? "Cabecera del borrador" : "Nuevo requerimiento"}
+      </h2>
+      <button type="button" onClick={close} disabled={busy}>Volver a borradores</button>
+    </div>
+    {source && <Summary row={source} />}
+    <p>{source ? "El ejercicio, el periodo y el departamento se conservan al editar."
+      : "El ejercicio, el periodo y el departamento son obligatorios."} Completa los demás campos antes de enviar a revisión.</p>
+    {unavailable && <p className="error">El periodo ya no admite captura. Puedes consultar la cabecera.</p>}
+    {!source && !refs.periodos.length && <p>No hay periodos abiertos dentro del plazo fiscal.</p>}
+    {!source && !refs.departamentos.length && <p>No hay un departamento disponible para tu cuenta.</p>}
+    {!!(issue || notice) && <p ref={feedback} tabIndex={-1} role={issue ? "alert" : "status"} className={issue ? "error" : ""}>
+      {issue?.message ?? notice}
+    </p>}
+    {stale && !busy && (current && source ? <>
+      <Changes source={source} draft={draft} current={current} options={refs} />
+      <div className="actions">
+        <button type="button" onClick={() => choose(false)}>Usar versión actual</button>
+        <button type="button" onClick={() => choose(true)}>Conservar mis cambios</button>
+      </div>
+    </> : <button type="button" onClick={() => reload(true)}>Consultar versión actual</button>)}
+    {pending && !busy && <>
+      <small>Referencia {pending.request.data.referenciaOperacion}</small>
+      <div className="actions">
+        <button type="button" onClick={async () => {
+          start();
+          await resolve(pending.request, pending.saved);
+          wait(false);
+        }}>{pending.saved ? "Consultar versión actual" : "Consultar operación"}</button>
+        {pending.missing && <button type="button" onClick={() => save(pending.request)}>Reintentar el mismo envío</button>}
+      </div>
+    </>}
+    {busy && <p role="status">Esperando respuesta…</p>}
+    <fieldset disabled={busy || !!pending || stale || !!unavailable}>
+      <legend>Datos de planificación</legend>
+      <HeaderFields options={refs} source={source} data={draft} errors={issue?.errors}
+        change={(field, value) => {
+          if (source && fixed(field)) return;
+          setDraft(select(draft, field, value, refs));
+          fail(undefined);
+          report("");
+        }} />
+    </fieldset>
+    {!stale && !pending && <div className="actions">
+      <button type="button" disabled={busy} onClick={() => reload()}>Actualizar opciones</button>
+      {!unavailable && <button className="primary" disabled={busy || !refs.periodos.length || !refs.departamentos.length}>
+        Guardar borrador
+      </button>}
+    </div>}
+  </form>;
+}
