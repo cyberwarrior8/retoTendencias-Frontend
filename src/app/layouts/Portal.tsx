@@ -7,6 +7,7 @@ import { BudgetOverview } from "../../features/budget";
 import { CorrectionsPage, Drafts } from "../../features/requisitions";
 import { ApprovalQueue } from "../../features/approvals";
 import { Consolidation } from "../../features/plans";
+import { Notifications } from "../../features/notifications";
 import { navigation } from "../routes/protected";
 
 type Props = PortalAccess & {
@@ -89,6 +90,8 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
             <Institutions refreshAccess={refresh} />
           ) : current.id === "organizacion" ? (
             <Organization />
+          ) : current.id === "avisos" ? (
+            <Notifications key={JSON.stringify([session.tenantId, session.sujeto, session.rol, session.departamentoId])} />
           ) : current.id === "usuarios" ? (
             <Users refreshAccess={refresh} />
           ) : current.id === "periodos" ? (
