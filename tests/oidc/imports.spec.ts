@@ -140,6 +140,30 @@ test.describe("Importación de detalle en una base desechable", () => {
     await expect(page.getByLabel("Rubro")).toHaveValue("Otro rubro");
   });
 
+  test("el motivo pendiente se conserva al cancelar la salida desde Importar líneas", async ({ page }) => {
+    await start(page);
+    await file(page).setInputFiles(csv(heading + paper));
+    await preview(page).click();
+    await submit(page);
+    await button(page, "Ver detalle actual").click();
+    await button(page, "Enviar a revisión").click();
+    const reason = page.getByLabel("Motivo opcional");
+    await reason.fill("Justificación pendiente de revisión");
+    await button(page, "Cancelar").click();
+    await button(page, "Importar líneas").click();
+    await expect(file(page)).toHaveValue("");
+    const cancel = page.waitForEvent("dialog").then(async prompt => {
+      await prompt.dismiss();
+      return prompt.message();
+    });
+    await page.getByRole("link", { name: "Periodos" }).click();
+    expect(await cancel).toContain("cambios sin guardar del detalle");
+    await expect(page).toHaveURL(/#requerimientos$/);
+    await button(page, "Volver al detalle").click();
+    await button(page, "Enviar a revisión").click();
+    await expect(reason).toHaveValue("Justificación pendiente de revisión");
+  });
+
   test("CSV, XLSX, Control, precisión exacta y reintento sin duplicar", async ({ page }, info) => {
     await start(page);
     const references: string[] = [];

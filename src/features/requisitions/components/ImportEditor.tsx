@@ -16,11 +16,11 @@ type Receipt = { step: "receipt"; request: Reference; report: Report; latest?: S
 
 type Props = {
   source: Snapshot; service: Details; verify: () => Promise<boolean>;
-  warn: (message: string | null) => void; close: () => void;
+  warn: (message: string | null) => void; detailWarning: string | null; close: () => void;
   list: () => void; apply: (snapshot: Snapshot) => void;
 };
 
-export function ImportEditor({ source, service, verify, warn, close, list, apply }: Props) {
+export function ImportEditor({ source, service, verify, warn, detailWarning, close, list, apply }: Props) {
   const [state, set] = useState<Selection | Preview | Pending | Receipt>({ step: "select" });
   const [format, choose] = useState<Format>("csv");
   const [previous, type] = useState("");
@@ -33,20 +33,23 @@ export function ImportEditor({ source, service, verify, warn, close, list, apply
   const warning = state.step === "pending" || busy && state.step === "preview"
     ? "Aún falta verificar el lote. Al salir se perderá la referencia local. ¿Quieres salir?"
     : upload ? "Se perderá la selección del archivo. ¿Quieres salir?" : null;
+  const exitWarning = warning ?? detailWarning;
+  const backToList = state.step === "pending" || state.step === "receipt" && !state.latest;
   const report = state.step === "receipt" || state.step === "preview" ? state.report : undefined;
   const reference = state.step === "receipt" ? state.request.reference : upload?.reference;
   const { header } = source;
 
   useLayoutEffect(() => {
-    warn(warning);
+    warn(exitWarning);
     return () => warn(null);
-  }, [warning, warn]);
+  }, [exitWarning, warn]);
   useEffect(() => { heading.current?.focus(); }, []);
   useEffect(() => { if (!busy) feedback.current?.focus(); }, [issue, state.step, busy]);
 
   function back() {
-    if (warning && !window.confirm(warning)) return;
-    if (state.step === "pending" || state.step === "receipt" && !state.latest) list();
+    const message = backToList ? exitWarning : warning;
+    if (message && !window.confirm(message)) return;
+    if (backToList) list();
     else {
       if (state.step === "receipt" && state.latest) apply(state.latest);
       close();
@@ -138,7 +141,7 @@ export function ImportEditor({ source, service, verify, warn, close, list, apply
     <div className="toolbar">
       <h2 ref={heading} tabIndex={-1}>Importar líneas</h2>
       <button onClick={back} disabled={!!busy}>
-        {state.step === "pending" || state.step === "receipt" && !state.latest ? "Volver a borradores"
+        {backToList ? "Volver a borradores"
           : state.step === "receipt" ? "Ver detalle actual" : "Volver al detalle"}
       </button>
     </div>
