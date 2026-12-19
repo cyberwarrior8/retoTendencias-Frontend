@@ -4,7 +4,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from portal_compras import PortalCompras, portal
-from escenario_operacional import EscenarioOperacional
+from escenario_operacional import EscenarioOperacional, NORTE
 from escenario_reportes import AUDITOR, AUTORIDAD, AUTORIDAD_B, CONSULTOR
 from test_envio import balances
 from test_exportaciones import Exportaciones
@@ -43,6 +43,9 @@ class Reportes(PortalCompras, EscenarioOperacional):
                              trimestre=1, corte=meta["vacio"])
         self.assertEqual((empty["totalFilas"], empty["totales"]), (0, totales()))
         Exportaciones.tabla(self, "csv", (output / "vacio.csv").read_bytes(), empty)
+        early = self.compras(proveedor=NORTE, moneda="DOP", corte="2000-01-01T00:00:00Z")
+        self.assertEqual((early["totalFilas"], early["totales"], early["opciones"]["proveedores"]), (0, totales(), []))
+        Exportaciones.tabla(self, "csv", (output / "anterior.csv").read_bytes(), early)
         self.compras(AUDITOR, 403)
         [order] = self.historial(free)["registros"]
         self.assertEqual((order["numero"], order["importe"], order["proveedor"], order["partidaId"]),

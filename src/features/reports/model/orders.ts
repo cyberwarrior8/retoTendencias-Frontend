@@ -54,9 +54,11 @@ export function readReport(value: unknown, selected: ReturnType<typeof selection
   check(typeof count === "number" && Number.isSafeInteger(count) && count >= 0 && Array.isArray(data.filas) &&
     page <= Math.max(1, Math.ceil(count / pageSize)) && data.filas.length === Math.min(count - (page - 1) * pageSize, pageSize));
   const choices = choicesOf(data.opciones);
+  // El proveedor es un filtro de texto exacto. Al anticipar el corte puede quedar sin órdenes.
   check((!criteria.proyectoId || choices.projects.some(p => p.id === criteria.proyectoId)) &&
     (!criteria.partidaId || choices.accounts.some(p => p.id === criteria.partidaId)) &&
-    (!criteria.proveedor || choices.suppliers.includes(criteria.proveedor)));
+    (criteria.proveedor === null || validSupplier(criteria.proveedor) &&
+      (count === 0 || choices.suppliers.includes(criteria.proveedor))));
   const totals = data.totales;
   const sums = { orden: 0n, contrato: 0n, recepcion: 0n, factura: 0n, pago: 0n };
   let lastDate = "", lastId = 0n;

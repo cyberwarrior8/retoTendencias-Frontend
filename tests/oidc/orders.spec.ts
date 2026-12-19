@@ -104,6 +104,34 @@ test.describe("FE-07-02 · ESC-044", () => {
     await writeFile(join(output, "seleccion.json"), JSON.stringify({ corte, vacio }));
   });
 
+  test("un corte anterior a la primera orden conserva el proveedor al recargar y exportar", async ({ page }) => {
+    await enter(page);
+    const supplier = field(page, "Proveedor");
+    await supplier.selectOption(filters.proveedor);
+    await page.getByLabel("Corte con zona horaria (opcional)").fill("2000-01-01T00:00:00Z");
+    await action(page, "Consultar compras").click();
+    await expect(page.getByText(/Sin movimientos para esta selección/)).toBeVisible();
+    await expect(supplier).toHaveValue(filters.proveedor);
+    const corte = await page.locator("time").innerText();
+    expect(Date.parse(corte)).toBe(Date.UTC(2000, 0, 1));
+    await page.reload();
+    await expect(totals(page)).toHaveText(Array(5).fill("0.00 DOP"));
+    await expect(supplier).toHaveValue(filters.proveedor);
+    await expect(supplier.locator("option:checked")).toContainText("Sin órdenes al corte");
+    const request = page.waitForRequest(files);
+    const receive = page.waitForEvent("download");
+    await download(page, "CSV").click();
+    expect(Object.fromEntries(new URL((await request).url()).searchParams)).toEqual({
+      periodoId: filters.periodoId, proveedor: filters.proveedor, moneda: "DOP", formato: "csv", corte,
+    });
+    await (await receive).saveAs(join(output, "anterior.csv"));
+    await action(page, "Quitar corte").click();
+    await action(page, "Consultar compras").click();
+    await expect(supplier).toHaveValue(filters.proveedor);
+    await expect(supplier.locator("option:checked")).toHaveText(filters.proveedor);
+    await expect(totals(page)).toHaveText(["4.00 DOP", "4.00 DOP", "4.00 DOP", "4.00 DOP", "3.00 DOP"]);
+  });
+
   test("error al consultar, recuperación, consultor móvil y cambio de institución", async ({ page }, info) => {
     await enter(page, "consultor-reportes");
     await expect(field(page, "Departamento")).toBeDisabled();

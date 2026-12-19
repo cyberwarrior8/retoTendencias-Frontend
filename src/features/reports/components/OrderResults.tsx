@@ -16,6 +16,8 @@ export function DimensionFilters({ value, choices, change, busy }: {
       <select disabled={busy || !choices} value={value.proveedor ?? ""}
         onChange={e => change({ ...value, proveedor: e.target.value || null })}>
         <option value="">Todos los proveedores</option>
+        {value.proveedor && choices && !choices.suppliers.includes(value.proveedor) &&
+          <option value={value.proveedor}>{value.proveedor} · Sin órdenes al corte</option>}
         {choices?.suppliers.map(s => <option key={s} value={s}>{s}</option>)}
       </select>
     </label>
