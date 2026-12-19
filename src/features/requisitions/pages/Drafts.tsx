@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { readSession } from "../../../shared/api/contract/session";
 import { usePortal } from "../../../shared/auth/context";
 import { canWrite, headers, type Header, type Options } from "../api/headers";
 import { HeaderEditor } from "../components/HeaderEditor";
@@ -21,13 +22,32 @@ export function Drafts({ period, refreshAccess, children }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const issue = useRef<HTMLParagraphElement>(null);
 
+  const verify = useCallback(async () => {
+    const latest = await api("sesion", value => readSession(value, session.sujeto), {
+      signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(15_000)]),
+    });
+    if (lifetime.signal.aborted) return false;
+    if (latest.tenantId !== session.tenantId || latest.departamentoId !== session.departamentoId ||
+        latest.institucion !== session.institucion || latest.rol !== session.rol ||
+        latest.permisos.length !== session.permisos.length ||
+        latest.permisos.some(permission => !session.permisos.includes(permission))) {
+      refreshAccess();
+      return false;
+    }
+    return true;
+  }, [api, lifetime, refreshAccess, session]);
+
   useEffect(() => () => lifetime.abort(), [lifetime]);
   useEffect(() => {
     let active = true;
-    service.list().then(list => { if (active) show(list); })
-      .catch(() => { if (active) fail("No se pudo consultar la lista. Vuelve a intentarlo."); });
+    async function load() {
+      if (!await verify() || !active) return;
+      const list = await service.list();
+      if (active) show(list);
+    }
+    load().catch(() => { if (active) fail("No se pudo consultar la lista. Vuelve a intentarlo."); });
     return () => { active = false; };
-  }, [request, service]);
+  }, [request, service, verify]);
   useEffect(() => {
     if (error) issue.current?.focus();
     else if (request > 0 && rows) heading.current?.focus();
@@ -43,6 +63,7 @@ export function Drafts({ period, refreshAccess, children }: Props) {
     wait(true);
     fail("");
     try {
+      if (!await verify()) return;
       const [options, row] = await Promise.all([service.options(), id ? service.detail(id) : undefined]);
       open({ options, row });
     } catch {
@@ -51,10 +72,10 @@ export function Drafts({ period, refreshAccess, children }: Props) {
   }
 
   if (opened) return <HeaderEditor options={opened.options} opened={opened.row} service={service} period={period} close={reload} />;
-  return <>{children}<section className="surface draft-list">
+  return <>{rows && children}<section className="surface draft-list">
     <div className="toolbar">
       <h2 tabIndex={-1} ref={heading}>Borradores</h2>
-      {writer && <button className="primary" disabled={busy || !rows} onClick={() => edit()}>Nuevo requerimiento</button>}
+      {writer && rows && <button className="primary" disabled={busy} onClick={() => edit()}>Nuevo requerimiento</button>}
     </div>
     <div className="toolbar">
       <small>{writer ? "Departamento " + session.departamentoId : "Solo consulta"} · Ordenados por última edición</small>
