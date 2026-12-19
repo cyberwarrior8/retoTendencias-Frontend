@@ -66,6 +66,26 @@ test.describe("Cambios de catálogo en base desechable", () => {
     await expect(page.getByText(/No hay insumos/)).toBeVisible();
   });
 
+  test("editar solo el precio mantiene el nombre y la descripción multilínea", async ({ page }) => {
+    const button = await open(page);
+    await button("Importar archivo").click();
+    const content = header + line("MULTI").replace("Cartulina A3,,", '"Papel\r\nA4","Blanco\r\nreciclado",');
+    await page.getByLabel("Archivo CSV o XLSX").setInputFiles({
+      name: "multilinea.csv", mimeType: "text/csv", buffer: Buffer.from(content),
+    });
+    const response = page.waitForResponse(r => r.url().includes("/catalogo/insumos?"));
+    await button("Validar e importar").click();
+    const before = (await (await response).json()).items[0];
+    expect(before.nombre).toMatch(/Papel\r?\nA4/);
+    await button("Editar MULTI").click();
+    await page.getByLabel("Precio de referencia").fill("10.50");
+    const reload = page.waitForResponse(r => r.url().includes("/catalogo/insumos?"));
+    await button("Guardar insumo").click();
+    expect((await (await reload).json()).items[0]).toMatchObject({
+      precioReferencia: "10.50", nombre: before.nombre, descripcionTecnica: before.descripcionTecnica, revision: 2,
+    });
+  });
+
   test("archivo inválido, código duplicado, carga atómica y recuperación tras perder la respuesta", async ({ page }, info) => {
     const button = await open(page);
     await button("Importar archivo").click();
