@@ -51,7 +51,10 @@ test.describe("FE-05-04 · vigencia del plan", () => {
     const reason = page.getByRole("textbox", { name: "Motivo obligatorio" });
     await expect(reason).toBeFocused();
     await expect(reason).toHaveAccessibleDescription("Indica por qué recuperas este corte.");
-    await reason.fill("Conservar la base histórica");
+    await reason.fill("\u0085");
+    await button(page, "Confirmar recuperación").click();
+    await expect(reason).toHaveAccessibleDescription("Indica por qué recuperas este corte.");
+    await reason.fill("\u0085Conservar la base histórica\uFEFF");
     let receipt = "";
     await page.route("**/versiones/*/recuperar", async route => {
       receipt = route.request().postDataJSON().referenciaOperacion;
@@ -87,12 +90,16 @@ test.describe("FE-05-04 · vigencia del plan", () => {
       await expect(record(page)).toContainText("Recuperada de la versión " + v1);
       await expect(button(page, "Publicar internamente")).toHaveCount(0);
       await button(page, "Aprobar versión").click();
-      await page.getByRole("textbox", { name: "Comentario opcional" }).fill("Corte conciliado");
+      await page.getByRole("textbox", { name: "Comentario opcional" }).fill("\u0085\uFEFFCorte conciliado\u0085");
       const posts: string[] = [];
       await page.route(actions, async route => {
         if (route.request().method() !== "POST") return route.continue();
         posts.push(route.request().postData()!);
         if (posts.length === 1) return route.abort();
+        if (posts.length === 3) {
+          expect((await route.fetch()).status()).toBe(200);
+          return route.abort();
+        }
         return route.continue();
       });
       await button(page, "Confirmar aprobación").click();
@@ -103,6 +110,7 @@ test.describe("FE-05-04 · vigencia del plan", () => {
       await button(page, "Reintentar la misma operación").click();
       await expect(confirmed(page)).toContainText("Revisión 2");
       expect(posts).toEqual([posts[0], posts[0]]);
+      expect(JSON.parse(posts[0]).motivo).toBe("Corte conciliado");
       await expect(record(page)).toContainText("Aprobada por autoridad");
       await expect(publication(page)).toContainText(process.env.PACC_PUBLICATION!);
       const conflict = other.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith("/acciones"));
@@ -115,10 +123,14 @@ test.describe("FE-05-04 · vigencia del plan", () => {
       await page.setViewportSize({ width: 320, height: 760 });
       await page.emulateMedia({ colorScheme: "dark" });
       await button(page, "Publicar internamente").click();
+      await page.getByRole("textbox", { name: "Comentario opcional" }).fill("\u0085");
       await expect(page.getByRole("dialog")).toContainText("No se enviarán archivos");
+      const receipt = page.waitForResponse(r => r.request().method() === "GET" && r.url().includes("/acciones/"));
       await button(page, "Confirmar publicación").click();
+      expect((await receipt).status()).toBe(200);
       await expect(confirmed(page)).toContainText("Revisión 3");
       expect(posts).toHaveLength(3);
+      expect(JSON.parse(posts[2]).motivo).toBeNull();
       const reference = JSON.parse(posts[2]).referenciaOperacion;
       await expect(publication(page)).toContainText(reference);
       await page.reload();

@@ -89,6 +89,25 @@ test("solo confirma la decisión de la autoridad con la acción y referencia ori
   expect(refused(new ApiError(503, null))).toBeUndefined();
 });
 
+test("normaliza NEL y BOM exteriores antes de validar y de cotejar el recibo", () => {
+  const inside = "Corte\u0085en\uFEFFdos partes";
+  const pasted = " \u0085\uFEFF\u0085" + inside + "\uFEFF\u0085 ";
+  expect(command(administrator, list, origin, "Recuperar", pasted).data.motivo).toBe(inside);
+  expect(validateReason("Recuperar", "\u0085")).toBeTruthy();
+  expect(validateReason("Recuperar", " \u0085\uFEFF")).toBeTruthy();
+  expect(validateReason("AprobarVersion", "\u0085" + "📦".repeat(1000) + "\uFEFF")).toBeUndefined();
+  const source = readSnapshot({ ...snapshot, ...latest }, period);
+  for (const [input, expected] of [[pasted, inside], ["\u0085", null], ["\uFEFF\u0085 ", null]] as const) {
+    const request = command(authority, list, selected, "AprobarVersion", input);
+    expect(request.data.motivo).toBe(expected);
+    const event = { ...period, ...latest, ...request.data, motivo: expected, revision: 2, estadoAnterior: "consolidado",
+      estado: "aprobado_autoridad", sujeto: "actor", instante: when };
+    expect(readConfirmation(event, request, "actor", source)).toMatchObject({ revision: "2", motivo: expected });
+  }
+  expect(readHistory({ ...history, versiones: [{ ...latest, motivo: "\uFEFF" }] }, period)
+    .versiones[0].motivo).toBe("\uFEFF");
+});
+
 test("conserva cambios de composición por idéntico importe e identifica el trimestre y la revisión", () => {
   const base = { ...period, antes: published, despues: latest, cambioCriterios: false };
   const groups = [{ tipo: "cambio", clave: group, grupoAnteriorId: max, grupoPosteriorId: 3,
