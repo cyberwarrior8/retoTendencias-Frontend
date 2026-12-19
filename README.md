@@ -9,3 +9,5 @@ La [consulta de presupuesto](docs/FE-03-03.md) permite revisar los clasificadore
 En Mis requerimientos, el [detalle trimestral y envío a revisión](docs/FE-04-02.md) permite seleccionar insumos vigentes, guardar cantidades e importes y consultar el resultado del envío. Desde el borrador guardado se pueden [importar líneas de CSV y XLSX](docs/FE-04-03.md), prevalidar el lote y confirmar el reemplazo.
 
 La [bandeja de correcciones](docs/FE-05-01.md) permite al planificador consultar el historial de su departamento, responder a observaciones y reenviar una solicitud corregida. Las solicitudes rechazadas se conservan para consulta.
+
+Las [bandejas de aprobación](docs/FE-05-02.md) muestran los envíos de las áreas asignadas al director y las solicitudes pendientes de Presupuesto. El detalle incluye la cronología y el estado actual ante un conflicto.

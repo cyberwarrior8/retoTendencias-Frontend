@@ -4,7 +4,7 @@ export const sections = [
   { id: "inicio", label: "Mi acceso", permission: "sesion.consultar" },
   { id: "requerimientos", label: labels.requerimientos, permission: "requerimientos.consultar" },
   { id: "correcciones", label: labels.correcciones, permission: "requerimientos.consultar" },
-  { id: "bandeja", label: labels.bandeja, permission: "aprobaciones.consultar" },
+  { id: "bandeja", label: "Aprobaciones", permission: "aprobaciones.consultar" },
   { id: "catalogo", label: labels.catalogo, permission: "catalogo.consultar" },
   { id: "techos", label: labels.techos, permission: "techos.consultar" },
   { id: "instituciones", label: "Instituciones", permission: "instituciones.consultar" },
@@ -19,6 +19,7 @@ export function navigation(
   const menu = sections.filter(({ id, permission }) => {
     if (platform && id !== "inicio" && id !== "instituciones") return false;
     if (id === "correcciones") return role === "planificador" && !!department && permissions.includes(permission);
+    if (id === "bandeja" && !permissions.includes("requerimientos.consultar")) return false;
     if (id === "organizacion" && department !== null) return false;
     if (id === "periodos") return permissions.includes("periodos.consultar") ||
       (department === null && permissions.includes(permission));
