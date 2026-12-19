@@ -28,6 +28,11 @@ export function Editor({ mode, refs, date, locked, cancel, send }: Props) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     const value = (key: string) => String(fields.get(key) ?? "");
+    // El navegador representa CRLF y CR como LF en textarea. No cambiar el texto al editar solo el precio.
+    const original = (key: string, before?: string | null) => {
+      const current = value(key);
+      return typeof before === "string" && before.replace(/\r\n?/g, "\n") === current ? before : current;
+    };
     const reference = crypto.randomUUID();
     setMessage("");
     if (mode === "import") {
@@ -37,7 +42,8 @@ export function Editor({ mode, refs, date, locked, cancel, send }: Props) {
       catch (error) { setMessage((error as Error).message); }
     } else {
       send(change({
-        codigo: value("codigo"), nombre: value("nombre"), descripcionTecnica: value("descripcion") || null,
+        codigo: value("codigo"), nombre: original("nombre", item?.nombre),
+        descripcionTecnica: original("descripcion", item?.descripcionTecnica) || null,
         codigoUnspsc: value("unspsc"), codigoAuxiliar: value("auxiliar"), codigoUnidad: value("unidad"),
         precioReferencia: value("precio"), vigenteDesde: value("fecha"), estado: value("estado"),
         referenciaOperacion: reference, revisionEsperada: item?.revision,
@@ -55,7 +61,7 @@ export function Editor({ mode, refs, date, locked, cancel, send }: Props) {
       </> : <div className="catalog-fields">
         <label>Código del insumo<input name="codigo" defaultValue={item?.codigo} required readOnly={!!item}
           pattern="[A-Z0-9_\-]{2,32}" title="De 2 a 32 letras mayúsculas, dígitos, guion o guion bajo" /></label>
-        <label>Nombre del insumo<input name="nombre" defaultValue={item?.nombre} required /></label>
+        <label>Nombre del insumo<textarea rows={2} name="nombre" defaultValue={item?.nombre} required /></label>
         <Options label="UNSPSC" field="unspsc" code={item?.codigoUnspsc} list={refs.unspsc} />
         <Options label="Auxiliar presupuestario" field="auxiliar" code={item?.codigoAuxiliar} list={refs.auxiliares} />
         <Options label="Unidad de medida" field="unidad" code={item?.codigoUnidad} list={refs.unidades} />
