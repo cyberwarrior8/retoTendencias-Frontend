@@ -58,6 +58,11 @@ it("rechaza cuentas ajenas y datos incompatibles antes de mostrarlos", () => {
 });
 
 it("activa la consulta del módulo y retira sus acciones al quitarla", () => {
+  const compras = { rol: "compras", ambito: "institucion", permisos: [
+    "compras.consultar", "compras.iniciar", "compras.adjuntar",
+  ] };
+  expect(toggle(compras, [], "compras.iniciar")).toEqual(["compras.consultar", "compras.iniciar"]);
+  expect(toggle(compras, compras.permisos, "compras.consultar")).toEqual([]);
   const enabled = toggle(role, ["catalogo.consultar"], "requerimientos.editar");
   expect(enabled).toEqual(["requerimientos.consultar", "requerimientos.editar", "catalogo.consultar"]);
   expect(toggle(role, enabled, "requerimientos.consultar")).toEqual(["catalogo.consultar"]);
