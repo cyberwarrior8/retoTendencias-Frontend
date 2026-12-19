@@ -5,6 +5,7 @@ import { PurchaseDialog, type Selection } from "../components/PurchaseDialog";
 import { PurchaseFile } from "../components/PurchaseFile";
 import { PurchaseLists } from "../components/PurchaseLists";
 import { canStart, check, type Intent, type PurchaseRecord, type Workspace } from "../model/purchases";
+import { Execution } from "./Execution";
 import "./purchases.css";
 
 type Props = { warn: (message: string | null) => void; refreshAccess: () => void };
@@ -16,6 +17,7 @@ export function Purchases({ warn, refreshAccess }: Props) {
   const service = useMemo(() => purchases(api, session, lifetime.signal), [api, session, lifetime]);
   const [data, show] = useState<Workspace>();
   const [file, select] = useState<PurchaseRecord>();
+  const [panel, openPanel] = useState<"ejecucion">();
   const [choice, ask] = useState<Selection>();
   const [pending, track] = useState<Pending>();
   const [busy, wait] = useState("Consultando el plan publicado…");
@@ -37,7 +39,7 @@ export function Purchases({ warn, refreshAccess }: Props) {
     if (busy) return;
     if (error) notice.current?.focus();
     else if (file) filePanel.current?.focus();
-  }, [busy, error, file]);
+  }, [busy, error, file, panel]);
 
   async function run(message: string, execute: () => Promise<void>, onFailure: () => void) {
     if (locked.current || lifetime.signal.aborted) return;
@@ -118,6 +120,9 @@ export function Purchases({ warn, refreshAccess }: Props) {
     });
   }
 
+  if (panel === "ejecucion" && file?.solicitud)
+    return <Execution file={file} warn={warn} refreshAccess={refreshAccess} back={() => openPanel(undefined)} />;
+
   return <div className="purchase-workspace">
     <div className="purchase-heading">
       <div>
@@ -145,6 +150,7 @@ export function Purchases({ warn, refreshAccess }: Props) {
           {file.solicitud ? <button disabled={disabled} onClick={() => consult(file)}>Consultar {file.solicitud.numero}</button>
             : enabled && <button className="primary" disabled={disabled || !data}
               onClick={() => ask({ record: file })}>Generar solicitud</button>}
+          {file.solicitud && <button disabled={disabled} onClick={() => openPanel("ejecucion")}>Ver ejecución</button>}
         </div>
       </PurchaseFile>
     </div>}

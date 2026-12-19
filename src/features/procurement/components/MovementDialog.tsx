@@ -1,0 +1,90 @@
+import { useEffect, useRef, useState } from "react";
+import { Dialog } from "../../../shared/ui";
+import { command, quantified, stages, validate, type Command, type Execution, type Fields, type Target } from "../model/execution";
+import { BalanceView } from "./ExecutionHistory";
+
+export type Pending = { sent: Command; retry?: boolean };
+type Props = {
+  data: Execution;
+  target: Target;
+  pending?: Pending;
+  error: string;
+  busy: string;
+  close: () => void;
+  submit: (sent: Command, lookup?: boolean) => void;
+};
+
+export function MovementDialog({ data, target, pending, busy, error, close, submit }: Props) {
+  const [fields, update] = useState<Fields>({ numero: "", fecha: "", importe: "", cantidad: "" });
+  const [issue, setIssue] = useState<ReturnType<typeof validate>>();
+  const notice = useRef<HTMLParagraphElement>(null);
+  const parent = data.balances.get(target.origenId)!.origin;
+  const disabled = !!busy || !!pending;
+  const units = quantified(target.tipo);
+
+  useEffect(() => {
+    if (!busy && error) notice.current?.focus();
+  }, [error, busy]);
+
+  function cancel() {
+    if (busy) return;
+    if (pending) {
+      if (!window.confirm("El resultado sigue sin verificar. Conserva la referencia y consulta el historial antes de volver a registrar. ¿Salir?"))
+        return;
+    } else if (Object.values(fields).some(Boolean) && !window.confirm("Se perderán los datos de la propuesta. ¿Descartarla?"))
+      return;
+    close();
+  }
+
+  function input(name: keyof Fields, label: string, hint: string) {
+    const date = name === "fecha";
+    const problem = issue?.field === name;
+    return <div>
+      <label htmlFor={"movement-" + name}>{label}</label>
+      <input id={"movement-" + name} name={name} aria-describedby={"hint-" + name} aria-required="true"
+        readOnly={disabled} type={date ? "date" : "text"} inputMode={date || name === "numero" ? undefined : "decimal"}
+        min={date ? parent?.fecha ?? data.year + "-01-01" : undefined} max={date ? data.year + "-12-31" : undefined}
+        value={fields[name]} aria-invalid={problem} onChange={e => {
+          update({ ...fields, [name]: e.target.value });
+          setIssue(undefined);
+        }} />
+      <small id={"hint-" + name} className={problem ? "error" : ""}>{problem ? issue.message : hint}</small>
+    </div>;
+  }
+
+  return <Dialog title={"Registrar " + stages[target.tipo].toLowerCase()} close={cancel}>
+    <p>Origen · <strong>{parent ? stages[parent.tipo] + " " + parent.numero : "SC-" + data.solicitudId}</strong>
+      {" · "}Expediente {data.expedienteId}</p>
+    <BalanceView data={data} origin={target.origenId} />
+    {parent?.tipo === "orden" && <p>La primera vinculación fija la vía para toda la orden, por contrato o recepción directa.</p>}
+    {target.tipo === "pago" && <p>El registro documenta un pago. No se transfieren fondos desde el portal.</p>}
+    <form noValidate onSubmit={e => {
+      e.preventDefault();
+      if (disabled) return;
+      const invalid = validate(data, target, fields);
+      setIssue(invalid);
+      if (!invalid) submit(command(data, target, fields));
+      else if (invalid.field) document.getElementById("movement-" + invalid.field)?.focus();
+    }}>
+      <h3>{pending ? "Propuesta por verificar" : "Propuesta sin registrar"}</h3>
+      <div className="movement-fields">
+        {input("numero", "Número del documento", "Único por tipo en la institución. Se guarda en mayúsculas.")}
+        {input("fecha", "Fecha del documento", "Desde " + (parent?.fecha ?? data.year + "-01-01") + " hasta " + data.year + "-12-31")}
+        {input("importe", "Importe en " + data.moneda, "Dos decimales, por ejemplo 1.00")}
+        {units && input("cantidad", "Cantidad en " + data.unit, "Hasta cuatro decimales, por ejemplo 0.7500")}
+      </div>
+      {pending && <small>Referencia {pending.sent.referenciaOperacion}</small>}
+      {busy && <p role="status">{busy}</p>}
+      {issue?.field === null && <p role="alert" className="error">{issue.message}</p>}
+      {error && <p role="alert" tabIndex={-1} ref={notice} className="error">{error}</p>}
+      <div className="actions">
+        <button type="button" disabled={!!busy} onClick={cancel}>{pending ? "Cerrar" : "Cancelar"}</button>
+        {pending ? <>
+          <button type="button" disabled={!!busy} onClick={() => submit(pending.sent, true)}>Consultar resultado</button>
+          {pending.retry && <button type="button" className="primary" disabled={!!busy}
+            onClick={() => submit(pending.sent)}>Reintentar la misma operación</button>}
+        </> : <button className="primary" disabled={disabled}>Confirmar registro</button>}
+      </div>
+    </form>
+  </Dialog>;
+}
