@@ -18,9 +18,9 @@ const key = (value: unknown) => id(numberLiteral(value));
 const uuid = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i;
 function text(value: unknown) { return typeof value === "string" && !!value.trim(); }
 
-export function readDetail(value: unknown, expected: string) {
+export function readDetail(value: unknown, expected: string, state = "borrador") {
   const data = value as Schema["DetalleBorrador"];
-  if (data?.requerimientoId !== expected || data.estado !== "borrador" ||
+  if (data?.requerimientoId !== expected || data.estado !== state ||
       typeof data.moneda !== "string" || !/^[A-Z]{3}$/.test(data.moneda) ||
       !Array.isArray(data.lineas) || data.lineas.length > 5000) invalid();
   const ids = new Set<string>();
