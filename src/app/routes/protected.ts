@@ -10,6 +10,7 @@ export const sections = [
   { id: "instituciones", label: "Instituciones", permission: "instituciones.consultar" },
   { id: "usuarios", label: "Usuarios y roles", permission: "usuarios.administrar" },
   { id: "organizacion", label: "Organización", permission: "organizacion.administrar" },
+  { id: "consolidacion", label: "Consolidación", permission: "planes.consolidar" },
   { id: "periodos", label: "Periodos", permission: "periodos.administrar" },
 ] as const;
 
@@ -21,6 +22,9 @@ export function navigation(
     if (id === "correcciones") return role === "planificador" && !!department && permissions.includes(permission);
     if (id === "bandeja" && !permissions.includes("requerimientos.consultar")) return false;
     if (id === "organizacion" && department !== null) return false;
+    if (id === "consolidacion") return role === "administrador" && department === null &&
+      permissions.includes(permission) && permissions.includes("planes.consultar") &&
+      (permissions.includes("periodos.consultar") || permissions.includes("periodos.administrar"));
     if (id === "periodos") return permissions.includes("periodos.consultar") ||
       (department === null && permissions.includes(permission));
     return permissions.includes(permission) || (id === "usuarios" && permissions.includes("usuarios.consultar"));

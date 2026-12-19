@@ -1,0 +1,190 @@
+import { useEffect, useRef, useState } from "react";
+import { ApiError } from "../../../shared/api/client";
+import { usePortal } from "../../../shared/auth/context";
+import { calendar, type Period, type Year } from "../../periods/api/periods";
+import { consolidation, type Batch, type Preview, type Receipt } from "../api/consolidation";
+import "./consolidation.css";
+import { PlanSnapshot } from "../components/PlanSnapshot";
+
+const failures: Record<string, string> = {
+  ORIGEN_CONTRADICTORIO: "Hay datos incompatibles para un mismo origen. Revisa los aportes antes de repetir.",
+  SIN_APORTES_ELEGIBLES: "No quedan líneas aprobadas por Presupuesto.",
+  PERIODO_NO_DISPONIBLE: "El periodo está suspendido o todavía no se ha abierto.",
+  REVISION_OBSOLETA: "El periodo cambió. Actualiza los datos antes de iniciar otro corte.",
+  PLAN_SIN_CONCILIAR: "Los grupos y sus importes no coinciden con los orígenes.",
+  TOTAL_FUERA_DE_RANGO: "El importe total excede el límite.",
+  AUDITORIA_NO_DISPONIBLE: "No se pudo registrar el evento de auditoría.",
+};
+
+export function Consolidation({ warn }: { warn: (value: string | null) => void }) {
+  const { api, session } = usePortal();
+  const [years, setYears] = useState<Year[]>([]);
+  const [year, setYear] = useState("");
+  const [periods, setPeriods] = useState<Period[]>([]);
+  const [period, setPeriod] = useState("");
+  const [preview, setPreview] = useState<Preview>();
+  const [batch, setBatch] = useState<Batch>();
+  const [result, setResult] = useState<Receipt>();
+  const [busy, setBusy] = useState("Consultando ejercicios…");
+  const [error, setError] = useState("");
+  const request = useRef<AbortController | null>(null);
+  const pending = !!batch && !result?.version && result?.estado !== "fallido";
+  const selected = periods.find(p => p.periodoId === period);
+  const approved = preview?.requerimientos.filter(row => row.elegible) ?? [];
+  const ready = !!preview && ["abierto", "cerrado"].includes(preview.estadoPeriodo) && approved.length > 0;
+
+  useEffect(() => {
+    warn(pending ? "Hay un corte pendiente de verificación. Conserva la referencia antes de salir. ¿Salir?" : null);
+    return () => warn(null);
+  }, [pending, warn]);
+
+  function begin(message: string) {
+    request.current?.abort();
+    request.current = new AbortController();
+    setBusy(message);
+    setError("");
+    return request.current.signal;
+  }
+
+  async function choose(nextYear?: string, nextPeriod?: string) {
+    const signal = begin("Consultando periodos y elegibilidad…");
+    setPreview(undefined);
+    setBatch(undefined);
+    setResult(undefined);
+    setPeriods([]);
+    setPeriod("");
+    setYear(nextYear ?? "");
+    try {
+      const service = calendar(api, session, signal);
+      const entries = await service.years();
+      if (signal.aborted) return;
+      setYears(entries);
+      const fiscal = nextYear ? entries.find(row => row.ejercicioId === nextYear) : entries[0];
+      if (!fiscal) {
+        setYear("");
+        return;
+      }
+      setYear(fiscal.ejercicioId);
+      const rows = await service.periods(fiscal);
+      if (signal.aborted) return;
+      setPeriods(rows);
+      const pick = nextPeriod ? rows.find(row => row.periodoId === nextPeriod) : rows[0];
+      if (!pick) return;
+      setPeriod(pick.periodoId);
+      const data = await consolidation(api, pick, signal).preview();
+      if (!signal.aborted) setPreview(data);
+    } catch {
+      if (!signal.aborted) setError("No se pudo consultar el periodo. Vuelve a actualizar la elegibilidad.");
+    } finally {
+      if (!signal.aborted) setBusy("");
+    }
+  }
+  useEffect(() => {
+    void choose();
+    return () => request.current?.abort();
+  }, [api]);
+
+  async function execute(kind: "new" | "retry" | "check" | "read") {
+    if (!preview || !selected || busy) return;
+    const data = kind === "new" ? {
+      referenciaOperacion: crypto.randomUUID(), ejercicioId: preview.ejercicioId, revisionEsperada: preview.revisionPeriodo,
+    } : batch;
+    if (!data) return;
+    const signal = begin(kind === "check" || kind === "read" ? "Verificando el resultado…" : "Generando la versión…");
+    setBatch(data);
+    const service = consolidation(api, selected, signal);
+    try {
+      if (kind === "read" && result?.version) {
+        const version = await service.version(result.version.versionId);
+        if (version.referenciaOperacion !== data.referenciaOperacion) throw new Error();
+        if (!signal.aborted) setResult({ ...result, version });
+        return;
+      }
+      let receipt: Receipt;
+      try {
+        receipt = kind === "check" ? await service.status(data) : await service.run(data);
+      } catch (e) {
+        if (signal.aborted || kind === "check") throw e;
+        if (e instanceof ApiError && [400, 404, 422].includes(e.status) && !result?.version) {
+          setBatch(undefined);
+          setError("El servidor rechazó el corte. Actualiza la elegibilidad antes de volver a intentarlo.");
+          setPreview(undefined);
+          return;
+        }
+        // Un 409 o una respuesta interrumpida pueden corresponder a un intento ya registrado.
+        receipt = await service.status(data);
+      }
+      if (result?.version && result.version.versionId !== receipt.version?.versionId) throw new Error();
+      if (!signal.aborted) setResult(receipt);
+    } catch (e) {
+      if (signal.aborted) return;
+      if (kind === "read" || result?.version) {
+        setError("No se pudo volver a consultar la versión. Se conserva el último resultado confirmado.");
+      } else {
+        setResult(undefined);
+        setError(e instanceof ApiError && e.status === 404
+          ? "Todavía no hay un resultado registrado. Consulta o reintenta con la misma referencia."
+          : "No se pudo confirmar el corte. Consulta su estado antes de iniciar otra operación.");
+      }
+    } finally {
+      if (!signal.aborted) setBusy("");
+    }
+  }
+
+  return <div className="plan-workspace">
+    <section className="surface">
+      <h2>Consolidar por periodo</h2>
+      <p>{session.institucion} · Se incluyen todos los requerimientos con aprobación presupuestaria al corte.</p>
+      <div className="plan-filters">
+        <label>Ejercicio fiscal
+          <select disabled={!!busy || pending} value={year} onChange={e => void choose(e.target.value)}>
+            {!year && <option value="">Sin selección</option>}
+            {years.map(y => <option key={y.ejercicioId} value={y.ejercicioId}>{y.anio} · {y.moneda}</option>)}
+          </select>
+        </label>
+        <label>Periodo
+          <select disabled={!!busy || pending || !periods.length} value={period}
+            onChange={e => void choose(year, e.target.value)}>
+            {!period && <option value="">Sin selección</option>}
+            {periods.map(p => <option key={p.periodoId} value={p.periodoId}>{p.desde} – {p.hasta}</option>)}
+          </select>
+        </label>
+        <button disabled={!!busy || pending} onClick={() => void choose(year || undefined, period || undefined)}>
+          Actualizar elegibilidad
+        </button>
+      </div>
+      {!busy && !error && !period && <p>Selecciona un ejercicio con un periodo disponible.</p>}
+      {preview && <>
+        <h3>Antes del corte · {preview.estadoPeriodo} · Revisión {preview.revisionPeriodo}</h3>
+        <p>{approved.length} elegibles de {preview.requerimientos.length}. La selección se verifica al consolidar.</p>
+        {!!preview.requerimientos.length && <details>
+          <summary>Ver elegibilidad por requerimiento</summary>
+          <ul>{preview.requerimientos.map(row => <li key={row.requerimientoId}>
+            <b>{row.elegible ? row.montoAnual + " " + preview.moneda : "Excluido"}</b>
+            {" · "}{row.estado.replaceAll("_", " ")} · Departamento {row.departamentoId} · Líneas {row.numeroLineas}
+            <small>{row.requerimientoId} · Revisión {row.revision}</small>
+          </li>)}</ul>
+        </details>}
+        {!ready && <p>El corte requiere un periodo abierto o cerrado con aprobaciones de Presupuesto.</p>}
+        {!batch && <button className="primary" disabled={!!busy || !ready} onClick={() => void execute("new")}>
+          Generar consolidado
+        </button>}
+      </>}
+      {batch && <p>Referencia de operación · {batch.referenciaOperacion}</p>}
+      <div role="status">{busy || (result?.version ? "Versión confirmada." :
+        result?.estado === "en_proceso" ? "El corte sigue en proceso." :
+        result?.estado === "sin_confirmar" ? "El corte aún no se ha confirmado." : "")}</div>
+      {error && <p role="alert">{error}</p>}
+      {result?.estado === "fallido" && <p role="alert">El corte falló. {failures[result.codigoError ?? ""] ??
+        "Revisa el diagnóstico con el administrador."} ({result.codigoError})</p>}
+      <div className="plan-buttons">
+        {pending && <button disabled={!!busy} onClick={() => void execute("check")}>Consultar resultado</button>}
+        {batch && result?.estado !== "en_proceso" && <button disabled={!!busy} onClick={() => void execute("retry")}>
+          {result?.version ? "Repetir la misma operación" : "Reintentar con la misma referencia"}
+        </button>}
+        {result?.version && <button disabled={!!busy} onClick={() => void execute("read")}>Consultar versión</button>}
+      </div>
+    </section>
+    {result?.version && <PlanSnapshot plan={result.version} />}
+  </div>;
+}
