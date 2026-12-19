@@ -91,6 +91,7 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
     } : batch;
     if (!data) return;
     const signal = begin(kind === "check" || kind === "read" ? "Verificando el resultado…" : "Generando la versión…");
+    if (kind === "retry" && !result?.version) setResult(undefined);
     setBatch(data);
     const service = consolidation(api, selected, signal);
     try {
