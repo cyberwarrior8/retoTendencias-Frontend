@@ -1,0 +1,79 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { readBalances, readCatalog, readOptions, budget, type Filters } from "../../src/features/budget/api/budget";
+import { caption, money } from "../../src/features/budget/model/budget";
+import { createClient } from "../../src/shared/api/client";
+import { parseExact } from "../../src/shared/api/contract/numbers";
+import { navigation } from "../../src/app/routes/protected";
+
+const year = { ejercicioId: "1001", anio: 2026, moneda: "DOP", vigente: true };
+const department = { departamentoId: "11", codigo: "D1", nombre: "Área A" };
+const project = { id: "13", tipo: "proyecto", codigo: "P1", nombre: "Centro", padreId: null } as const;
+const source = { id: "27", tipo: "fuente", codigo: "F1", nombre: "Fondo", padreId: null } as const;
+const query: Filters = { year, department, project, source };
+const base = { ejercicioId: 1001, moneda: "DOP", nivel: "INSTITUCIONAL", departamentoId: null,
+  proyectoId: null, fuenteId: null, techoId: 1, revision: 1, monto: "9999999999999999.99",
+  disponible: "9999999999999999.98", condicion: "DISPONIBLE" };
+const dept = { ...base, nivel: "DEPARTAMENTAL", departamentoId: 11, techoId: 2, monto: "0.00",
+  disponible: "0.00", condicion: "CERO" };
+const general = { ...base, nivel: "PROYECTO", proyectoId: 13, techoId: 3, disponible: "0.00", condicion: "AGOTADO" };
+const missing = { ...general, fuenteId: 27, techoId: null, revision: null, monto: null,
+  disponible: null, condicion: "TECHO_NO_CONFIGURADO" };
+
+afterEach(() => vi.unstubAllGlobals());
+
+it("limita el menú y rechaza departamentos ajenos o ambiguos", () => {
+  expect(navigation([], "#techos").current).toBeUndefined();
+  expect(navigation(["techos.consultar"], "#techos", true).current).toBeUndefined();
+  expect(navigation(["techos.consultar"], "#techos", false, "11").current?.id).toBe("techos");
+  const options = { ejercicios: [year], departamentos: [department] };
+  expect(readOptions(options, "11").departments).toEqual([department]);
+  expect(() => readOptions(options, "12")).toThrow();
+  expect(() => readOptions({ ...options, ejercicios: [year, year] }, null)).toThrow();
+  expect(() => readOptions({ ...options, departamentos: [department, department] }, null)).toThrow();
+});
+
+it("valida el ejercicio y la jerarquía sin mezclar identificadores de dimensiones distintas", () => {
+  const parent = { ...project, tipo: "programa" };
+  const child = { ...project, tipo: "subprograma", padreId: "13" };
+  const data = { ...year, clasificadores: [project, parent, child], auxiliares: [] };
+  expect(readCatalog(data, year).items).toEqual(data.clasificadores);
+  expect(() => readCatalog({ ...data, ejercicioId: "2001" }, year)).toThrow();
+  expect(() => readCatalog({ ...data, moneda: "USD" }, year)).toThrow();
+  expect(() => readCatalog({ ...data, clasificadores: [project, child] }, year)).toThrow();
+});
+
+it("distingue ausente de cero y agotado y conserva todos los centavos", () => {
+  const results = readBalances([base, dept, general, missing], query);
+  expect(results.map(item => item.disponible)).toEqual([base.disponible, "0.00", "0.00", null]);
+  expect(money(results[0].monto!)).toBe("9,999,999,999,999,999.99");
+  expect(money(results[0].disponible!)).toBe("9,999,999,999,999,999.98");
+  expect(caption(results[3], query, "A")).toEqual(["Proyecto por fuente", "P1 · Centro · F1 · Fondo"]);
+  expect(readBalances([base, dept, missing], query)).toHaveLength(3);
+  expect(readBalances([base, dept], { year, department })).toHaveLength(2);
+});
+
+it("descarta respuestas incompletas, de otros filtros o incompatibles con el saldo", () => {
+  for (const invalid of [{ moneda: "USD" }, { ejercicioId: 2001 }, { disponible: "1.000" },
+    { disponible: "9999999999999999.99", monto: "9999999999999999.98" }, { monto: 1 },
+    { monto: "10000000000000000.00" }, { disponible: "0.00" }, { condicion: "OTRO" }, { revision: null }])
+    expect(() => readBalances([{ ...base, ...invalid }, dept], { year, department })).toThrow();
+  expect(() => readBalances([base, dept], query)).toThrow();
+  expect(() => readBalances([base, { ...dept, departamentoId: 12 }, missing], query)).toThrow();
+  for (const invalid of [{ fuenteId: 28 }, { proyectoId: 15 }, { monto: "0.00" }, { techoId: 7 }])
+    expect(() => readBalances([base, dept, { ...missing, ...invalid }], query)).toThrow();
+});
+
+it("conserva los enteros de 64 bits en el filtro y en la consulta autorizada", async () => {
+  const id = "9223372036854775807";
+  const options = readOptions(parseExact(JSON.stringify({ ejercicios: [year], departamentos: [department] })
+    .replace('"11"', id)), id);
+  const send = vi.fn(async (_url: URL) => new Response(JSON.stringify([base, dept, missing])
+    .replace('"departamentoId":11', '"departamentoId":' + id)));
+  vi.stubGlobal("fetch", send);
+  const controller = new AbortController();
+  const api = createClient("http://localhost/api/v1", "demo", controller.signal, vi.fn());
+  const result = await budget(api, id).balances({ ...query, department: options.departments[0] }, controller.signal);
+  expect(result[1].departamentoId).toBe(id);
+  expect(send.mock.calls[0][0].toString()).toBe(
+    "http://localhost/api/v1/presupuesto/1001/disponibilidad?departamentoId=" + id + "&proyectoId=13&fuenteId=27");
+});

@@ -1,4 +1,5 @@
 import { Summary } from "../../shared/ui";
+export { BudgetOverview } from "./pages/BudgetOverview";
 export function Budget() {
   return (
     <section className="surface">

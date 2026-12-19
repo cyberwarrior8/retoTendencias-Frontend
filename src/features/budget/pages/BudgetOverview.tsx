@@ -1,0 +1,141 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { usePortal } from "../../../shared/auth/context";
+import { readSession } from "../../../shared/api/contract/session";
+import { budget, type BudgetService, type Department, type Filters, type Options, type Year } from "../api/budget";
+import { Classifiers } from "../components/Classifiers";
+import { Limits } from "../components/Limits";
+import { name } from "../model/budget";
+import "./budget.css";
+
+type Load<T> = (signal: AbortSignal) => Promise<T>;
+
+// Identificar cada resultado con su consulta también cubre el primer render
+// tras cambiar de filtros, antes de que React limpie el efecto anterior.
+function useQuery<T>(read: Load<T>) {
+  const [attempt, restart] = useState(0);
+  const [result, set] = useState<{ read: Load<T>; value?: T }>();
+  useEffect(() => {
+    const controller = new AbortController();
+    read(controller.signal).then(value => {
+      if (!controller.signal.aborted) set({ read, value });
+    }).catch(() => {
+      if (!controller.signal.aborted) set({ read });
+    });
+    return () => controller.abort();
+  }, [read, attempt]);
+  const current = result?.read === read ? result : undefined;
+  return { data: current?.value, loading: !current, retry: () => { set(undefined); restart(n => n + 1); } };
+}
+
+function Pending({ loading, retry, resource }: { loading: boolean; retry: () => void; resource: string }) {
+  if (loading) return <p role="status">Consultando {resource}…</p>;
+  return <div className="budget-error">
+    <p className="error" role="alert">No se pudieron verificar {resource}. Revisa la conexión y vuelve a consultar.</p>
+    <button onClick={retry}>Reintentar consulta</button>
+  </div>;
+}
+
+export function BudgetOverview({ refreshAccess }: { refreshAccess: () => void }) {
+  const { api, session } = usePortal();
+  const service = useMemo(() => budget(api, session.departamentoId), [api, session.departamentoId]);
+  const options = useQuery(useCallback(async (signal: AbortSignal) => {
+    const latest = await api("sesion", value => readSession(value, session.sujeto), {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
+    });
+    if (latest.tenantId !== session.tenantId || latest.departamentoId !== session.departamentoId ||
+        latest.institucion !== session.institucion || latest.rol !== session.rol ||
+        latest.permisos.length !== session.permisos.length ||
+        latest.permisos.some(permission => !session.permisos.includes(permission))) {
+      if (!signal.aborted) refreshAccess();
+      return;
+    }
+    return service.scopes(signal);
+  }, [api, session, refreshAccess, service]));
+  return <div className="budget">
+    <div className="toolbar">
+      <h2>{session.institucion}</h2>
+      <button onClick={options.retry} disabled={options.loading}>Actualizar ámbitos</button>
+    </div>
+    {options.data ? <Scope options={options.data} service={service} />
+      : <Pending {...options} resource="los ejercicios y departamentos" />}
+  </div>;
+}
+
+function Scope({ options, service }: { options: Options; service: BudgetService }) {
+  const { years, departments } = options;
+  const [yearId, changeYear] = useState(() => (years.find(item => item.vigente) ?? years[0])?.ejercicioId);
+  const [departmentId, changeDepartment] = useState(departments[0]?.departamentoId);
+  const year = years.find(item => item.ejercicioId === yearId);
+  const department = departments.find(item => item.departamentoId === departmentId);
+  if (!year) return <p role="status">Tu institución aún no tiene ejercicios configurados.</p>;
+  return <>
+    <div className="surface budget-filters">
+      <label>Ejercicio fiscal
+        <select value={yearId} onChange={event => changeYear(event.target.value)}>
+          {years.map(item => <option key={item.ejercicioId} value={item.ejercicioId}>
+            {item.anio} · {item.moneda}{item.vigente ? " · Vigente" : ""}
+          </option>)}
+        </select>
+      </label>
+      {department ? <label>Departamento
+        <select value={departmentId} onChange={event => changeDepartment(event.target.value)}>
+          {departments.map(item =>
+            <option key={item.departamentoId} value={item.departamentoId}>{name(item)}</option>)}
+        </select>
+      </label> : <p role="status">No hay departamentos disponibles para consultar saldos.</p>}
+    </div>
+    <FiscalYear key={yearId} service={service} year={year} department={department} />
+  </>;
+}
+
+function FiscalYear({ year, department, service }: {
+  year: Year; department?: Department; service: BudgetService;
+}) {
+  const catalog = useQuery(useCallback((signal: AbortSignal) => service.catalog(year, signal), [service, year]));
+  const [projectId, changeProject] = useState("");
+  const [sourceId, changeSource] = useState("");
+  if (!catalog.data) return <Pending {...catalog} resource="los clasificadores" />;
+  const projects = catalog.data.items.filter(item => item.tipo === "proyecto");
+  const sources = catalog.data.items.filter(item => item.tipo === "fuente");
+  const project = projects.find(item => item.id === projectId);
+  const source = sources.find(item => item.id === sourceId);
+  return <>
+    {department && <>
+      <div className="surface budget-filters budget-secondary">
+        <label>Proyecto
+          <select value={projectId} onChange={event => {
+            changeProject(event.target.value);
+            changeSource("");
+          }}>
+            <option value="">Sin proyecto</option>
+            {projects.map(item => <option key={item.id} value={item.id}>{name(item)}</option>)}
+          </select>
+        </label>
+        <label>Fuente de financiamiento
+          <select value={sourceId} disabled={!project} onChange={event => changeSource(event.target.value)}>
+            <option value="">{project ? "Sin fuente específica" : "Selecciona un proyecto"}</option>
+            {project && sources.map(item => <option key={item.id} value={item.id}>{name(item)}</option>)}
+          </select>
+        </label>
+      </div>
+      <Availability service={service} year={year} department={department} project={project} source={source} />
+    </>}
+    <Classifiers catalog={catalog.data} year={year} />
+  </>;
+}
+
+function Availability({ service, year, department, project, source }: Filters & { service: BudgetService }) {
+  const { session } = usePortal();
+  const filters = useMemo(() => ({ year, department, project, source }), [year, department, project, source]);
+  const query = useQuery(useCallback((signal: AbortSignal) =>
+    service.balances(filters, signal), [service, filters]));
+  return <section className="surface budget-results" aria-label="Saldos por ámbito">
+    <div className="toolbar">
+      <h2>Disponibilidad · {year.anio} · {year.moneda}</h2>
+      <button disabled={query.loading} onClick={query.retry}>Actualizar saldos</button>
+    </div>
+    {query.data
+      ? <Limits rows={query.data} filters={filters} institution={session.institucion} />
+      : <Pending {...query} resource="los saldos" />}
+  </section>;
+}

@@ -3,6 +3,7 @@ import { PortalContext, type PortalAccess } from "../../shared/auth/context";
 import { Institutions, Organization, Users } from "../../features/administration";
 import { CaptureWindow, Periods, type Period } from "../../features/periods";
 import { CatalogPage } from "../../features/catalog";
+import { BudgetOverview } from "../../features/budget";
 import { navigation } from "../routes/protected";
 
 type Props = PortalAccess & {
@@ -54,6 +55,8 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
             </section>
           ) : current.id === "catalogo" ? (
             <CatalogPage />
+          ) : current.id === "techos" ? (
+            <BudgetOverview refreshAccess={refresh} />
           ) : current.id === "instituciones" ? (
             <Institutions refreshAccess={refresh} />
           ) : current.id === "organizacion" ? (
