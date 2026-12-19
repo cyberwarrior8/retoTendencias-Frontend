@@ -1,0 +1,77 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePortal } from "../../../shared/auth/context";
+import { canWrite, headers, type Header, type Options } from "../api/headers";
+import { HeaderEditor } from "../components/HeaderEditor";
+import { Summary } from "../components/HeaderFields";
+import { editable, labels } from "../model/headers";
+import "./drafts.css";
+
+type Props = { period?: string; refreshAccess: () => void; children?: ReactNode };
+
+export function Drafts({ period, refreshAccess, children }: Props) {
+  const { api, session } = usePortal();
+  const writer = canWrite(session);
+  const [lifetime] = useState(() => new AbortController());
+  const service = useMemo(() => headers(api, session, lifetime.signal), [api, session, lifetime]);
+  const [opened, open] = useState<{ options: Options; row?: Header }>();
+  const [rows, show] = useState<Header[]>();
+  const [error, fail] = useState("");
+  const [busy, wait] = useState(false);
+  const [request, refresh] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const issue = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => () => lifetime.abort(), [lifetime]);
+  useEffect(() => {
+    let active = true;
+    service.list().then(list => { if (active) show(list); })
+      .catch(() => { if (active) fail("No se pudo consultar la lista. Vuelve a intentarlo."); });
+    return () => { active = false; };
+  }, [request, service]);
+  useEffect(() => {
+    if (error) issue.current?.focus();
+    else if (request > 0 && rows) heading.current?.focus();
+  }, [request, rows, error]);
+
+  function reload() {
+    open(undefined);
+    fail("");
+    show(undefined);
+    refresh(n => n + 1);
+  }
+  async function edit(id?: string) {
+    wait(true);
+    fail("");
+    try {
+      const [options, row] = await Promise.all([service.options(), id ? service.detail(id) : undefined]);
+      open({ options, row });
+    } catch {
+      fail("No se pudo abrir la cabecera. Revisa el acceso y actualiza la lista.");
+    } finally { wait(false); }
+  }
+
+  if (opened) return <HeaderEditor options={opened.options} opened={opened.row} service={service} period={period} close={reload} />;
+  return <>{children}<section className="surface draft-list">
+    <div className="toolbar">
+      <h2 tabIndex={-1} ref={heading}>Borradores</h2>
+      {writer && <button className="primary" disabled={busy || !rows} onClick={() => edit()}>Nuevo requerimiento</button>}
+    </div>
+    <div className="toolbar">
+      <small>{writer ? "Departamento " + session.departamentoId : "Solo consulta"} · Ordenados por última edición</small>
+      <button disabled={busy} onClick={refreshAccess}>Actualizar acceso</button>
+    </div>
+    {error ? <p role="alert" tabIndex={-1} ref={issue} className="error">{error}</p> :
+      (!rows || busy) && <p aria-live="polite">Consultando datos…</p>}
+    {rows?.length === 0 && <p>Aún no hay borradores en tu ámbito.</p>}
+    {rows?.map(row => <article key={row.requerimientoId}>
+      <div><Summary row={row} /></div>
+      {writer ? <button disabled={busy} onClick={() => edit(row.requerimientoId)}>Abrir borrador</button>
+        : <details><summary>Ver cabecera</summary><dl>{editable.map(field => <div key={field}>
+          <dt>{labels[field]}</dt><dd>{row[field] ? "ID " + row[field] : "Sin asignar"}</dd>
+        </div>)}</dl></details>}
+    </article>)}
+    <div className="actions">
+      <button disabled={busy || !rows && !error} onClick={reload}>{error ? "Reintentar consulta" : "Actualizar lista"}</button>
+    </div>
+  </section></>;
+}

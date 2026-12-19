@@ -1,0 +1,98 @@
+.draft-list article {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  padding: 18px 0;
+}
+.draft-list article > div, .draft-fields > div {
+  min-width: 0;
+}
+.draft-editor, .draft-list {
+  overflow-wrap: anywhere;
+}
+.draft-editor fieldset {
+  margin: 22px 0 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+.draft-editor legend, .draft-comparison dt {
+  font-weight: 600;
+}
+.draft-fields, .draft-comparison {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--bg);
+  margin: 10px 0;
+}
+/* La etiqueta puede ocupar varias líneas. El selector conserva su menú y teclado nativos. */
+.draft-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 4px;
+}
+.draft-control select, .draft-control span {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+.draft-control span {
+  position: relative;
+  pointer-events: none;
+  align-content: center;
+  padding: 10px 28px 10px 12px;
+}
+.draft-control select:disabled + span {
+  color: var(--secondary);
+}
+.draft-control:has(span) select {
+  color: transparent;
+}
+.draft-control option {
+  color: var(--ink);
+}
+.draft-control::after {
+  content: "";
+  pointer-events: none;
+  grid-area: 1 / 1;
+  justify-self: end;
+  align-self: center;
+  width: 5px;
+  height: 5px;
+  border: solid var(--ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin: 0 12px 4px 0;
+}
+.draft-control select {
+  appearance: none;
+  padding-right: 28px;
+}
+@media (forced-colors: active) {
+  .draft-control span, .draft-control::after { display: none; }
+  .draft-control select { appearance: auto; }
+  .draft-control:has(span) select { color: FieldText; }
+}
+.draft-fields select[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.draft-list dd, .draft-comparison dd {
+  margin: 0;
+}
+.draft-editor button.primary:disabled, .draft-list button.primary:disabled {
+  background: var(--bg);
+}
+.draft-list summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+@media (max-width: 540px) {
+  .draft-list button, .draft-editor button {
+    width: 100%;
+  }
+}

@@ -1,0 +1,207 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { access } from "./support";
+
+const endpoint = "**/api/v1/requerimientos";
+const options = endpoint + "/opciones";
+
+async function inspect(page: Page, info: TestInfo, name: string) {
+  await page.screenshot({ path: info.outputPath(name + ".png"), fullPage: true });
+  expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
+  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(result.violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
+}
+
+async function open(page: Page, b = false) {
+  await page.goto("http://localhost:5173/#requerimientos");
+  await access(page, b ? "planificador-b" : "planificador-a", b ? "USER_B" : "USER_A");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const select = (name: string) => page.getByRole("combobox", { name, exact: true });
+  await expect(button("Actualizar lista")).toBeEnabled();
+  return { button, select, save: button("Guardar borrador"), notice: page.getByRole("status"), error: page.getByRole("alert") };
+}
+
+test("la consulta de borradores no solicita opciones de escritura", async ({ page }) => {
+  let writes = 0;
+  page.on("request", request => {
+    if (request.url().endsWith("/requerimientos/opciones")) writes++;
+  });
+  await page.route("**/api/v1/sesion", async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...await response.json(), rol: "consultor",
+      permisos: ["sesion.consultar", "requerimientos.consultar"] } });
+  });
+  const { button } = await open(page, true);
+  await expect(page.getByText(/Solo consulta/)).toBeVisible();
+  await expect(button("Nuevo requerimiento")).toHaveCount(0);
+  await expect(button("Abrir borrador")).toHaveCount(0);
+  expect(writes).toBe(0);
+});
+
+test.describe("Cabeceras en una base desechable", () => {
+  test.skip(process.env.PACC_CABECERA_DEMO !== "1", "Preparar la muestra cabeceras.sql en una base nueva");
+
+  test("RF-008 · dependencias, validación, recarga y conflicto entre sesiones", async ({ page, browser }, info) => {
+    const ui = await open(page);
+    await expect(page.getByText("Aún no hay borradores en tu ámbito.")).toBeVisible();
+    await page.route(options, async route => {
+      const response = await route.fetch();
+      const refs = await response.json();
+      // Solo un año puede estar en plazo. Simulamos otro ejercicio para comprobar el cambio de padre.
+      const next = refs.periodos[0].anio + 1;
+      refs.periodos.push({ ejercicioId: 991, periodoId: 992, anio: next, moneda: "DOP",
+        desde: next + "-01-01", hasta: next + "-12-31" });
+      await route.fulfill({ response, json: refs });
+    }, { times: 1 });
+    await ui.button("Nuevo requerimiento").click();
+    await ui.save.click();
+    const year = ui.select("Ejercicio fiscal");
+    const period = ui.select("Periodo");
+    const project = ui.select("Proyecto");
+    const area = ui.select("Área");
+    const fund = ui.select("Fuente");
+    const owner = ui.select("Responsable");
+    await expect(year).toBeFocused();
+    await year.selectOption({ index: 1 });
+    const annual = await year.inputValue();
+    for (const field of [period, project, fund, area, owner]) await field.selectOption({ index: 1 });
+    const responsible = await owner.inputValue();
+    const selectedProject = await project.inputValue();
+    await year.selectOption("991");
+    for (const field of [period, project, fund]) await expect(field).toHaveValue("");
+    await expect(area).toHaveValue("15");
+    await expect(owner).toHaveValue(responsible);
+    await year.selectOption(annual);
+    for (const field of [period, project, fund]) await field.selectOption({ index: 1 });
+    const selectedFund = await fund.inputValue();
+
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.route(endpoint, async route => {
+      await route.continue({ postData: JSON.stringify({ ...route.request().postDataJSON(), areaId: 999999 }) });
+    }, { times: 1 });
+    await ui.save.click();
+    await expect(area).toBeFocused();
+    await expect(area).toHaveAttribute("aria-invalid", "true");
+    await expect(area).toHaveAccessibleDescription(/vigencia/);
+    await expect(area).toHaveValue("15");
+    await expect(project).toHaveValue(selectedProject);
+    await inspect(page, info, "error-area");
+    await page.keyboard.press("Tab");
+    await expect(owner).toBeFocused();
+    await ui.save.click();
+    await expect(ui.notice).toContainText("Revisión 1");
+    await expect(year).toBeDisabled();
+    await expect(page.getByText(/0.00 DOP/)).toBeVisible();
+    await ui.button("Volver a borradores").click();
+    await page.reload();
+    await ui.button("Abrir borrador").click();
+    await expect(area).toHaveValue("15");
+    await expect(owner).toHaveValue(responsible);
+    await expect(fund).toHaveValue(selectedFund);
+    await expect(project).toHaveValue(selectedProject);
+    await page.emulateMedia({ colorScheme: "dark" });
+    await inspect(page, info, "edicion-movil");
+
+    const context = await browser.newContext();
+    try {
+      const other = await context.newPage();
+      const second = await open(other);
+      await second.button("Abrir borrador").click();
+      await second.select("Fuente").selectOption("");
+      await area.selectOption("");
+      await ui.save.click();
+      await expect(ui.notice).toContainText("Revisión 2");
+      const change = other.waitForResponse(r => r.url().endsWith("/cabecera"));
+      await second.save.click();
+      expect((await change).status()).toBe(409);
+      await expect(second.error).toContainText("Otra sesión");
+      await expect(second.error).toBeFocused();
+      await expect(second.select("Fuente")).toHaveValue("");
+      await expect(second.save).toHaveCount(0);
+      await inspect(other, info, "conflicto");
+      await second.button("Conservar mis cambios").click();
+      await expect(second.select("Área")).toHaveValue("");
+      await expect(second.select("Fuente")).toHaveValue("");
+      await second.save.click();
+      await expect(second.notice).toContainText("Revisión 3");
+      await inspect(other, info, "cabecera");
+      await second.button("Volver a borradores").click();
+      await expect(other.getByRole("article")).toHaveCount(1);
+    } finally { await context.close(); }
+  });
+
+  test("ESC-048 · un corte previo y otro tras confirmar conservan la intención y recuperan la última revisión", async ({ page, browser }, info) => {
+    const ui = await open(page, true);
+    await expect(page.getByText("Aún no hay borradores en tu ámbito.")).toBeVisible();
+    await ui.button("Nuevo requerimiento").click();
+    await ui.select("Proyecto").selectOption({ index: 1 });
+    const project = await ui.select("Proyecto").inputValue();
+    const sent: string[] = [];
+    await page.route(endpoint, async route => {
+      sent.push(route.request().postData()!);
+      if (sent.length === 2) {
+        const response = await route.fetch();
+        expect(response.status()).toBe(201);
+        // La confirmación de la operación ya será histórica cuando se recupere.
+        const context = await browser.newContext();
+        try {
+          const second = await open(await context.newPage(), true);
+          await second.button("Abrir borrador").click();
+          await second.select("Proyecto").selectOption("");
+          await second.save.click();
+          await expect(second.notice).toContainText("Revisión 2");
+        } finally { await context.close(); }
+      }
+      await route.abort();
+    }, { times: 2 });
+    await page.setViewportSize({ width: 320, height: 720 });
+    await ui.save.click();
+    await expect(ui.error).toContainText("aún no aparece");
+    await expect(ui.error).toBeFocused();
+    await expect(ui.select("Proyecto")).toHaveValue(project);
+    await inspect(page, info, "interrupcion");
+    const confirmation = page.waitForResponse(r => r.url().includes("/requerimientos/operaciones/"));
+    const detail = page.waitForResponse(r => /\/requerimientos\/[\da-f-]{36}$/.test(r.url()));
+    await ui.button("Reintentar el mismo envío").click();
+    expect((await confirmation).status()).toBe(200);
+    expect((await detail).status()).toBe(200);
+    await expect(ui.notice).toContainText("vigente la revisión 2");
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toEqual(sent[0]);
+    await expect(ui.select("Proyecto")).toHaveValue("");
+    await ui.button("Volver a borradores").click();
+    await expect(page.getByRole("article")).toHaveCount(1);
+  });
+
+  test("ESC-014 · el cierre desde administración impide guardar sin perder la propuesta", async ({ page, browser }) => {
+    const ui = await open(page);
+    const total = await page.getByRole("article").count();
+    await page.getByRole("link", { name: "Periodos" }).click();
+    await ui.button("Ver en requerimientos").click();
+    await ui.button("Nuevo requerimiento").click();
+    await ui.select("Proyecto").selectOption({ index: 1 });
+    const project = await ui.select("Proyecto").inputValue();
+    const context = await browser.newContext();
+    try {
+      const admin = await context.newPage();
+      await admin.goto("http://localhost:5173/#periodos");
+      await access(admin, "admin-a", "ADMIN_A");
+      await admin.getByRole("button", { name: "Cerrar", exact: true }).click();
+      await admin.getByRole("button", { name: "Confirmar" }).click();
+      await expect(admin.getByRole("article")).toContainText("Cerrado");
+      const rejected = page.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith("/requerimientos"));
+      await ui.save.click();
+      expect((await rejected).status()).toBe(409);
+      await expect(ui.error).toContainText("periodo ya no admite captura");
+      await expect(ui.select("Periodo")).toBeFocused();
+      await expect(ui.select("Proyecto")).toHaveValue(project);
+      await ui.button("Actualizar opciones").click();
+      await expect(ui.save).toBeDisabled();
+      await expect(ui.select("Proyecto")).toHaveValue(project);
+      await ui.button("Volver a borradores").click();
+      await expect(ui.notice).toContainText("El periodo está cerrado");
+      await expect(ui.button("Actualizar lista")).toBeEnabled();
+      await expect(page.getByRole("article")).toHaveCount(total);
+    } finally { await context.close(); }
+  });
+});
