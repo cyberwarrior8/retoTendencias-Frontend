@@ -1,0 +1,167 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { usePortal } from "../../../shared/auth/context";
+import { Badge, Dialog } from "../../../shared/ui";
+import { usersService, type Account, type Grant, type Profile, type Snapshot } from "../api/users";
+import { UserEditor, type Editor } from "../components/UserEditor";
+import { actionLabels, canManage, consequences, controls, display, outcome, problem,
+  type Decision, type Problem } from "../model/users";
+import "./users.css";
+
+export function Users({ refreshAccess }: { refreshAccess: () => void }) {
+  const { api, session } = usePortal();
+  const [lifetime] = useState(() => new AbortController());
+  const service = useMemo(() => usersService(api, session, lifetime.signal), [api, session, lifetime]);
+  const [request, reload] = useState<{ changed?: Account }>({});
+  const [data, setData] = useState<Snapshot>();
+  const [selection, select] = useState("");
+  const [editor, edit] = useState<Editor>();
+  const [decision, confirm] = useState<Decision>();
+  const [busy, setBusy] = useState(false);
+  const [issue, setIssue] = useState<Problem>();
+  const [moveFocus, focus] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  const user = data?.users.find(item => item.id === selection);
+  const capabilities = user && controls(session, user);
+
+  useEffect(() => () => lifetime.abort(), [lifetime]);
+  useEffect(() => {
+    let active = true;
+    service.load(request.changed).then(next => {
+      if (!active) return;
+      if (!next) refreshAccess();
+      else setData(next);
+    }).catch(() => {
+      if (active) setIssue({ message: request.changed
+        ? "La API recibió el cambio, pero no se pudo actualizar la cuenta. Consulta el estado antes de repetir la acción."
+        : "No se pudieron consultar las cuentas y los permisos. Revisa la conexión." });
+    });
+    return () => { active = false; };
+  }, [request, service, refreshAccess]);
+  useEffect(() => {
+    if (moveFocus && data && !editor) {
+      title.current?.focus();
+      focus(false);
+    }
+  }, [data, editor, moveFocus]);
+
+  function view(id: string) {
+    setIssue(undefined);
+    select(id);
+    focus(true);
+  }
+  function refresh(changed?: Account, id = selection) {
+    edit(undefined);
+    view(changed?.id ?? id);
+    setData(undefined);
+    reload({ changed });
+  }
+  async function apply(send: () => Promise<Account>) {
+    if (busy) return;
+    setBusy(true);
+    setIssue(undefined);
+    try {
+      refresh(await send());
+    } catch (error) {
+      setIssue(problem(error));
+    } finally {
+      setBusy(false);
+      confirm(undefined);
+    }
+  }
+  function save(input: Profile | Grant) {
+    if (!editor) return;
+    if ("rol" in input && editor.kind === "grant") void apply(() => service.assign(editor.user, input));
+    if ("nombre" in input && editor.kind === "profile") void apply(() => service.profile(editor.user, input));
+  }
+  function execute(user: Account, action: Decision) {
+    void apply(() => action === "revocar"
+      ? service.assign(user, { rol: "sin_rol", permisos: [] })
+      : service.action(user, action));
+  }
+
+  if (!data) return issue
+    ? <section className="surface"><p className="error" role="alert">{issue.message}</p>
+        <button onClick={() => refresh()}>Reintentar consulta</button></section>
+    : <p role="status">Consultando cuentas y permisos…</p>;
+  if (editor) return <UserEditor data={data} edit={editor} issue={issue} busy={busy} save={save}
+    cancel={discard => {
+      if (discard || issue?.reload) refresh();
+      else { edit(undefined); view(selection); }
+    }} />;
+
+  function department(account: Account) {
+    return data?.departments.find(row => row.id === account.departamentoId)?.label ??
+      "Departamento " + account.departamentoId;
+  }
+  const changed = request.changed;
+  return <section className="surface users">
+    <div className="toolbar">
+      <h2 ref={title} tabIndex={-1}>{user?.nombre ?? "Cuentas"}</h2>
+      <div className="actions">
+        {user && <button onClick={() => issue?.reload ? refresh(undefined, "") : view("")}>Volver a usuarios</button>}
+        <button onClick={() => refresh()}>Actualizar</button>
+        {!user && canManage(session) && <button className="primary" disabled={!data.departments.length}
+          onClick={() => edit({ kind: "profile", user: null })}>Invitar usuario</button>}
+      </div>
+    </div>
+    {user && capabilities ? <>
+      <p>{user.correo}</p>
+      {changed?.id === user.id && <p role="status">{changed.revision !== user.revision
+        ? "La cuenta volvió a cambiar. Se muestra la revisión más reciente."
+        : changed.pendiente ? "Cambio registrado. Hay una acción pendiente del proveedor."
+        : outcome(user) + "."}</p>}
+      <dl className="scope">
+        <dt>Estado</dt><dd><Badge>{display(user.estado)}</Badge></dd>
+        <dt>Departamento</dt><dd>{department(user)}</dd>
+        <dt>Rol</dt><dd>{display(user.rol)}</dd>
+        <dt>Permisos</dt><dd>{user.permisos.map(display).join(", ") || "Sin permisos asignados"}</dd>
+        <dt>Revisión</dt><dd>{user.revision}</dd>
+        <dt>Último resultado</dt><dd>{outcome(user)}</dd>
+      </dl>
+      {user.pendiente && <p className="pending">Pendiente de confirmación · {actionLabels[user.pendiente]}</p>}
+      {issue && <p className="error" role="alert">{issue.message}</p>}
+      <div className="user-operations">
+        {capabilities.edit && <button disabled={issue?.reload}
+          onClick={() => { setIssue(undefined); edit({ kind: "profile", user }); }}>Editar perfil</button>}
+        {capabilities.assign && <button disabled={issue?.reload}
+          onClick={() => { setIssue(undefined); edit({ kind: "grant", user }); }}>Asignar rol y permisos</button>}
+        {capabilities.actions.map(action =>
+          <button key={action} disabled={issue?.reload}
+            className={["desactivar", "bloquear", "revocar"].includes(action) ? "danger" : ""}
+            onClick={() => confirm(action)}>{actionLabels[action]}</button>)}
+      </div>
+      {decision && <Dialog title={actionLabels[decision]} close={() => { if (!busy) confirm(undefined); }}>
+        <p><strong>{user.nombre}</strong> · {user.correo}</p>
+        <p>{consequences[decision]}</p>
+        {user.pendiente && <p>Acción pendiente · {actionLabels[user.pendiente]}</p>}
+        <div className="actions">
+          <button disabled={busy} onClick={() => confirm(undefined)}>Cancelar</button>
+          <button className="primary" disabled={busy} onClick={() => execute(user, decision)}>
+            {busy ? "Procesando…" : "Confirmar"}
+          </button>
+        </div>
+      </Dialog>}
+    </> : <>
+      {!canManage(session) && <p>Consulta de usuarios de tu ámbito.</p>}
+      {canManage(session) && !data.departments.length &&
+        <p>No hay departamentos disponibles para enviar invitaciones.</p>}
+      {!data.users.length && <p>No hay usuarios en este ámbito.</p>}
+      {data.users.map(row => <article key={row.id} className="user-row" aria-label={row.nombre}>
+        <div><h3>{row.nombre}</h3><small>{row.correo}</small></div>
+        <div>{display(row.rol)}<small>{department(row)}</small></div>
+        <div>
+          <Badge>{display(row.estado)}</Badge>
+          {row.pendiente && <small>Pendiente · {actionLabels[row.pendiente]}</small>}
+        </div>
+        <button onClick={() => view(row.id)}>Ver cuenta</button>
+      </article>)}
+      <details>
+        <summary>Roles y permisos disponibles</summary>
+        {data.roles.map(role => <div key={role.rol}>
+          <strong>{display(role.rol)}</strong> · {role.ambito === "institucion" ? "Institución" : "Departamento"}
+          <small>{role.permisos.map(display).join(", ") || "Sin permisos asignados"}</small>
+        </div>)}
+      </details>
+    </>}
+  </section>;
+}

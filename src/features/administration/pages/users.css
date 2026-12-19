@@ -1,0 +1,105 @@
+.users .actions {
+  margin: 0;
+}
+.user-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+.user-row h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+.users summary {
+  cursor: pointer;
+  color: var(--accent);
+  min-height: 44px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.users details > div {
+  padding-bottom: 12px;
+}
+.users .scope {
+  padding: 16px 0;
+  border-block: 1px solid var(--line);
+}
+.users .pending {
+  padding: 12px 16px;
+  background: var(--tint);
+  border-radius: 10px;
+}
+.user-operations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.user-editor {
+  max-width: 700px;
+}
+.user-editor fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.user-editor > fieldset {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+.user-editor fieldset > p {
+  margin: 0;
+}
+.user-editor fieldset > label > :is(input:not([type="checkbox"]), select) {
+  width: 100%;
+  margin-top: 4px;
+  font-size: 1rem;
+}
+.user-editor [aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.user-editor .primary:disabled {
+  color: var(--secondary);
+  background: var(--bg);
+  border-color: var(--line);
+}
+.user-editor [readonly] {
+  background: var(--bg);
+}
+.permission-set legend {
+  font-weight: 600;
+  padding: 0;
+}
+.permission-set small {
+  margin: 8px 0;
+}
+.permission-set label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  min-height: 44px;
+  cursor: pointer;
+}
+.permission-set input {
+  flex: none;
+  width: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+@media (max-width: 1060px) {
+  .user-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+@media (max-width: 600px) {
+  .user-row, .user-operations {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}

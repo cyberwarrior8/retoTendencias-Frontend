@@ -1,0 +1,107 @@
+import { ApiError } from "../../../shared/api/client";
+import type { Session } from "../../../shared/api/contract/session";
+import type { Account, Action, Role } from "../api/users";
+
+export type Decision = Action | "revocar";
+export const actionLabels: Record<Decision, string> = {
+  invitar: "Reenviar invitación", recuperar: "Restablecer contraseña", bloquear: "Bloquear",
+  desbloquear: "Desbloquear", desactivar: "Desactivar", reintentar: "Reintentar acción",
+  revocar: "Retirar permisos",
+};
+export const consequences: Record<Decision, string> = {
+  invitar: "Se enviará otro enlace de invitación al correo registrado.",
+  recuperar: "El proveedor enviará un enlace para cambiar la contraseña. La cuenta seguirá activa.",
+  bloquear: "El acceso se bloqueará de inmediato, incluso si el proveedor tarda en confirmar.",
+  desbloquear: "La cuenta podrá volver a iniciar sesión cuando el proveedor confirme el desbloqueo.",
+  desactivar: "Se cerrará el acceso de forma definitiva. No se podrá reactivar esta cuenta.",
+  reintentar: "Se volverá a solicitar la acción pendiente al proveedor. Si implica un envío, podría llegar otro correo.",
+  revocar: "Se retirarán el rol y todos sus permisos. Se mantendrán el estado y cualquier acción pendiente.",
+};
+
+const outcomes = new Map(Object.entries({
+  INVITACION_ENVIADA: "Invitación enviada", RECUPERACION_ENVIADA: "Enlace de recuperación enviado",
+  CUENTA_BLOQUEADA: "Cuenta bloqueada", CUENTA_DESBLOQUEADA: "Cuenta desbloqueada",
+  CUENTA_DESACTIVADA: "Cuenta desactivada", ACCESO_ACTIVADO: "Acceso activado",
+  PERFIL_ACTUALIZADO: "Perfil actualizado", PERMISOS_ASIGNADOS: "Permisos asignados",
+  ROL_REVOCADO: "Permisos retirados", ALTA_DEMO: "Cuenta de prueba", PERFIL_DEMO: "Perfil de prueba",
+  IDP_NO_CONFIGURADO: "El proveedor de identidad aún no está configurado.",
+  IDP_NO_DISPONIBLE: "El proveedor de identidad no está disponible.",
+  IDP_CUENTA_INCOMPATIBLE: "Solicita la verificación de la identidad al operador antes de reintentar.",
+  IDP_PENDIENTE: "El proveedor no ha confirmado la operación.",
+}));
+
+export function outcome(user: Account) {
+  return outcomes.get(user.resultado) ?? user.resultado;
+}
+
+export function display(value: string) {
+  const title = value.replaceAll("_", " ").replace(".", " · ");
+  return title.charAt(0).toUpperCase() + title.slice(1);
+}
+
+export function canManage(session: Session) {
+  return session.tenantId !== "0" && session.permisos.includes("usuarios.administrar");
+}
+
+export function controls(session: Session, user: Account) {
+  const inside = user.tenantId === session.tenantId && session.tenantId !== "0" &&
+    (!session.departamentoId || session.departamentoId === user.departamentoId);
+  const manage = inside && canManage(session);
+  const delegate = inside && session.rol === "administrador" && !session.departamentoId &&
+    session.permisos.includes("roles.administrar");
+  const { estado, pendiente } = user;
+  const actions: Decision[] = [];
+  if (manage) {
+    if (pendiente) actions.push("reintentar");
+    if (estado === "invitado" && !pendiente) actions.push("invitar");
+    if (estado === "activo" && !pendiente) actions.push("recuperar");
+    if (estado === "activo" && (!pendiente || pendiente === "recuperar")) actions.push("bloquear");
+    if (estado === "bloqueado" && !pendiente) actions.push("desbloquear");
+    if (estado !== "desactivado") actions.push("desactivar");
+  }
+  if (delegate && user.rol !== "sin_rol" &&
+      (estado === "bloqueado" || (estado === "activo" && (!pendiente || pendiente === "recuperar"))))
+    actions.push("revocar");
+  return {
+    actions, edit: manage && !pendiente && estado !== "desactivado",
+    assign: delegate && estado === "activo" && !pendiente,
+  };
+}
+
+export function toggle(role: Role, selected: string[], permission: string) {
+  const module = permission.split(".")[0] + ".";
+  const read = module + "consultar";
+  const next = new Set(selected);
+  if (next.has(permission)) {
+    next.delete(permission);
+    if (permission === read)
+      for (const key of next) if (key.startsWith(module)) next.delete(key);
+  } else {
+    next.add(permission);
+    next.add(read);
+  }
+  return role.permisos.filter(key => next.has(key));
+}
+
+export type Problem = { message: string; field?: string; reload?: boolean };
+
+export function problem(error: unknown): Problem {
+  if (error instanceof ApiError) {
+    const body = error.problem as { code?: string; errors?: Record<string, unknown> } | null;
+    if (error.status === 404 || body?.code === "REVISION_OBSOLETA" || body?.code === "CONFLICTO_CONCURRENTE")
+      return { message: "Otra persona cambió la cuenta o su ámbito. Actualiza la lista antes de continuar.", reload: true };
+    if (body?.code === "RESPONSABLE_ASIGNADO")
+      return { message: "Retira primero la asignación de responsable en Organización." };
+    if (body?.code === "AUDITORIA_NO_DISPONIBLE")
+      return { message: "No se pudo registrar la auditoría. Consulta la cuenta antes de repetir el cambio.", reload: true };
+    if (body?.code === "CUENTA_NO_DISPONIBLE" || body?.code === "TRANSICION_NO_DISPONIBLE")
+      return { message: "La acción no está disponible en el estado actual. Actualiza la cuenta.", reload: true };
+    for (const field of ["nombre", "correo", "departamentoId", "rol", "permisos"]) {
+      const details = body?.errors?.[field];
+      if (Array.isArray(details) && typeof details[0] === "string") return { message: details[0], field };
+    }
+    if (error.status === 422 || error.status === 400)
+      return { message: "No se aceptaron los datos. Revisa los campos seleccionados." };
+  }
+  return { message: "No se pudo confirmar el resultado. Actualiza la lista antes de repetir la operación.", reload: true };
+}

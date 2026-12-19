@@ -1,0 +1,114 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { navigation } from "../../src/app/routes/protected";
+import { readAccount, usersService, type Account } from "../../src/features/administration/api/users";
+import { controls, problem, toggle } from "../../src/features/administration/model/users";
+import { ApiError, createClient } from "../../src/shared/api/client";
+
+const admin = {
+  sujeto: "demo", institucion: "A", tenantId: "101", departamentoId: null,
+  rol: "administrador", permisos: ["sesion.consultar", "usuarios.administrar", "roles.administrar"],
+};
+const planner: Account = {
+  id: "123", tenantId: "101", departamentoId: "11", revision: "5", nombre: "Persona",
+  correo: "cuenta@example.invalid", estado: "activo", pendiente: null, resultado: "PERMISOS_ASIGNADOS",
+  rol: "planificador", permisos: ["requerimientos.consultar"],
+};
+const role = {
+  rol: "planificador", ambito: "departamento",
+  permisos: ["requerimientos.consultar", "requerimientos.editar", "requerimientos.enviar", "catalogo.consultar"],
+};
+function service() {
+  const api = createClient("https://example.invalid/api/v1", "demo", new AbortController().signal, vi.fn());
+  return usersService(api, admin, new AbortController().signal);
+}
+afterEach(() => vi.unstubAllGlobals());
+
+it("habilita la consulta sin edición y separa la delegación de la gestión de usuarios", () => {
+  const viewer = { ...admin, rol: "consultor", permisos: ["usuarios.consultar"] };
+  expect(navigation(viewer.permisos, "#usuarios").current).toBeDefined();
+  expect(navigation(viewer.permisos, "#usuarios", true).current).toBeUndefined();
+  expect(controls(viewer, planner)).toEqual({ assign: false, edit: false, actions: [] });
+  expect(controls({ ...admin, departamentoId: "11" }, planner)).toEqual({
+    edit: true, assign: false, actions: ["recuperar", "bloquear", "desactivar"],
+  });
+  expect(controls({ ...admin, permisos: ["roles.administrar"] }, planner)).toEqual({
+    edit: false, assign: true, actions: ["revocar"],
+  });
+});
+
+it("limita la revocación con operaciones pendientes y respeta estados terminales", () => {
+  expect(controls(admin, { ...planner, estado: "invitado", rol: "sin_rol" }).actions).toEqual(["invitar", "desactivar"]);
+  expect(controls(admin, { ...planner, pendiente: "recuperar" })).toEqual({
+    edit: false, assign: false, actions: ["reintentar", "bloquear", "desactivar", "revocar"],
+  });
+  expect(controls(admin, { ...planner, estado: "bloqueado", pendiente: "bloquear" }).actions)
+    .toEqual(["reintentar", "desactivar", "revocar"]);
+  expect(controls(admin, { ...planner, estado: "bloqueado", rol: "sin_rol" }).actions)
+    .toEqual(["desbloquear", "desactivar"]);
+  expect(controls(admin, { ...planner, estado: "desactivado", pendiente: "desactivar" }).actions).toEqual(["reintentar"]);
+  expect(controls(admin, { ...planner, estado: "desactivado" })).toEqual({ edit: false, assign: false, actions: [] });
+});
+
+it("rechaza cuentas ajenas y datos incompatibles antes de mostrarlos", () => {
+  expect(() => readAccount(planner, { ...admin, departamentoId: "12" })).toThrow();
+  for (const patch of [{ tenantId: 202 }, { estado: "otro" }, { pendiente: "otra" },
+    { revision: 9007199254740992 }, { permisos: ["leer", "leer"] }])
+    expect(() => readAccount({ ...planner, ...patch }, admin)).toThrow();
+  expect(controls(admin, { ...planner, tenantId: "202" })).toEqual({ assign: false, edit: false, actions: [] });
+});
+
+it("activa la consulta del módulo y retira sus acciones al quitarla", () => {
+  const enabled = toggle(role, ["catalogo.consultar"], "requerimientos.editar");
+  expect(enabled).toEqual(["requerimientos.consultar", "requerimientos.editar", "catalogo.consultar"]);
+  expect(toggle(role, enabled, "requerimientos.consultar")).toEqual(["catalogo.consultar"]);
+});
+
+it("una pérdida de permisos obliga a reconstruir la sesión antes de leer datos", async () => {
+  const fetch = vi.fn().mockResolvedValueOnce(Response.json({ ...admin, permisos: ["sesion.consultar"] }));
+  vi.stubGlobal("fetch", fetch);
+  expect(await service().load()).toBeNull();
+  expect(fetch).toHaveBeenCalledOnce();
+});
+
+it("tras un 202 consulta el detalle y usa la última revisión para reintentar", async () => {
+  const pending = { ...planner, revision: "6", pendiente: "recuperar", resultado: "IDP_NO_DISPONIBLE" };
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(Response.json(pending, { status: 202 }))
+    .mockResolvedValueOnce(Response.json(admin))
+    .mockResolvedValueOnce(Response.json([pending]))
+    .mockResolvedValueOnce(Response.json([role]))
+    .mockResolvedValueOnce(Response.json({ ...pending, revision: "7" }))
+    .mockResolvedValueOnce(Response.json({ ...planner, revision: "8", resultado: "RECUPERACION_ENVIADA" }));
+  vi.stubGlobal("fetch", fetch);
+  const endpoint = service();
+  const saved = await endpoint.action(planner, "recuperar");
+  const data = await endpoint.load(saved);
+  const confirmed = await endpoint.action(data!.users[0], "reintentar");
+  expect(confirmed.pendiente).toBeNull();
+  expect(fetch.mock.calls[4][0].pathname).toBe("/api/v1/usuarios/123");
+  expect(JSON.parse(fetch.mock.calls[5][1].body)).toEqual({ accion: "reintentar", revisionEsperada: "7" });
+});
+
+it("separa los cuerpos de edición y retirada de permisos, y rechaza una revisión anterior", async () => {
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(Response.json({ ...planner, revision: "6" }))
+    .mockResolvedValueOnce(Response.json({ ...planner, revision: "7", rol: "sin_rol", permisos: [] }))
+    .mockResolvedValueOnce(Response.json(planner));
+  vi.stubGlobal("fetch", fetch);
+  const endpoint = service();
+  const updated = await endpoint.profile(planner, planner);
+  const revoked = await endpoint.assign(updated, { rol: "sin_rol", permisos: [] });
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({
+    nombre: planner.nombre, departamentoId: "11", revisionEsperada: "5",
+  });
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({
+    rol: "sin_rol", permisos: [], revisionEsperada: "6",
+  });
+  await expect(endpoint.action(revoked, "bloquear")).rejects.toThrow();
+});
+
+it("conserva el motivo de los conflictos y distingue una respuesta incierta", () => {
+  expect(problem(new ApiError(409, { code: "RESPONSABLE_ASIGNADO" })).message).toContain("Organización");
+  expect(problem(new ApiError(409, { code: "REVISION_OBSOLETA" })).reload).toBe(true);
+  expect(problem(new Error()).reload).toBe(true);
+});
