@@ -6,6 +6,7 @@ import { CatalogPage } from "../../features/catalog";
 import { BudgetOverview } from "../../features/budget";
 import { CorrectionsPage, Drafts } from "../../features/requisitions";
 import { ApprovalQueue } from "../../features/approvals";
+import { Consolidation } from "../../features/plans";
 import { navigation } from "../routes/protected";
 
 type Props = PortalAccess & {
@@ -82,6 +83,8 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
             <CatalogPage />
           ) : current.id === "techos" ? (
             <BudgetOverview refreshAccess={refresh} />
+          ) : current.id === "consolidacion" ? (
+            <Consolidation warn={warn} />
           ) : current.id === "instituciones" ? (
             <Institutions refreshAccess={refresh} />
           ) : current.id === "organizacion" ? (
