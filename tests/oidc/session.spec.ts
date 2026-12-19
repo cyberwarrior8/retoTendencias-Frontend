@@ -42,6 +42,7 @@ test("ESC-001 · dos pestañas conservan el ámbito durante una consulta tardía
   await page.goto("/#requerimientos");
   await access(page, "planificador-a", "USER_A");
   await expect(page.locator("h1")).toHaveText("Mis requerimientos");
+  await expect(page.getByRole("button", { name: "Actualizar lista" })).toBeEnabled();
   const other = await context.newPage();
   await other.goto("/#correcciones");
   const gate = deferred();
@@ -51,12 +52,14 @@ test("ESC-001 · dos pestañas conservan el ámbito durante una consulta tardía
     pending.resolve();
     await gate.promise;
     await route.fulfill({ response });
-  });
+  }, { times: 1 });
   await page.getByText("Actualizar acceso").click();
   await pending.promise;
   await access(other, "planificador-b", "USER_B");
   await expect(other.locator("header")).toContainText("Institución B");
   gate.resolve();
+  // El listado vuelve a validar la sesión al montarse. Esperar también esa lectura.
+  await expect(page.getByRole("button", { name: "Actualizar lista" })).toBeEnabled();
   await expect(page.locator("header")).toContainText("Institución A");
   await expect(other.locator("header")).toContainText("Institución B");
   await expect(other.locator("h1")).toHaveText("Correcciones");

@@ -1,0 +1,220 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { access } from "./support";
+
+const endpoint = "**/api/v1/requerimientos/*/";
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+async function inspect(page: Page, info: TestInfo, name: string) {
+  await page.screenshot({ path: info.outputPath(name + ".png"), fullPage: true });
+  expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
+  const report = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(report.violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
+}
+
+async function planner(page: Page) {
+  page.setDefaultTimeout(8000);
+  await page.goto("http://localhost:5173/#requerimientos");
+  await access(page, "planificador-a", "USER_A");
+  await expect(button(page, "Actualizar lista")).toBeEnabled();
+}
+
+async function draft(page: Page, missing = false) {
+  await button(page, "Nuevo requerimiento").click();
+  for (const name of ["Proyecto", "Fuente", "Área", "Responsable"]) {
+    await page.getByRole("combobox", { name, exact: true }).selectOption({ index: missing && name === "Proyecto" ? 2 : 1 });
+  }
+  await button(page, "Guardar borrador").click();
+  await expect(page.getByRole("status")).toContainText("Revisión 1");
+  await button(page, "Detalle trimestral").click();
+}
+
+async function add(page: Page, code = "PAPEL") {
+  await button(page, "Agregar línea").click();
+  await page.getByLabel("Nombre o código").fill(code);
+  await button(page, "Buscar").click();
+  await page.getByRole("button", { name: new RegExp("^" + code) }).click();
+  await page.getByLabel("Rubro").fill("Oficina");
+  await page.getByLabel("Precio unitario").fill("10.01");
+  await page.getByLabel("Cantidad T1").fill("0.5");
+  await page.getByLabel("Cantidad T2").fill("1.5");
+}
+
+async function send(page: Page) {
+  await button(page, "Enviar a revisión").click();
+  await page.getByLabel("Motivo opcional").fill("Revisar papelería");
+  await button(page, "Confirmar envío").click();
+}
+
+test.describe("Detalle y envío en base desechable", () => {
+  test.skip(process.env.PACC_LINEAS_DEMO !== "1", "Aplicar cabeceras.sql y lines.sql en una base sintética nueva");
+
+  test("ESC-013/017/024 · precisión, recarga, saldo y respuesta interrumpida", async ({ page }, info) => {
+    await planner(page);
+    await draft(page);
+    await add(page);
+    const price = page.getByLabel("Precio unitario");
+    const save = button(page, "Guardar detalle");
+    const alert = page.getByRole("alert");
+    await expect(page.getByText("14111507")).toBeVisible();
+    await expect(page.getByText("211101")).toBeVisible();
+    await expect(page.getByText("RES", { exact: true })).toBeVisible();
+    await expect(button(page, "Enviar a revisión")).toBeDisabled();
+    await price.fill("10.015");
+    await save.click();
+    await expect(price).toBeFocused();
+    await expect(price).toHaveAccessibleDescription(/dos decimales/);
+    await price.fill("10.01");
+    await page.getByLabel("Cantidad T4").fill("0.00001");
+    await save.click();
+    await expect(page.getByLabel("Cantidad T4")).toBeFocused();
+    await page.getByLabel("Cantidad T4").fill("0");
+    await expect(page.locator(".line-total")).toContainText("20.03 DOP");
+    const saved = page.waitForResponse(r => r.request().method() === "PUT" && r.url().endsWith("/lineas"));
+    await save.click();
+    const response = await saved;
+    expect(response.status()).toBe(200);
+    expect(response.request().postDataJSON().lineas[0]).not.toHaveProperty("importeAnual");
+    expect(response.request().postDataJSON().lineas[0]).not.toHaveProperty("codigoUnidad");
+    expect((await response.json()).lineas[0]).toMatchObject({
+      importeT1: "5.01", importeT2: "15.02", importeT3: "0.00", importeT4: "0.00", importeAnual: "20.03",
+    });
+    await expect(page.getByRole("status")).toContainText("Detalle guardado");
+    await page.reload();
+    await button(page, "Detalle trimestral").first().click();
+    await expect(page.locator(".line-quarters strong")).toHaveText(["5.01", "15.02", "0.00", "0.00"]);
+    await expect(page.locator(".line-total")).toContainText("20.03 DOP");
+    await inspect(page, info, "detalle");
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await price.fill("10.02");
+    await save.click();
+    await expect(page.getByRole("status")).toContainText("Revisión 3");
+    await send(page);
+    await expect(alert).toContainText("techo PROYECTO es insuficiente");
+    await expect(price).toHaveValue("10.02");
+    await expect(page.locator(".line-total")).toContainText("20.04 DOP");
+    await inspect(page, info, "bloqueo");
+    await price.fill("10.01");
+    await save.click();
+    await expect(page.getByRole("status")).toContainText("Revisión 4");
+    let writes = 0;
+    let recovered = 0;
+    page.on("request", request => {
+      if (request.method() === "POST" && request.url().endsWith("/acciones")) writes++;
+      if (request.method() === "GET" && request.url().includes("/acciones/")) recovered++;
+    });
+    await page.route(endpoint + "acciones", async route => {
+      expect((await route.fetch()).status()).toBe(200);
+      await route.abort();
+    }, { times: 1 });
+    await send(page);
+    await expect(page.getByRole("status")).toContainText("Envío confirmado · Revisión 5 · 20.03 DOP");
+    expect([writes, recovered]).toEqual([1, 1]);
+    await button(page, "Ver en revisión").click();
+    await expect(page.getByRole("article")).toContainText("20.03 DOP");
+    await inspect(page, info, "revision");
+    await button(page, "Volver a borradores").click();
+    await expect(page.getByText("Aún no hay borradores en tu ámbito.")).toBeVisible();
+  });
+
+  test("otra sesión altera la cabecera, recupera el guardado y falta el techo", async ({ page, browser }, info) => {
+    await planner(page);
+    await draft(page, true);
+    await add(page);
+    const other = await browser.newContext();
+    try {
+      const second = await other.newPage();
+      await planner(second);
+      await button(second, "Abrir borrador").first().click();
+      await button(second, "Guardar borrador").click();
+      await expect(second.getByRole("status")).toContainText("Revisión 2");
+      await button(page, "Guardar detalle").click();
+      await expect(page.getByRole("alert")).toContainText("Otra sesión");
+      await expect(page.getByLabel("Cantidad T1")).toHaveValue("0.5");
+      await expect(button(page, "Guardar detalle")).toBeDisabled();
+      await button(page, "Conservar mis cambios").click();
+      const keys: string[] = [];
+      await page.route(endpoint + "lineas", route => {
+        if (route.request().method() !== "PUT") return route.continue();
+        keys.push(route.request().postDataJSON().referenciaOperacion);
+        return keys.length === 1 ? route.abort() : route.continue();
+      });
+      await button(page, "Guardar detalle").click();
+      await expect(page.getByRole("alert")).toContainText("aún no aparece");
+      await expect(page.getByLabel("Cantidad T1")).toBeDisabled();
+      await button(page, "Reintentar el mismo envío").click();
+      await expect(page.getByRole("status")).toContainText("Revisión 3");
+      expect(keys).toEqual([keys[0], keys[0]]);
+      await send(page);
+      await expect(page.getByRole("alert")).toContainText("Falta configurar el techo PROYECTO");
+      await expect(page.getByLabel("Precio unitario")).toHaveValue("10.01");
+      await inspect(page, info, "sin-techo");
+      await button(second, "Detalle trimestral").click();
+      await second.getByLabel("Rubro").fill("Otra propuesta");
+      await page.getByLabel("Rubro").fill("Papelería");
+      await button(page, "Guardar detalle").click();
+      await expect(page.getByRole("status")).toContainText("Revisión 4");
+      await button(second, "Guardar detalle").click();
+      await expect(second.getByRole("alert")).toContainText("Otra sesión");
+      await expect(second.getByLabel("Rubro")).toHaveValue("Otra propuesta");
+      await expect(button(second, "Conservar mis cambios")).toHaveCount(0);
+      await button(second, "Descartar propuesta y usar versión actual").click();
+      await expect(second.getByLabel("Rubro")).toHaveValue("Papelería");
+      await button(second, "Volver a borradores").click();
+      await expect(button(second, "Actualizar lista")).toBeEnabled();
+      await second.route("**/api/v1/sesion", async route => {
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...await response.json(), rol: "consultor",
+          permisos: ["sesion.consultar", "requerimientos.consultar"] } });
+      });
+      await button(second, "Actualizar lista").click();
+      await expect(second.locator("header")).toContainText("consultor");
+      await button(second, "Detalle trimestral").first().click();
+      await expect(second.getByLabel("Precio unitario")).toHaveAttribute("readonly");
+      for (const name of ["Agregar línea", "Guardar detalle", "Enviar a revisión"])
+        await expect(button(second, name)).toHaveCount(0);
+    } finally { await other.close(); }
+  });
+
+  test("ESC-012/014 · insumo inactivo al guardar y cierre en otra sesión", async ({ page, browser }, info) => {
+    await planner(page);
+    await draft(page);
+    await add(page, "CAMBIO");
+    const context = await browser.newContext();
+    try {
+      const admin = await context.newPage();
+      await admin.goto("http://localhost:5173/#catalogo");
+      await access(admin, "admin-a", "ADMIN_A");
+      await button(admin, "Editar CAMBIO").click();
+      await admin.getByLabel("Estado").selectOption("INACTIVO");
+      await admin.getByLabel("Vigente desde").fill("2000-01-02");
+      await button(admin, "Guardar insumo").click();
+      await expect(admin.getByText(/Revisión 2 · INACTIVO/)).toBeVisible();
+      await button(page, "Guardar detalle").click();
+      await expect(page.getByRole("alert")).toContainText("Línea 1 · El insumo ya no está vigente");
+      await expect(page.getByLabel("Precio unitario")).toHaveValue("10.01");
+      await button(page, "Cambiar insumo").click();
+      await expect(page.getByRole("button", { name: /^PAPEL/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: /^CAMBIO/ })).toHaveCount(0);
+      await inspect(page, info, "seleccion");
+      await page.getByRole("button", { name: /^PAPEL/ }).click();
+      await expect(page.getByLabel("Cantidad T2")).toHaveValue("1.5");
+      await add(page);
+      await expect(page.locator(".line-total")).toContainText("40.06 DOP");
+      await button(page, "Eliminar línea").click();
+      await button(page, "Quitar línea").click();
+      await button(page, "Guardar detalle").click();
+      await expect(page.getByRole("status")).toContainText("Revisión 2");
+      await admin.goto("http://localhost:5173/#periodos");
+      await button(admin, "Cerrar").click();
+      await button(admin, "Confirmar").click();
+      await expect(admin.getByRole("article")).toContainText("Cerrado");
+      await send(page);
+      await expect(page.getByRole("alert")).toContainText("El periodo está cerrado");
+      await button(page, "Comprobar vigencia").click();
+      await expect(page.getByRole("alert")).toContainText("El periodo sigue cerrado");
+      await expect(button(page, "Enviar a revisión")).toBeDisabled();
+      await expect(page.locator(".line-total")).toContainText("20.03 DOP");
+    } finally { await context.close(); }
+  });
+});

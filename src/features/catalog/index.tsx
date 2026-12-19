@@ -11,3 +11,4 @@ export function Catalog() {
   );
 }
 export { CatalogPage } from "./pages/CatalogPage";
+export { readPage, type Item as CatalogItem } from "./api/catalog";

@@ -5,3 +5,5 @@ La aplicación usa Node 24.11.1 y npm 11.6.2. Ejecute `npm ci` desde la raíz. I
 La [referencia visual FE-01-01](docs/fe-01-01/REACT.md) sigue disponible en desarrollo con `npm run dev -- --mode demo`. Las cuentas, los permisos y las filas de esa demostración son simulados. El HTML independiente en docs/fe-01-01 conserva la primera iteración. Los componentes compartidos se importan desde src/shared/ui.
 
 La [consulta de presupuesto](docs/FE-03-03.md) permite revisar los clasificadores, techos y saldos del ejercicio por departamento, proyecto y fuente.
+
+En Mis requerimientos, el [detalle trimestral y envío a revisión](docs/FE-04-02.md) permite seleccionar insumos vigentes, guardar cantidades e importes y consultar el resultado del envío.

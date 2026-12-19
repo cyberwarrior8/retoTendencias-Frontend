@@ -6,11 +6,11 @@ import { Changes, HeaderFields, Summary } from "./HeaderFields";
 
 type Props = {
   service: Service; options: Options; opened?: Header; period?: string;
-  close: () => void;
+  close: () => void; showDetail: (id: string) => void;
 };
 type Pending = { request: Attempt; missing?: boolean; saved?: Header };
 
-export function HeaderEditor({ service, options, opened, period, close }: Props) {
+export function HeaderEditor({ service, options, opened, period, close, showDetail }: Props) {
   const [refs, replace] = useState(options);
   const [source, edit] = useState(opened);
   const [draft, setDraft] = useState(() => opened ? values(opened) : initial(options, period));
@@ -168,6 +168,8 @@ export function HeaderEditor({ service, options, opened, period, close }: Props)
         }} />
     </fieldset>
     {!stale && !pending && <div className="actions">
+      {source && <button type="button" disabled={busy || fields.some(f => values(source)[f] !== draft[f])}
+        onClick={() => showDetail(source.requerimientoId)}>Detalle trimestral</button>}
       <button type="button" disabled={busy} onClick={() => reload()}>Actualizar opciones</button>
       {!unavailable && <button className="primary" disabled={busy || !refs.periodos.length || !refs.departamentos.length}>
         Guardar borrador

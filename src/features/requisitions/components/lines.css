@@ -1,0 +1,63 @@
+.draft-buttons, .line-navigation {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.line-navigation {
+  margin: 20px 0;
+}
+.line-navigation label {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.line-choice {
+  width: 100%;
+  text-align: left;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+.line-editor h3 {
+  margin: 8px 0;
+}
+.line-editor input, .line-navigation select {
+  width: 100%;
+}
+.line-editor textarea {
+  min-height: 68px;
+  margin-bottom: 8px;
+}
+.line-fields, .line-quarters, .line-codes {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 144px), 1fr));
+  margin: 14px 0;
+}
+.line-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}
+.line-codes dt {
+  color: var(--secondary);
+  font-size: 0.875rem;
+}
+.line-codes dd {
+  margin: 0;
+  font-weight: 600;
+}
+.line-quarters small {
+  margin-top: 10px;
+}
+.line-total, .line-conflict {
+  background: var(--bg);
+  padding: 16px;
+  margin-top: 18px;
+  border-radius: 14px;
+}
+.line-quarters, .line-total, .line-editor .metric {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 590px) {
+  .line-codes, .line-quarters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
