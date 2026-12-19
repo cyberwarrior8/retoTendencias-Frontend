@@ -1,0 +1,209 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { usePortal } from "../../../shared/auth/context";
+import { Dialog } from "../../../shared/ui";
+import { canWrite } from "../api/headers";
+import type { Details } from "../api/lines";
+import { canSend, fromCatalog, preview, quarters, sameLines } from "../model/lines";
+import { editable, labels } from "../model/headers";
+import { lineCount, Summary } from "./HeaderFields";
+import { ItemPicker } from "./ItemPicker";
+import { LineFields } from "./LineFields";
+import { useLines } from "./useLines";
+import "./lines.css";
+
+type Nav = { service: Details; verify: () => Promise<boolean>; close: () => void };
+
+export function Queue({ service, verify, close }: Nav) {
+  const [rows, show] = useState<Awaited<ReturnType<Details["queue"]>>>();
+  const [error, fail] = useState(false);
+  const [attempt, refresh] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    let active = true;
+    heading.current?.focus();
+    async function load() {
+      if (!await verify() || !active) return;
+      const result = await service.queue();
+      if (active) show(result);
+    }
+    load().catch(() => { if (active) fail(true); });
+    return () => { active = false; };
+  }, [attempt, service, verify]);
+  return <section className="surface draft-list">
+    <div className="toolbar">
+      <h2 tabIndex={-1} ref={heading}>Requerimientos en revisión</h2>
+      <button onClick={close}>Volver a borradores</button>
+    </div>
+    {error ? <p role="alert" className="error">No se pudo consultar la lista.</p>
+      : !rows ? <p role="status">Consultando envíos…</p> : !rows.length && <p>No hay envíos en revisión en tu ámbito.</p>}
+    {rows?.map(row => <article key={row.requerimientoId}>
+      <div>
+        <strong>{row.anio} · Departamento {row.departamentoId} · Periodo {row.periodoId}</strong>
+        <small>ID {row.requerimientoId} · Revisión {row.revisionActual}</small>
+        <small>{lineCount(Number(row.numeroLineas))} · Total anual {row.montoAnual} {row.moneda}</small>
+      </div>
+      <strong>En revisión</strong>
+    </article>)}
+    <div className="actions">
+      <button disabled={!rows && !error} onClick={() => {
+        show(undefined); fail(false); refresh(n => n + 1);
+      }}>Actualizar envíos</button>
+    </div>
+  </section>;
+}
+
+type DialogName = "add" | "replace" | "delete" | "send" | "exit";
+
+export function LineEditor({ service, id, verify, close, queue }: Nav & { id: string; queue: () => void }) {
+  const { session } = usePortal();
+  const writer = canWrite(session);
+  const catalog = writer && session.permisos.includes("catalogo.consultar");
+  const editor = useLines(id, service, verify);
+  const { source, lines, receipt, row, change, busy, issue, notice, stale, pending, blocked } = editor;
+  const [modal, open] = useState<DialogName>();
+  const [reason, explain] = useState("");
+  const title = useRef<HTMLHeadingElement>(null);
+  const feedback = useRef<HTMLParagraphElement>(null);
+  const fields = useRef<HTMLFieldSetElement>(null);
+  const totals = useMemo(() => preview(lines), [lines]);
+
+  useEffect(() => { title.current?.focus(); }, [receipt, !!source]);
+  useEffect(() => {
+    if (busy) return;
+    const input = issue?.field && fields.current?.elements.namedItem(issue.field);
+    if (input instanceof HTMLElement && !input.matches(":disabled")) input.focus();
+    else feedback.current?.focus();
+  }, [busy, issue, notice]);
+
+  if (receipt) return <section className="surface draft-editor">
+    <h2 ref={title} tabIndex={-1}>Requerimiento en revisión</h2>
+    <p role="status">Envío confirmado · Revisión {receipt.revisionActual} · {receipt.montoAnual} {receipt.moneda}</p>
+    <small>ID {receipt.requerimientoId}</small>
+    <small>Referencia {receipt.referenciaOperacion}</small>
+    <div className="actions">
+      <button onClick={close}>Volver a borradores</button>
+      <button className="primary" onClick={queue}>Ver en revisión</button>
+    </div>
+  </section>;
+
+  const dirty = !!source && source.lines !== lines;
+  const line = lines[row];
+  const locked = busy || !!stale || !!pending || blocked;
+  const currency = source?.header.moneda;
+  const cancel = () => open(undefined);
+  function update(next: typeof line) {
+    change(lines.map((current, i) => i === row ? next : current), row);
+  }
+
+  return <section className="surface draft-editor line-editor">
+    <div className="toolbar">
+      <h2 tabIndex={-1} ref={title}>Detalle trimestral</h2>
+      <button disabled={busy} onClick={() => dirty || pending ? open("exit") : close()}>Volver a borradores</button>
+    </div>
+    {source && <Summary row={source.header} />}
+    {busy && <p role="status">Consultando al servidor…</p>}
+    {!busy && !!(issue || notice) && <p id="line-feedback" tabIndex={-1} ref={feedback}
+      role={issue ? "alert" : "status"} className={issue ? "error" : ""}>
+      {issue?.row !== undefined && "Línea " + (issue.row + 1) + " · "}{issue?.message ?? notice}
+    </p>}
+    {!source && !busy && <button onClick={editor.retry}>Reintentar consulta</button>}
+    {pending && !busy && <>
+      <small>Referencia {pending.action.data.referenciaOperacion}</small>
+      <div className="actions">
+        <button onClick={() => editor.submit(pending.action, true)}>
+          {pending.revision ? "Consultar versión actual" : "Consultar operación"}
+        </button>
+        {pending.missing && <button onClick={() => editor.submit(pending.action)}>Reintentar el mismo envío</button>}
+      </div>
+    </>}
+    {source && stale && !busy && (stale === "unknown" ?
+      <button onClick={editor.conflict}>Consultar versión actual</button> :
+      <div className="line-conflict">
+        <p>Versión actual en el servidor</p>
+        <Summary row={stale.header} />
+        {editable.filter(field => source.header[field] !== stale.header[field]).map(field =>
+          <small key={field}>{labels[field]} · ID anterior {source.header[field] ?? "—"} → actual {stale.header[field] ?? "—"}</small>)}
+        <div className="actions">
+          <button onClick={() => editor.resolve(false)}>Descartar propuesta y usar versión actual</button>
+          {dirty && sameLines(source.lines, stale.lines) &&
+            <button onClick={() => editor.resolve(true)}>Conservar mis cambios</button>}
+        </div>
+      </div>)}
+    {blocked && (writer || session.permisos.includes("periodos.consultar")
+      ? <button onClick={editor.checkPeriod} disabled={busy}>Comprobar vigencia</button>
+      : <p>Vuelve a abrir el detalle cuando se reanude el periodo.</p>)}
+    {source && <>
+      {!writer && <p>Solo consulta del detalle.</p>}
+      {writer && !catalog && <p>No tienes acceso a la selección de insumos del catálogo.</p>}
+      <div className="line-navigation">
+        {lines.length > 0 ? <label>Línea seleccionada
+          <select disabled={busy} value={row} onChange={e => editor.select(Number(e.target.value))}>
+            {lines.map((item, index) => <option key={index} value={index}>
+              {index + 1} · {item.codigoInsumo} · {item.nombreInsumo}
+            </option>)}
+          </select>
+        </label> : <p>El detalle está vacío.</p>}
+        {catalog && <button disabled={locked || lines.length >= 5000} onClick={() => open("add")}>Agregar línea</button>}
+      </div>
+      {line && <>
+        <fieldset disabled={locked} ref={fields}>
+          <legend>Línea {row + 1} de {lines.length}</legend>
+          <LineFields line={line} currency={source.header.moneda} dirty={dirty}
+            issue={issue?.row === row ? issue : undefined} editable={writer}
+            update={(field, value) => update({ ...line, [field]: value })} />
+        </fieldset>
+        {writer && <div className="actions">
+          {catalog && <button disabled={locked} onClick={() => open("replace")}>Cambiar insumo</button>}
+          <button disabled={locked} onClick={() => open("delete")}>Eliminar línea</button>
+        </div>}
+      </>}
+      <div className="line-total">
+        <div className="metric">
+          <strong>{dirty ? "Vista previa · Cambios sin guardar" : "Importes confirmados"}</strong>
+          <strong aria-live="polite">Total anual · {dirty ? totals.annual ?? "—" : source.header.montoAnual} {currency}</strong>
+        </div>
+        {totals.issue ? <small className="error">Línea {totals.issue.row + 1} · {totals.issue.message}</small> :
+          <dl className="line-codes">{quarters.map(q => <div key={q}>
+            <dt>Total T{q}</dt><dd>{totals.parts[q - 1]}</dd>
+          </div>)}</dl>}
+        <small>El anual suma los importes de cada trimestre redondeados a centavos por línea.</small>
+      </div>
+      <div className="actions">
+        {writer && <button disabled={!dirty || locked} className={dirty ? "primary" : ""}
+          onClick={() => editor.start()}>Guardar detalle</button>}
+        {canSend(session) && <button className={!dirty && lines.length ? "primary" : ""}
+          disabled={dirty || locked || !lines.length} onClick={() => open("send")}>Enviar a revisión</button>}
+      </div>
+    </>}
+
+    {(modal === "add" || modal === "replace") && <ItemPicker service={service} verify={verify} close={cancel} choose={item => {
+      if (modal === "add") change([...lines, fromCatalog(item)], lines.length);
+      else update(fromCatalog(item, line));
+      cancel();
+    }} />}
+    {modal === "delete" && <Dialog title="Eliminar línea" close={cancel}>
+      <p>Se quitará la línea {row + 1} · {line.codigoInsumo}. Guarda el detalle para aplicar el cambio.</p>
+      <div className="actions">
+        <button onClick={cancel}>Cancelar</button>
+        <button onClick={() => { change(lines.filter((_, i) => i !== row), row); cancel(); }}>Quitar línea</button>
+      </div>
+    </Dialog>}
+    {modal === "send" && source && <Dialog title="Enviar a revisión" close={cancel}>
+      <p>{lineCount(lines.length)} · {source.header.montoAnual} {currency} · Revisión {source.header.revision}</p>
+      <p>Si el periodo y los techos permiten el envío, el requerimiento saldrá de tus borradores.</p>
+      <label>Motivo opcional<textarea value={reason} maxLength={1000} onChange={e => explain(e.target.value)} /></label>
+      <div className="actions">
+        <button onClick={cancel}>Cancelar</button>
+        <button className="primary" onClick={() => { cancel(); editor.start(reason); }}>Confirmar envío</button>
+      </div>
+    </Dialog>}
+    {modal === "exit" && <Dialog title="Volver a borradores" close={cancel}>
+      <p>{pending ? "Falta confirmar la versión actual. Comprueba el resultado antes de repetir la operación."
+        : "Se perderán los cambios locales que aún no has guardado."}</p>
+      <div className="actions">
+        <button onClick={cancel}>Seguir aquí</button>
+        <button onClick={close}>Volver a la lista</button>
+      </div>
+    </Dialog>}
+  </section>;
+}

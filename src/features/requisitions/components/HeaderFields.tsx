@@ -40,9 +40,11 @@ export function Summary({ row }: { row: Header }) {
   return <>
     <strong>{row.anio} · Departamento {row.departamentoId} · Periodo {row.periodoId}</strong>
     <small>ID {row.requerimientoId} · Revisión {row.revision}</small>
-    <small>{row.numeroLineas} líneas · Total anual {row.montoAnual} {row.moneda}</small>
+    <small>{lineCount(row.numeroLineas)} · Total anual {row.montoAnual} {row.moneda}</small>
   </>;
 }
+
+export const lineCount = (n: number) => n === 1 ? "1 línea" : n + " líneas";
 
 export function Changes({ source, draft, current, options }: {
   source: Header; draft: Values; current: Header; options: Options;

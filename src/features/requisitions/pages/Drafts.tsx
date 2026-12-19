@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { readSession } from "../../../shared/api/contract/session";
 import { usePortal } from "../../../shared/auth/context";
 import { canWrite, headers, type Header, type Options } from "../api/headers";
+import { canViewQueue, detailService } from "../api/lines";
 import { HeaderEditor } from "../components/HeaderEditor";
+import { LineEditor, Queue } from "../components/LineEditor";
 import { Summary } from "../components/HeaderFields";
 import { editable, labels } from "../model/headers";
 import "./drafts.css";
@@ -14,6 +16,8 @@ export function Drafts({ period, refreshAccess, children }: Props) {
   const writer = canWrite(session);
   const [lifetime] = useState(() => new AbortController());
   const service = useMemo(() => headers(api, session, lifetime.signal), [api, session, lifetime]);
+  const details = useMemo(() => detailService(api, session, lifetime.signal, service), [api, session, lifetime, service]);
+  const [selected, view] = useState<{ id: string } | "queue">();
   const [opened, open] = useState<{ options: Options; row?: Header }>();
   const [rows, show] = useState<Header[]>();
   const [error, fail] = useState("");
@@ -54,6 +58,7 @@ export function Drafts({ period, refreshAccess, children }: Props) {
   }, [request, rows, error]);
 
   function reload() {
+    view(undefined);
     open(undefined);
     fail("");
     show(undefined);
@@ -71,11 +76,18 @@ export function Drafts({ period, refreshAccess, children }: Props) {
     } finally { wait(false); }
   }
 
-  if (opened) return <HeaderEditor options={opened.options} opened={opened.row} service={service} period={period} close={reload} />;
+  const nav = { service: details, verify, close: reload };
+  if (selected === "queue") return <Queue {...nav} />;
+  if (selected) return <LineEditor {...nav} id={selected.id} queue={() => view("queue")} />;
+  if (opened) return <HeaderEditor options={opened.options} opened={opened.row} service={service} period={period}
+    close={reload} showDetail={id => view({ id })} />;
   return <>{rows && children}<section className="surface draft-list">
     <div className="toolbar">
       <h2 tabIndex={-1} ref={heading}>Borradores</h2>
-      {writer && rows && <button className="primary" disabled={busy} onClick={() => edit()}>Nuevo requerimiento</button>}
+      {rows && <div className="actions">
+        {canViewQueue(session) && <button disabled={busy} onClick={() => view("queue")}>En revisión</button>}
+        {writer && <button className="primary" disabled={busy} onClick={() => edit()}>Nuevo requerimiento</button>}
+      </div>}
     </div>
     <div className="toolbar">
       <small>{writer ? "Departamento " + session.departamentoId : "Solo consulta"} · Ordenados por última edición</small>
@@ -86,10 +98,13 @@ export function Drafts({ period, refreshAccess, children }: Props) {
     {rows?.length === 0 && <p>Aún no hay borradores en tu ámbito.</p>}
     {rows?.map(row => <article key={row.requerimientoId}>
       <div><Summary row={row} /></div>
-      {writer ? <button disabled={busy} onClick={() => edit(row.requerimientoId)}>Abrir borrador</button>
-        : <details><summary>Ver cabecera</summary><dl>{editable.map(field => <div key={field}>
-          <dt>{labels[field]}</dt><dd>{row[field] ? "ID " + row[field] : "Sin asignar"}</dd>
-        </div>)}</dl></details>}
+      <div className="draft-buttons">
+        <button disabled={busy} onClick={() => view({ id: row.requerimientoId })}>Detalle trimestral</button>
+        {writer ? <button disabled={busy} onClick={() => edit(row.requerimientoId)}>Abrir borrador</button>
+          : <details><summary>Ver cabecera</summary><dl>{editable.map(field => <div key={field}>
+            <dt>{labels[field]}</dt><dd>{row[field] ? "ID " + row[field] : "Sin asignar"}</dd>
+          </div>)}</dl></details>}
+      </div>
     </article>)}
     <div className="actions">
       <button disabled={busy || !rows && !error} onClick={reload}>{error ? "Reintentar consulta" : "Actualizar lista"}</button>
