@@ -43,6 +43,11 @@ export function useLines(id: string, service: Details, verify: () => Promise<boo
     fail(undefined);
   }
 
+  function apply(snapshot: Snapshot) {
+    load(snapshot);
+    change(snapshot.lines, 0);
+  }
+
   function reject(problem: Issue) {
     report("");
     fail(problem);
@@ -156,6 +161,6 @@ export function useLines(id: string, service: Details, verify: () => Promise<boo
 
   return {
     source, row, lines, busy, blocked, receipt, stale, pending, issue, notice,
-    change, select, start, submit, resolve, conflict, checkPeriod, retry: () => refresh(n => n + 1),
+    apply, change, select, start, submit, resolve, conflict, checkPeriod, retry: () => refresh(n => n + 1),
   };
 }

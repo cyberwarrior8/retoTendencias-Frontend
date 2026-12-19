@@ -7,6 +7,7 @@ import { readPage } from "../../catalog";
 import { readPeriod } from "../../periods";
 import { amount, calculate, canSend, preview, quarters, scaled, type Intent, type Line, type Snapshot } from "../model/lines";
 import { canWrite, type Header, type Service } from "./headers";
+import { imports } from "./imports";
 
 type Schema = components["schemas"];
 type Receipt = Schema["Transicion"] & { revisionActual: string };
@@ -72,6 +73,7 @@ export function detailService(api: ApiClient, session: Session, lifetime: AbortS
   const options = () => ({ signal: AbortSignal.any([lifetime, AbortSignal.timeout(30_000)]), parseJson: parseExact });
   const path = (id: string) => "requerimientos/" + encodeURIComponent(id);
   return {
+    imports: imports(api, session, lifetime),
     async snapshot(id: string): Promise<Snapshot> {
       const [header, detail] = await Promise.all([
         headers.detail(id), api(path(id) + "/lineas", value => readDetail(value, id), options()),
