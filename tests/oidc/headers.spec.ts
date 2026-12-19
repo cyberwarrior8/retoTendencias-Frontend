@@ -204,4 +204,33 @@ test.describe("Cabeceras en una base desechable", () => {
       await expect(page.getByRole("article")).toHaveCount(total);
     } finally { await context.close(); }
   });
+
+  test("un cambio a consultor en otra sesión retira la edición y mantiene la lista", async ({ page, browser }) => {
+    const ui = await open(page);
+    await expect(ui.button("Nuevo requerimiento")).toBeEnabled();
+    let requests = 0;
+    page.on("request", request => {
+      if (request.url().endsWith("/requerimientos/opciones")) requests++;
+    });
+    const context = await browser.newContext();
+    try {
+      const admin = await context.newPage();
+      await admin.goto("http://localhost:5173/#usuarios");
+      await access(admin, "admin-a", "ADMIN_A");
+      await admin.getByRole("article", { name: "Planificador A" }).getByRole("button").click();
+      await admin.getByRole("button", { name: "Asignar rol y permisos" }).click();
+      await admin.getByRole("combobox", { name: "Rol", exact: true }).selectOption("consultor");
+      await admin.getByRole("checkbox", { name: "Requerimientos · consultar" }).check();
+      await admin.getByRole("button", { name: "Guardar permisos" }).click();
+      await expect(admin.locator("dl")).toContainText("Consultor");
+      await ui.button("Actualizar lista").click();
+      await expect(page.locator("header")).toContainText("consultor");
+      await expect(ui.button("Actualizar lista")).toBeEnabled();
+      await expect(page.getByText(/Solo consulta/)).toBeVisible();
+      await expect(ui.button("Nuevo requerimiento")).toHaveCount(0);
+      await expect(ui.button("Abrir borrador")).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Mis requerimientos" })).toBeVisible();
+      expect(requests).toBe(0);
+    } finally { await context.close(); }
+  });
 });
