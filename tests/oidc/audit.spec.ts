@@ -179,6 +179,35 @@ test.describe("Auditoría institucional en una base desechable", () => {
     } finally { await admin.close(); }
   });
 
+  for (const target of ["detalle", "página anterior", "página siguiente"]) {
+    test("una sesión vigente con lectura suspendida no abre " + target, async ({ page }) => {
+      await open(page);
+      await ties(page);
+      if (target !== "detalle") {
+        await button(page, "Página siguiente").click();
+        await expect(page.getByRole("status")).toContainText("Página 2");
+        if (target === "página siguiente") {
+          await button(page, "Página anterior").click();
+          await expect(page.getByRole("status")).toContainText("Página 1");
+        }
+      }
+      // La recuperación pendiente solo cambia el acceso de la bitácora. /sesion sigue siendo real.
+      const responses: string[] = [];
+      page.on("response", res => {
+        const url = new URL(res.url());
+        if (url.pathname === "/api/v1/sesion" || url.pathname === "/api/v1/auditoria")
+          responses.push(url.pathname + url.search + " " + res.status());
+      });
+      await page.route(route, r => r.fulfill({ status: 403, json: {} }), { times: 1 });
+      if (target === "detalle") await detail(page).click();
+      else await button(page, target === "página anterior" ? "Página anterior" : "Página siguiente").click();
+      await expect(page.locator("h1")).toHaveText("Acceso denegado");
+      expect(responses).toEqual(["/api/v1/sesion 200", "/api/v1/auditoria?limite=1 403"]);
+      await expect(records(page)).toHaveCount(0);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    });
+  }
+
   test("retirar el permiso en otra sesión impide abrir incluso un evento ya listado", async ({ page, browser, baseURL }) => {
     await open(page);
     const admin = await browser.newPage({ baseURL });
