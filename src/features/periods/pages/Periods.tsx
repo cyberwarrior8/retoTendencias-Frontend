@@ -21,7 +21,7 @@ export function Periods({ selection, update, refreshAccess }: Props) {
   const [lifetime] = useState(() => new AbortController());
   const service = useMemo(() => calendar(api, session, lifetime.signal), [api, session, lifetime]);
   const [schedule, setSchedule] = useState<Schedule>();
-  const [request, reload] = useState<Request>({});
+  const [request, reload] = useState<Request>({ id: selection?.ejercicioId });
   const [drafts, setDrafts] = useState<Record<string, Dates>>({});
   const [pending, confirm] = useState<{ period: Period; action: Action }>();
   const [busy, setBusy] = useState(true);
