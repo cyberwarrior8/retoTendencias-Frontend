@@ -376,6 +376,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalogo/insumos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar insumos de la institución con catalogo.consultar
+         * @description Vista vigentes a la fecha indicada (por defecto hoy en Santo Domingo) o historial completo. Texto busca en código y nombre. Código exacto y estado ACTIVO o INACTIVO. Página desde 1, tamaño 25, máximo 100.
+         */
+        get: operations["ConsultarCatalogo"];
+        put?: never;
+        /** Dar de alta un insumo sin revisión previa */
+        post: operations["CrearInsumo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogo/referencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtener códigos activos de la institución */
+        get: operations["ReferenciasCatalogo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogo/insumos/{codigo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Agregar una versión con revisionEsperada igual a revisionActual */
+        put: operations["EditarInsumo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogo/importaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recuperar una operación confirmada antes de reintentar */
+        get: operations["RecuperarImportacion"];
+        put?: never;
+        /**
+         * Importar PACC-CAT-V1 con catalogo.administrar institucional
+         * @description Cuerpo binario sin multipart. Formato csv o xlsx. Hasta 5 000 000 bytes y 5 000 filas de datos. Lote atómico. Repetir una referencia con el mismo contenido devuelve la confirmación original.
+         */
+        post: operations["ImportarCatalogo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogo/importaciones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultar un lote confirmado con permiso de carga */
+        get: operations["ConsultarImportacion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -424,6 +517,20 @@ export interface components {
             /** Format: int64 */
             revisionEsperada?: null | number | string;
         };
+        DatosInsumo: {
+            codigo: string;
+            nombre: string;
+            descripcionTecnica: null | string;
+            codigoUnspsc: string;
+            codigoAuxiliar: string;
+            codigoUnidad: string;
+            precioReferencia: string;
+            estado: string;
+            vigenteDesde: string;
+            referenciaOperacion: string;
+            /** Format: int64 */
+            revisionEsperada?: null | number | string;
+        };
         DatosNodo: {
             tipo: string;
             codigo: string;
@@ -448,6 +555,14 @@ export interface components {
             /** Format: int32 */
             anio: number | string;
             moneda: string;
+        };
+        ErrorCatalogo: {
+            /** Format: int32 */
+            fila: number | string;
+            campo: string;
+            codigo: string;
+            /** @default  */
+            valor: string;
         };
         EstadoInstitucion: {
             activa: boolean;
@@ -488,6 +603,23 @@ export interface components {
             /** Format: int64 */
             revision: number | string;
         };
+        InsumoCatalogo: {
+            codigo: string;
+            nombre: string;
+            descripcionTecnica: null | string;
+            codigoUnspsc: string;
+            codigoAuxiliar: string;
+            codigoUnidad: string;
+            precioReferencia: string;
+            estado: string;
+            /** Format: date */
+            vigenteDesde: string;
+            /** Format: int64 */
+            revision: number | string;
+            /** Format: int64 */
+            revisionActual: number | string;
+            vigente: boolean;
+        };
         NodoOrganizacion: {
             /** Format: int64 */
             nodoId: number | string;
@@ -511,6 +643,19 @@ export interface components {
             /** Format: date */
             hasta: string;
         };
+        PaginaCatalogo: {
+            /** Format: date */
+            fecha: string;
+            vista: string;
+            /** Format: int32 */
+            pagina: number | string;
+            /** Format: int32 */
+            tamano: number | string;
+            moneda: null | string;
+            /** Format: int64 */
+            total: number | string;
+            items: components["schemas"]["InsumoCatalogo"][];
+        };
         Periodo: {
             /** Format: int64 */
             periodoId: number | string;
@@ -533,6 +678,27 @@ export interface components {
             admiteCaptura: boolean;
             acciones: string[];
         };
+        ProblemaCatalogo: {
+            /** Format: int32 */
+            status: number | string;
+            code: string;
+            title: string;
+            correlationId: string;
+            estado: string;
+            /** Format: int32 */
+            confirmadas: number | string;
+            nivel: string;
+            errores: components["schemas"]["ErrorCatalogo"][];
+        };
+        ReferenciaCatalogo: {
+            codigo: string;
+            nombre: string;
+        };
+        ReferenciasCatalogo: {
+            unspsc: components["schemas"]["ReferenciaCatalogo"][];
+            auxiliares: components["schemas"]["ReferenciaCatalogo"][];
+            unidades: components["schemas"]["ReferenciaCatalogo"][];
+        };
         ResponsableDisponible: {
             /** Format: int64 */
             usuarioId: number | string;
@@ -540,11 +706,25 @@ export interface components {
             /** Format: int64 */
             departamentoId: number | string;
         };
+        ResultadoCatalogo: {
+            /** Format: uuid */
+            importacionId: string;
+            referenciaOperacion: string;
+            estado: string;
+            filas: components["schemas"]["RevisionInsumo"][];
+        };
         Resumen: {
             id: string;
             revisionActual: string;
             moneda: string;
             totalAnual: string;
+        };
+        RevisionInsumo: {
+            /** Format: int32 */
+            fila: number | string;
+            codigo: string;
+            /** Format: int64 */
+            revision: number | string;
         };
         RolDelegable: {
             rol: string;
@@ -2914,6 +3094,782 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Periodo"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    ConsultarCatalogo: {
+        parameters: {
+            query?: {
+                /** @example resma */
+                texto?: string;
+                /** @example INS-0002 */
+                codigo?: string;
+                /** @example 2027-01-15 */
+                fecha?: string;
+                /** @example vigentes */
+                vista?: string;
+                /** @example ACTIVO */
+                estado?: string;
+                /** @example 1 */
+                pagina?: number | string;
+                /** @example 25 */
+                tamano?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "fecha": "2027-01-15",
+                     *       "vista": "vigentes",
+                     *       "pagina": 1,
+                     *       "tamano": 25,
+                     *       "moneda": "DOP",
+                     *       "total": 1,
+                     *       "items": [
+                     *         {
+                     *           "codigo": "INS-0002",
+                     *           "nombre": "Resma reciclada",
+                     *           "descripcionTecnica": null,
+                     *           "codigoUnspsc": "14111507",
+                     *           "codigoAuxiliar": "211101",
+                     *           "codigoUnidad": "RES",
+                     *           "precioReferencia": "12.50",
+                     *           "estado": "ACTIVO",
+                     *           "vigenteDesde": "2027-01-01",
+                     *           "revision": 1,
+                     *           "revisionActual": 1,
+                     *           "vigente": true
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PaginaCatalogo"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    CrearInsumo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "codigo": "INS-0002",
+                 *       "nombre": "Resma reciclada",
+                 *       "descripcionTecnica": null,
+                 *       "codigoUnspsc": "14111507",
+                 *       "codigoAuxiliar": "211101",
+                 *       "codigoUnidad": "RES",
+                 *       "precioReferencia": "12.50",
+                 *       "estado": "ACTIVO",
+                 *       "vigenteDesde": "2027-01-01",
+                 *       "referenciaOperacion": "alta-02",
+                 *       "revisionEsperada": null
+                 *     }
+                 */
+                "application/json": components["schemas"]["DatosInsumo"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "importacionId": "d64eb97d-070f-4841-8cdc-d027017511f2",
+                     *       "referenciaOperacion": "alta-02",
+                     *       "estado": "CONFIRMADO",
+                     *       "filas": [
+                     *         {
+                     *           "fila": 2,
+                     *           "codigo": "INS-0002",
+                     *           "revision": 1
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ResultadoCatalogo"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaCatalogo"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    ReferenciasCatalogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenciasCatalogo"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    EditarInsumo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosInsumo"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoCatalogo"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaCatalogo"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    RecuperarImportacion: {
+        parameters: {
+            query: {
+                referenciaOperacion: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoCatalogo"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    ImportarCatalogo: {
+        parameters: {
+            query: {
+                /** @example carga-02 */
+                referenciaOperacion: string;
+                /** @example csv */
+                formato: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example version_plantilla,codigo_insumo,nombre_insumo,descripcion_tecnica,codigo_unspsc,codigo_auxiliar,codigo_unidad,precio_referencia,estado,vigente_desde
+                 *     PACC-CAT-V1,INS-0002,Resma reciclada,,14111507,211101,RES,12.50,ACTIVO,2027-01-01
+                 */
+                "text/csv": string;
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "importacionId": "f5c1bb07-8d88-48c4-ad73-d758347935a0",
+                     *       "referenciaOperacion": "carga-02",
+                     *       "estado": "CONFIRMADO",
+                     *       "filas": [
+                     *         {
+                     *           "fila": 2,
+                     *           "codigo": "INS-0002",
+                     *           "revision": 2
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ResultadoCatalogo"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 422,
+                     *       "code": "FILAS_INVALIDAS",
+                     *       "title": "Corrija los valores indicados.",
+                     *       "correlationId": "ejemplo",
+                     *       "estado": "RECHAZADO",
+                     *       "confirmadas": 0,
+                     *       "nivel": "fila",
+                     *       "errores": [
+                     *         {
+                     *           "fila": 2,
+                     *           "campo": "codigo_unidad",
+                     *           "codigo": "REFERENCIA_INVALIDA",
+                     *           "valor": "UND"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemaCatalogo"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    ConsultarImportacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoCatalogo"];
                 };
             };
             /** @description Bad Request */
