@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PortalContext, type PortalAccess } from "../../shared/auth/context";
 import { Institutions, Organization, Users } from "../../features/administration";
 import { CaptureWindow, Periods, type Period } from "../../features/periods";
@@ -16,14 +16,35 @@ type Props = PortalAccess & {
 export function Portal({ session, api, refresh, logout, changeAccount }: Props) {
   const [hash, navigate] = useState(location.hash);
   const [period, setPeriod] = useState<Period>();
+  const [warning, warn] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const platform = session.tenantId === "0";
   const { menu, current } = navigation(session.permisos, hash, platform, session.departamentoId);
-  useEffect(() => {
-    const changed = () => navigate(location.hash);
+  // Solo las salidas voluntarias pasan por este aviso. Una sesión invalidada desmonta el portal.
+  useLayoutEffect(() => {
+    const entry = window.navigation?.currentEntry?.index;
+    const changed = () => {
+      if (location.hash === hash) return;
+      if (warning && !window.confirm(warning)) {
+        // Al cancelar Atrás/Adelante, restaurar la entrada sin perder el destino del historial.
+        const current = window.navigation?.currentEntry?.index;
+        if (entry != null && current != null && entry !== current) history.go(entry - current);
+        else history.replaceState(history.state, "", hash);
+        return;
+      }
+      navigate(location.hash);
+    };
+    const unload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
     window.addEventListener("hashchange", changed);
-    return () => window.removeEventListener("hashchange", changed);
-  }, []);
+    if (warning) window.addEventListener("beforeunload", unload);
+    return () => {
+      window.removeEventListener("hashchange", changed);
+      window.removeEventListener("beforeunload", unload);
+    };
+  }, [hash, warning]);
   useEffect(() => { heading.current?.focus(); }, [hash]);
 
   return (
@@ -35,8 +56,8 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
       <header className="portal-header">
         <strong><span className="mark" aria-hidden="true">P</span> PACC</strong>
         <div><b>{session.institucion}</b><small>{session.rol}</small></div>
-        <button onClick={changeAccount}>Cambiar cuenta</button>
-        <button onClick={logout}>Cerrar sesión</button>
+        <button onClick={() => { if (!warning || window.confirm(warning)) changeAccount(); }}>Cambiar cuenta</button>
+        <button onClick={() => { if (!warning || window.confirm(warning)) logout(); }}>Cerrar sesión</button>
       </header>
       <div className="layout">
         <nav aria-label="Principal">
@@ -67,7 +88,7 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
           ) : current.id === "periodos" ? (
             <Periods selection={period} update={setPeriod} refreshAccess={refresh} />
           ) : current.id === "requerimientos" ? (
-            <Drafts period={period?.tenantId === session.tenantId ? period.periodoId : undefined} refreshAccess={refresh}>
+            <Drafts warn={warn} period={period?.tenantId === session.tenantId ? period.periodoId : undefined} refreshAccess={refresh}>
               {period?.tenantId === session.tenantId && <CaptureWindow period={period} update={setPeriod} />}
             </Drafts>
           ) : (
