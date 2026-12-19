@@ -1,0 +1,145 @@
+import type { ApiClient } from "../../../shared/api/client";
+import { id } from "../../../shared/api/contract/id";
+import { numberLiteral, parseExact } from "../../../shared/api/contract/numbers";
+import type { components } from "../../../shared/api/contract/openapi";
+
+type Schema = components["schemas"];
+export type Year = Schema["EjercicioPresupuestario"] & { ejercicioId: string; anio: number };
+export type Department = Schema["DepartamentoPresupuestario"] & { departamentoId: string };
+export type Options = { years: Year[]; departments: Department[] };
+export const dimensions = ["partida", "programa", "subprograma", "actividad", "proyecto",
+  "fondo", "fuente", "financiador"] as const;
+export type Classifier = Schema["Clasificador"] & {
+  id: string; tipo: (typeof dimensions)[number]; padreId: string | null;
+};
+export type Catalog = { items: Classifier[]; auxiliaries: Schema["AuxiliarPresupuestario"][] };
+export type Filters = { year: Year; department: Department; project?: Classifier; source?: Classifier };
+const conditions = ["DISPONIBLE", "CERO", "AGOTADO", "TECHO_NO_CONFIGURADO"] as const;
+export type Balance = Schema["Techo"] & {
+  ejercicioId: string; departamentoId: string | null; proyectoId: string | null; fuenteId: string | null;
+  techoId: string | null; revision: string | null; nivel: "INSTITUCIONAL" | "DEPARTAMENTAL" | "PROYECTO";
+  condicion: (typeof conditions)[number];
+};
+
+function key(value: unknown) {
+  return id(numberLiteral(value));
+}
+function nullable(value: unknown) {
+  return value === null ? null : key(value);
+}
+function named(row: { codigo?: unknown; nombre?: unknown } | null | undefined) {
+  if (typeof row?.codigo !== "string" || !row.codigo.trim() || typeof row.nombre !== "string" || !row.nombre.trim())
+    throw new Error("Nombre o código incompatible");
+  return { codigo: row.codigo, nombre: row.nombre };
+}
+
+export function readOptions(value: unknown, scope: string | null): Options {
+  const data = value as Schema["AmbitosPresupuestarios"] | null;
+  if (!Array.isArray(data?.ejercicios) || !Array.isArray(data?.departamentos))
+    throw new Error("Ámbitos incompatibles");
+  const years = data.ejercicios.map(row => {
+    const anio = Number(key(row.anio));
+    if (anio > 9999 || typeof row.moneda !== "string" || !/^[A-Z]{3}$/.test(row.moneda) ||
+        typeof row.vigente !== "boolean") throw new Error("Ejercicio incompatible");
+    return { ...row, ejercicioId: key(row.ejercicioId), anio };
+  });
+  const departments = data.departamentos.map(row => {
+    const departamentoId = key(row.departamentoId);
+    if (scope && departamentoId !== scope) throw new Error("Departamento fuera del ámbito");
+    return { ...named(row), departamentoId };
+  });
+  if (new Set(years.map(year => year.ejercicioId)).size !== years.length ||
+      years.filter(year => year.vigente).length > 1 ||
+      new Set(departments.map(d => d.departamentoId)).size !== departments.length)
+    throw new Error("Ámbitos repetidos");
+  return { years, departments };
+}
+
+export function readCatalog(value: unknown, year: Year): Catalog {
+  const data = value as Schema["CatalogoPresupuestario"] | null;
+  if (!data || key(data.ejercicioId) !== year.ejercicioId || data.moneda !== year.moneda ||
+      !Array.isArray(data.clasificadores) || !Array.isArray(data.auxiliares))
+    throw new Error("Catálogo fuera del ejercicio");
+  const seen = new Set<string>();
+  const items = data.clasificadores.map(row => {
+    const tipo = dimensions.find(kind => kind === row.tipo);
+    const id = key(row.id);
+    const token = row.tipo + "/" + id;
+    if (!tipo || seen.has(token)) throw new Error("Clasificador incompatible");
+    seen.add(token);
+    return { ...named(row), id, tipo, padreId: nullable(row.padreId) };
+  });
+  for (const item of items) {
+    const parent = item.tipo === "subprograma" ? "programa" : item.tipo === "actividad" ? "subprograma" : null;
+    if (parent ? !seen.has(parent + "/" + item.padreId) : item.padreId !== null)
+      throw new Error("Clasificador superior incompatible");
+  }
+  return { items, auxiliaries: data.auxiliares.map(named) };
+}
+
+function cents(value: unknown) {
+  if (typeof value !== "string" || !/^(0|[1-9][0-9]{0,15})\.[0-9]{2}$/.test(value))
+    throw new Error("Importe incompatible");
+  return BigInt(value.replace(".", ""));
+}
+
+// La respuesta incluye el techo general de proyecto solo si corresponde.
+// Una fuente seleccionada exige su propia fila, aunque aún no tenga importe.
+export function readBalances(value: unknown, filters: Filters): Balance[] {
+  const { year, department, project, source } = filters;
+  if (!Array.isArray(value)) throw new Error("Respuesta incompatible");
+  const expected: [Balance["nivel"], string | null, string | null, string | null][] = [
+    ["INSTITUCIONAL", null, null, null],
+    ["DEPARTAMENTAL", department.departamentoId, null, null],
+  ];
+  if (project) {
+    if (!source || value.length === 4) expected.push(["PROYECTO", null, project.id, null]);
+    if (source) expected.push(["PROYECTO", null, project.id, source.id]);
+  }
+  if (expected.length !== value.length) throw new Error("Niveles incompletos");
+  const seen = new Set<string>();
+  return expected.map(([nivel, departamentoId, proyectoId, fuenteId], index) => {
+    const row = value[index] as Schema["Techo"] | null;
+    if (!row || row.nivel !== nivel || key(row.ejercicioId) !== year.ejercicioId || row.moneda !== year.moneda ||
+        nullable(row.departamentoId) !== departamentoId || nullable(row.proyectoId) !== proyectoId ||
+        nullable(row.fuenteId) !== fuenteId) throw new Error("Saldo fuera del ámbito");
+    const techoId = nullable(row.techoId);
+    const revision = nullable(row.revision);
+    const condicion = conditions.find(state => state === row.condicion);
+    if (!condicion) throw new Error("Estado incompatible");
+    if (condicion === "TECHO_NO_CONFIGURADO") {
+      if (techoId || revision || row.monto !== null || row.disponible !== null || (source && proyectoId && !fuenteId))
+        throw new Error("Techo ausente incompatible");
+    } else {
+      const amount = cents(row.monto);
+      const available = cents(row.disponible);
+      if (!techoId || seen.has(techoId) || !revision || available > amount ||
+          condicion !== (!amount ? "CERO" : !available ? "AGOTADO" : "DISPONIBLE"))
+        throw new Error("Saldo incompatible");
+      seen.add(techoId);
+    }
+    return { ...row, ejercicioId: year.ejercicioId, nivel, departamentoId, proyectoId, fuenteId,
+      techoId, revision, condicion };
+  });
+}
+
+export function budget(api: ApiClient, scope: string | null) {
+  const options = (signal: AbortSignal) => ({
+    signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]), parseJson: parseExact,
+  });
+  const route = "presupuesto";
+  return {
+    scopes: (signal: AbortSignal) => api(route, value => readOptions(value, scope), options(signal)),
+    catalog: (year: Year, signal: AbortSignal) => api(route + "/" + year.ejercicioId + "/clasificadores",
+      value => readCatalog(value, year), options(signal)),
+    balances(filters: Filters, signal: AbortSignal) {
+      const { year, department, project, source } = filters;
+      const query = new URLSearchParams({ departamentoId: department.departamentoId });
+      if (project) query.set("proyectoId", project.id);
+      if (source) query.set("fuenteId", source.id);
+      return api(route + "/" + year.ejercicioId + "/disponibilidad?" + query,
+        value => readBalances(value, filters), options(signal));
+    },
+  };
+}
+export type BudgetService = ReturnType<typeof budget>;

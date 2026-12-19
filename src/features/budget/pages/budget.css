@@ -1,0 +1,109 @@
+.budget .toolbar {
+  gap: 12px;
+}
+.budget-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 16px;
+}
+.budget-filters:has(+ .budget-secondary) {
+  padding-bottom: 0;
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+}
+.surface.budget-secondary {
+  padding-top: 16px;
+  border-top: 0;
+  border-radius: 0 0 18px 18px;
+}
+.budget-filters input,
+.budget-filters select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  font-size: 1rem;
+}
+.budget-catalog, .budget-results {
+  margin-top: 20px;
+}
+.budget-results > p, .budget-limit dt {
+  color: var(--secondary);
+  font-size: 0.875rem;
+}
+.budget-limit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 172px minmax(0, 2fr);
+  align-items: center;
+  gap: 16px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+  margin: 0;
+}
+.budget-limit:last-child {
+  padding-bottom: 0;
+}
+.budget-limit h3 {
+  font-size: 1rem;
+  margin: 0 0 4px;
+}
+.budget-limit dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  text-align: right;
+  margin: 0;
+  gap: 8px;
+}
+.budget-limit dd {
+  margin: 4px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.budget-limit .badge {
+  justify-self: start;
+}
+.budget-limit .badge[data-state="Con saldo"] {
+  color: var(--accent);
+  background: var(--tint);
+}
+.budget-limit .badge:not([data-state="Con saldo"]) {
+  color: var(--danger);
+}
+.budget-missing {
+  font-size: 0.9375rem;
+  margin: 0;
+  color: var(--secondary);
+}
+.budget-catalog summary {
+  cursor: pointer;
+  font-size: 1rem;
+  color: var(--accent);
+  font-weight: 600;
+  min-height: 44px;
+  padding-block: 10px;
+}
+.budget-catalog .budget-filters {
+  margin: 12px 0 20px;
+}
+.budget-catalog ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.budget-catalog li {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+@media (max-width: 1160px) {
+  .budget-limit {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .budget-limit dl, .budget-missing {
+    grid-column: 1/-1;
+    text-align: left;
+  }
+}
+@media (max-width: 580px) {
+  .budget-filters, .budget-limit, .budget-limit dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

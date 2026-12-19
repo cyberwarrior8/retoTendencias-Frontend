@@ -1,0 +1,28 @@
+import type { Balance, Classifier, Filters } from "../api/budget";
+
+export const labels: Record<Classifier["tipo"] | "auxiliar", string> = {
+  partida: "Partida", programa: "Programa", subprograma: "Subprograma", actividad: "Actividad",
+  proyecto: "Proyecto", fondo: "Fondo", fuente: "Fuente", financiador: "Financiador", auxiliar: "Auxiliar",
+};
+
+export const states: Record<Balance["condicion"], string> = {
+  DISPONIBLE: "Con saldo", CERO: "Techo en cero", AGOTADO: "Saldo agotado",
+  TECHO_NO_CONFIGURADO: "Sin techo configurado",
+};
+
+export function name(item: { codigo: string; nombre: string }) {
+  return item.codigo + " · " + item.nombre;
+}
+
+export function caption(row: Balance, context: Filters, institution: string) {
+  if (row.nivel === "INSTITUCIONAL") return ["Institución", institution];
+  if (row.nivel === "DEPARTAMENTAL") return ["Departamento", name(context.department)];
+  return row.fuenteId
+    ? ["Proyecto por fuente", name(context.project!) + " · " + name(context.source!)]
+    : ["Proyecto", name(context.project!) + (context.source ? " · General" : "")];
+}
+
+export function money(amount: string) {
+  const [whole, fraction] = amount.split(".");
+  return BigInt(whole).toLocaleString("en-US") + "." + fraction;
+}

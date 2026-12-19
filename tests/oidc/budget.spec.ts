@@ -1,0 +1,115 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { access } from "./support";
+
+const demo = process.env.PACC_BUDGET_DEMO === "1";
+const endpoint = "**/api/v1/presupuesto/*/disponibilidad?*";
+
+async function inspect(page: Page, info: TestInfo, label: string) {
+  await page.screenshot({ path: info.outputPath(label + ".png"), fullPage: true });
+  expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
+  const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(audit.violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
+}
+
+async function open(page: Page, admin = true) {
+  page.setDefaultTimeout(10_000);
+  await page.goto("/#techos");
+  await access(page, admin ? "admin-a" : "planificador-a", admin ? "ADMIN_A" : "USER_A");
+  await expect(page.locator("h1")).toHaveText("Techos y disponibilidad");
+  const row = (name: string) => page.getByRole("article", { name, exact: true });
+  const field = (name: string) => page.getByRole("combobox", { name, exact: true });
+  await expect(row("Departamento")).toBeVisible();
+  return { row, field };
+}
+
+test("RF-006 · el planificador solo consulta su departamento", async ({ page }) => {
+  const { row, field } = await open(page, false);
+  await expect(field("Departamento").locator("option")).toHaveCount(1);
+  await expect(field("Departamento")).toHaveValue("11");
+  await expect(row("Departamento")).toContainText("D1 · Departamento A1");
+  await expect(page.locator("main")).not.toContainText("Departamento A2");
+  await expect(page.locator("main")).not.toContainText("Institución B");
+  await page.route(endpoint, route => route.fulfill({ status: 403 }), { times: 1 });
+  await page.getByRole("button", { name: "Actualizar saldos" }).click();
+  await expect(page.locator("h1")).toHaveText("Acceso denegado");
+  await expect(page.getByRole("article")).toHaveCount(0);
+});
+
+test("ESC-019 · los niveles del servidor separan agotado, cero y falta de configuración", async ({ page }, info) => {
+  test.skip(!demo, "Requiere los datos sintéticos de FE-03-03");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const { row, field } = await open(page);
+  await expect(field("Ejercicio fiscal")).toHaveValue("1001");
+  await expect(row("Institución")).toContainText("DOP 500.00");
+  await expect(row("Institución")).toContainText("DOP 440.00");
+  await expect(row("Departamento")).toContainText("DOP 140.00");
+  await expect(field("Fuente de financiamiento")).toBeDisabled();
+  await field("Proyecto").selectOption({ label: "PR-01 · Laboratorio" });
+  await expect(row("Proyecto")).toContainText("Saldo agotado");
+  await expect(row("Proyecto")).toContainText("DOP 60.00");
+  await expect(row("Proyecto")).toContainText("DOP 0.00");
+  await field("Fuente de financiamiento").selectOption({ label: "FR-01 · Ingresos propios" });
+  await expect(row("Proyecto por fuente")).toContainText("Sin techo configurado");
+  await expect(row("Proyecto por fuente")).not.toContainText("DOP 0.00");
+  await expect(row("Proyecto")).toContainText("Saldo agotado");
+  await page.getByText("Clasificadores del ejercicio 2026").click();
+  await field("Tipo de clasificador").selectOption("actividad");
+  await expect(page.locator("details")).toContainText("03 · Equipamiento");
+  await expect(page.locator("details")).toContainText("02 · Ciencias");
+  await page.getByRole("searchbox").fill("Sin coincidencia");
+  await expect(page.locator("details")).toContainText("No hay clasificadores");
+  await field("Tipo de clasificador").selectOption("auxiliar");
+  await expect(page.locator("details")).toContainText("211101");
+  await inspect(page, info, "niveles");
+  await field("Departamento").selectOption("12");
+  await expect(row("Departamento")).toContainText("Techo en cero");
+  await expect(row("Departamento").getByText("DOP 0.00")).toHaveCount(2);
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await inspect(page, info, "limites-movil");
+  await field("Ejercicio fiscal").selectOption("1002");
+  await expect(field("Departamento")).toHaveValue("12");
+  await expect(field("Proyecto")).toHaveValue("");
+  await expect(field("Fuente de financiamiento")).toHaveValue("");
+  await expect(row("Institución")).toContainText("Sin techo configurado");
+  await expect(row("Departamento")).toContainText("Sin techo configurado");
+  await expect(page.getByRole("article")).toHaveCount(2);
+  await expect(page.locator("main")).not.toContainText("DOP 0.00");
+});
+
+test("cambio de filtro descarta saldos anteriores, errores y respuestas tardías", async ({ page }) => {
+  test.skip(!demo, "Requiere los datos sintéticos de FE-03-03");
+  const { row, field } = await open(page);
+  let release!: () => void;
+  const hold = new Promise<void>(resolve => { release = resolve; });
+  let done!: () => void;
+  const finished = new Promise<void>(resolve => { done = resolve; });
+  await page.route(endpoint, async route => {
+    const response = await route.fetch();
+    await hold;
+    try { await route.fulfill({ response }); } finally { done(); }
+  }, { times: 1 });
+  const pending = page.waitForRequest(request => request.url().endsWith("disponibilidad?departamentoId=12"));
+  await field("Departamento").selectOption("12");
+  await pending;
+  await expect(page.getByText("Consultando los saldos…")).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(0);
+  await field("Departamento").selectOption("11");
+  await expect(row("Departamento")).toContainText("DOP 140.00");
+  release();
+  await finished;
+  await expect(row("Departamento")).toContainText("DOP 140.00");
+  await page.route(endpoint, route => route.fulfill({ status: 200, json: [] }), { times: 1 });
+  await field("Departamento").selectOption("12");
+  await expect(page.getByRole("alert")).toContainText("No se pudieron verificar los saldos");
+  await expect(page.getByRole("article")).toHaveCount(0);
+  await page.getByRole("button", { name: "Reintentar consulta" }).click();
+  await expect(row("Departamento")).toContainText("Techo en cero");
+  await page.route("**/api/v1/presupuesto/1002/clasificadores", route => route.abort(), { times: 1 });
+  await field("Ejercicio fiscal").selectOption("1002");
+  await expect(page.getByRole("alert")).toContainText("No se pudieron verificar los clasificadores");
+  await expect(page.getByRole("article")).toHaveCount(0);
+  await page.getByRole("button", { name: "Reintentar consulta" }).click();
+  await expect(row("Departamento")).toContainText("Sin techo configurado");
+});
