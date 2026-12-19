@@ -1,0 +1,71 @@
+.institution-toolbar, .institution-row, .institution-title, .institution-logo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.institution-toolbar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.institutions .actions { margin: 0; }
+.institution-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px auto;
+  padding: 22px 0;
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.institution-row:last-child { padding-bottom: 0; }
+.institution-title h3 { margin: 0; font-size: 1.0625rem; }
+.institution-title img, .initials, .institution-logo img {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  object-fit: contain;
+  border-radius: 12px;
+}
+.initials {
+  display: grid;
+  place-items: center;
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 600;
+}
+.institution-row small { margin-top: 5px; }
+.institution-row [data-state="Activa"] { color: var(--accent); background: var(--tint); }
+.institution-row [data-state="Inactiva"] { color: var(--danger); }
+.institution-form { max-width: 830px; }
+.institution-form fieldset {
+  padding: 16px 0;
+  margin: 0;
+  min-width: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.institution-form legend { padding: 0 12px 0 0; font-weight: 600; }
+.institution-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 16px;
+}
+.institution-fields .dominio, .institution-fields .parametros { grid-column: 1 / -1; }
+.institution-form input, .institution-form textarea { width: 100%; margin: 4px 0; }
+.institution-form textarea { resize: vertical; font-family: ui-monospace, monospace; }
+.institution-field [readonly] { background: var(--bg); }
+.institution-form [aria-invalid="true"] { border-color: var(--danger); }
+.institution-logo { margin-top: 16px; }
+.institution-logo > div { min-width: 0; }
+@media (max-width: 1120px) {
+  .institution-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .institution-row .actions { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .institution-fields, .institution-row { grid-template-columns: minmax(0, 1fr); }
+  .institution-logo { flex-direction: column; align-items: stretch; }
+  .institution-title { align-items: flex-start; }
+  .institution-row > div:nth-child(2) { display: flex; align-items: center; gap: 12px; }
+  .institution-row > div:nth-child(2) small { margin: 0; }
+  .institutions .actions { width: 100%; }
+  .institutions .actions button { flex: 1 1 auto; width: auto; }
+}

@@ -1,32 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
+import { access, authenticate } from "./support";
+import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 function deferred() {
   let resolve!: () => void;
   const promise = new Promise<void>((done) => { resolve = done; });
   return { promise, resolve };
-}
-
-async function authenticate(page: Page, user: string, key: string, action = "Iniciar sesión") {
-  const password = process.env[key];
-  if (!password) throw new Error("Falta la cuenta sintética " + key);
-  await page.getByRole("button", { name: action }).click();
-  await page.locator("#password").waitFor({ timeout: 8_000 });
-  const authority = process.env.VITE_OIDC_AUTHORITY || "http://127.0.0.1:18080/realms/pacc";
-  expect(page.url().startsWith(authority + "/protocol/openid-connect/auth?")).toBe(true);
-  if (!(await page.locator("#username").isVisible())) {
-    await page.getByRole("button", { name: "Restart login" }).click();
-  }
-  await page.locator("#username").fill(user, { timeout: 8_000 });
-  expect(page.url().startsWith(authority + "/")).toBe(true);
-  await page.locator("#password").fill(password);
-  await page.locator("#kc-login").click();
-}
-
-async function access(page: Page, user: string, key: string, action?: string) {
-  await authenticate(page, user, key, action);
-  await expect(page.locator("header")).toBeVisible({ timeout: 15_000 });
-  expect(new URL(page.url()).search).toBe("");
 }
 
 test("PKCE, retorno, navegación protegida, recarga y salida", async ({ page }) => {

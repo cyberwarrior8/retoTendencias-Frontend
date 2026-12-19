@@ -1,4 +1,5 @@
 // GET /api/v1/sesion · SEC-01-01, e7b6c47
+import { id } from "./id";
 import type { components } from "./openapi";
 
 type Membership = components["schemas"]["SesionAutorizada"];
@@ -10,14 +11,6 @@ export type Session = Omit<Membership, "tenantId" | "departamentoId" | "permisos
 
 function nonempty(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
-}
-
-function id(value: unknown) {
-  if (typeof value === "number" && Number.isSafeInteger(value) && value > 0)
-    return String(value);
-  if (typeof value === "string" && /^[1-9]\d{0,18}$/.test(value) && BigInt(value) <= 9223372036854775807n)
-    return value;
-  throw new Error("Identificador de sesión inválido");
 }
 
 export function readSession(value: unknown, subject: string): Session {
