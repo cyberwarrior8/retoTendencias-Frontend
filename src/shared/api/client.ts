@@ -1,0 +1,44 @@
+export type AccessFailure = "expired" | "forbidden";
+
+export class ApiError extends Error {
+  constructor(readonly status: number, readonly problem: unknown) {
+    super("La API no confirmó la operación");
+  }
+}
+
+// Una instancia por sesión autorizada. Nunca reutilizarla al cambiar el contexto.
+export function createClient(
+  base: string,
+  accessToken: string,
+  signal: AbortSignal,
+  rejectAccess: (reason: AccessFailure) => void,
+) {
+  return async function request<T>(
+    route: string,
+    decode: (value: unknown) => T,
+    options: RequestInit = {},
+  ): Promise<T> {
+    const requestSignal = options.signal ? AbortSignal.any([signal, options.signal]) : signal;
+    requestSignal.throwIfAborted();
+    const root = new URL(base + "/");
+    const url = new URL(route, root);
+    if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname))
+      throw new Error("Destino de API inválido");
+    const headers = new Headers(options.headers);
+    headers.set("Authorization", "Bearer " + accessToken);
+    const response = await fetch(url, {
+      ...options, headers, signal: requestSignal, cache: "no-store", redirect: "error", credentials: "omit",
+    });
+    requestSignal.throwIfAborted();
+    if (response.status === 401 || response.status === 403) {
+      rejectAccess(response.status === 401 ? "expired" : "forbidden");
+      throw new ApiError(response.status, null);
+    }
+    const body = response.status === 204 ? null : await response.json();
+    requestSignal.throwIfAborted();
+    if (!response.ok) throw new ApiError(response.status, body);
+    return decode(body);
+  };
+}
+
+export type ApiClient = ReturnType<typeof createClient>;

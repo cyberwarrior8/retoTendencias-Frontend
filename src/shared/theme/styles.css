@@ -364,3 +364,45 @@ input::placeholder {
     min-height: 44px;
   }
 }
+
+.access {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.access .surface {
+  width: min(100%, 480px);
+  padding: clamp(20px, 5vw, 40px);
+}
+.product {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 32px;
+}
+.access .primary {
+  flex: 1;
+}
+.scope {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 20px;
+}
+.scope dt {
+  color: var(--secondary);
+}
+.scope dd {
+  margin: 0;
+}
+@media (max-width: 480px) {
+  .scope {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .scope dd {
+    margin-bottom: 8px;
+  }
+}
