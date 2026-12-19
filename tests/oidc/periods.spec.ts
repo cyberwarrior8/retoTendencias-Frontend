@@ -71,7 +71,15 @@ test("RF-007 · estados, dos administradores y comprobación del planificador", 
     await expect(previous.row).toContainText("Revisión 4");
     await previous.from.fill("2026-03-01");
     await previous.to.fill("2026-03-31");
+    // La base sintética solo tiene 2026. Añadimos un ejercicio posterior sin periodos.
+    await planner.route("**/api/v1/periodos/ejercicios", async route => {
+      const response = await route.fetch();
+      const years = await response.json();
+      await route.fulfill({ response, json: [{ ejercicioId: 1002, anio: 2027, moneda: "DOP" }, ...years] });
+    });
+    await planner.route("**/api/v1/periodos?ejercicioId=1002", route => route.fulfill({ json: [] }));
     const readonly = await calendar(planner, "planificador-a", "USER_A");
+    await expect(readonly.year.locator("option").first()).toHaveAttribute("value", "1002");
     await expect(readonly.row).toContainText("Abierto");
     await expect(readonly.button("Crear periodo")).toHaveCount(0);
     await expect(readonly.button("Suspender")).toHaveCount(0);
@@ -97,6 +105,7 @@ test("RF-007 · estados, dos administradores y comprobación del planificador", 
     await expect(planner.getByRole("status")).toContainText("El periodo está cerrado");
     await expect(planner.getByRole("status")).toContainText("Revisión 4 → 5");
     await planner.getByRole("link", { name: "Ver periodos" }).click();
+    await expect(readonly.year).toHaveValue("1001");
     await expect(readonly.row).toContainText("Cerrado");
     await planner.setViewportSize({ width: 320, height: 720 });
     await planner.emulateMedia({ colorScheme: "dark" });
