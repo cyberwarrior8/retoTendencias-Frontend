@@ -41,6 +41,11 @@ export function AuditPage({ refreshAccess }: { refreshAccess: () => void }) {
         refreshAccess();
         return;
       }
+      // Una recuperación pendiente puede mantener la sesión, pero suspender la lectura de la bitácora.
+      if ("open" in job || ("results" in job && job.results.pages[job.target])) {
+        await service.list({ ...initial, limite: "1" });
+        if (!active) return;
+      }
       if ("open" in job) {
         select(job.open);
         return;
