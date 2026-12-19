@@ -7,3 +7,5 @@ La [referencia visual FE-01-01](docs/fe-01-01/REACT.md) sigue disponible en desa
 La [consulta de presupuesto](docs/FE-03-03.md) permite revisar los clasificadores, techos y saldos del ejercicio por departamento, proyecto y fuente.
 
 En Mis requerimientos, el [detalle trimestral y envío a revisión](docs/FE-04-02.md) permite seleccionar insumos vigentes, guardar cantidades e importes y consultar el resultado del envío. Desde el borrador guardado se pueden [importar líneas de CSV y XLSX](docs/FE-04-03.md), prevalidar el lote y confirmar el reemplazo.
+
+La [bandeja de correcciones](docs/FE-05-01.md) permite al planificador consultar el historial de su departamento, responder a observaciones y reenviar una solicitud corregida. Las solicitudes rechazadas se conservan para consulta.

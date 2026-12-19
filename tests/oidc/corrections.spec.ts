@@ -1,0 +1,174 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { access } from "./support";
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const endpoint = "**/api/v1/requerimientos/*/";
+const card = (page: Page, key: string) => page.getByRole("article").filter({ hasText: process.env["PACC_CASE_" + key]! });
+const reason = (page: Page) => page.getByLabel("Respuesta a la observación");
+const timeline = (page: Page) => page.locator(".review-history");
+
+async function inspect(page: Page, info: TestInfo, name: string) {
+  await page.screenshot({ path: info.outputPath(name + ".png"), fullPage: true });
+  expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
+  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(result.violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
+}
+
+async function open(page: Page, key?: string, foreign = false) {
+  page.setDefaultTimeout(8000);
+  await page.goto("/#requerimientos");
+  await access(page, foreign ? "planificador-b" : "planificador-a", foreign ? "USER_B" : "USER_A");
+  await page.getByRole("link", { name: "Correcciones" }).click();
+  if (!key) return;
+  await card(page, key).getByRole("button", { name: "Ver expediente" }).click();
+  await expect(timeline(page)).toBeVisible();
+}
+
+test.describe("Correcciones en una base desechable", () => {
+  test.skip(process.env.PACC_CORRECCIONES_DEMO !== "1", "Usar tests/fixtures/corrections.py");
+
+  test("ESC-025/048 · motivo, recuperación del UUID, reenvío e historial tras recargar", async ({ page }, info) => {
+    await open(page, "AREA");
+    await expect(page.locator(".review-note")).toContainText("Aclarar las cantidades por trimestre");
+    await expect(page.locator(".review-note time")).toHaveAttribute("datetime", /T/);
+    await expect(page.locator(".review-note small")).toContainText("Autor");
+    await expect(button(page, "Reenviar a revisión")).toHaveCount(0);
+    await inspect(page, info, "observacion");
+    await page.setViewportSize({ width: 320, height: 780 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await button(page, "Guardar corrección").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("alert")).toContainText("Explica la corrección");
+    await expect(reason(page)).toBeFocused();
+    await inspect(page, info, "motivo");
+    await reason(page).fill("📋".repeat(1001));
+    await button(page, "Guardar corrección").click();
+    await expect(reason(page)).toBeFocused();
+    await expect(page.getByRole("alert")).toContainText("1 000");
+    await reason(page).fill("El lote cubre las necesidades de los dos trimestres");
+    const operations: string[] = [];
+    await page.route(endpoint + "acciones", async route => {
+      const data = route.request().postDataJSON();
+      operations.push(data.referenciaOperacion);
+      if (operations.length === 1) {
+        expect(data.revisionEsperada).toBe("4");
+        expect((await route.fetch()).status()).toBe(200);
+        return route.abort();
+      }
+      if (operations.length === 2) return route.abort();
+      return route.continue();
+    });
+    await button(page, "Guardar corrección").click();
+    await expect(page.getByRole("status")).toContainText("Corrección guardada · Revisión 5");
+    await expect(timeline(page)).toContainText("El lote cubre las necesidades");
+    expect(operations).toHaveLength(1);
+    await page.getByLabel("Comentario de reenvío").fill("Revisar la respuesta");
+    await button(page, "Reenviar a revisión").click();
+    await button(page, "Confirmar reenvío").click();
+    await expect(page.getByRole("alert")).toContainText("aún no aparece");
+    await button(page, "Reintentar el mismo envío").click();
+    await expect(page.getByRole("status")).toContainText("Reenvío confirmado · Revisión 6");
+    expect(operations).toHaveLength(3);
+    expect(operations[1]).not.toBe(operations[0]);
+    expect(operations[1]).toBe(operations[2]);
+    await expect(button(page, "Editar líneas")).toHaveCount(0);
+    await page.reload();
+    await page.getByRole("link", { name: "Mis requerimientos" }).click();
+    await button(page, "En revisión").click();
+    await card(page, "AREA").getByRole("button", { name: "Ver historial" }).click();
+    await expect(timeline(page).getByRole("listitem")).toHaveCount(6);
+    for (const text of ["Aclarar las cantidades", "El lote cubre las necesidades", "Revisar la respuesta"])
+      await expect(timeline(page)).toContainText(text);
+    await button(page, "Volver a envíos en revisión").click();
+    await expect(card(page, "AREA")).toHaveCount(1);
+  });
+
+  test("observación de Presupuesto, edición de líneas y cabecera tras corregir", async ({ page }, info) => {
+    await open(page, "BUDGET");
+    await expect(timeline(page)).toContainText("Revisado por el área");
+    await expect(page.locator(".review-note")).toContainText("Justificar el precio de referencia");
+    await reason(page).fill("Se ajustó el precio unitario");
+    await button(page, "Editar líneas").click();
+    await expect(button(page, "Enviar a revisión")).toHaveCount(0);
+    await expect(button(page, "Importar líneas")).toHaveCount(0);
+    const price = page.getByLabel("Precio unitario");
+    await price.fill("8.001");
+    await button(page, "Guardar detalle").click();
+    await expect(price).toBeFocused();
+    await price.fill("8.00");
+    await button(page, "Guardar detalle").click();
+    await expect(page.getByRole("status")).toContainText("Revisión 6");
+    await button(page, "Volver al expediente").click();
+    await expect(reason(page)).toHaveValue("Se ajustó el precio unitario");
+    await expect(page.locator(".metric")).toContainText("16.00 DOP");
+    await button(page, "Guardar corrección").click();
+    await expect(page.getByRole("status")).toContainText("Corrección guardada · Revisión 7");
+    await inspect(page, info, "corregido");
+    await button(page, "Editar cabecera").click();
+    await button(page, "Guardar cabecera").click();
+    await expect(page.getByRole("status")).toContainText("Revisión 8");
+    await button(page, "Volver al expediente").click();
+    await expect(button(page, "Reenviar a revisión")).toHaveCount(0);
+    await expect(page.locator(".metric")).toContainText("Observado · Revisión 8");
+    await button(page, "Guardar corrección").click();
+    await expect(page.getByRole("status")).toContainText("Corrección guardada · Revisión 9");
+    await button(page, "Volver a correcciones").click();
+    await page.getByLabel("Estado de la solicitud").selectOption("corregido");
+    await expect(card(page, "BUDGET")).toContainText("Corregido · Revisión 9");
+  });
+
+  test("rechazado solo permite consultar, otra institución no recibe solicitudes", async ({ page, browser, baseURL }) => {
+    await open(page, "REJECTED");
+    await expect(page.getByText(/El rechazo cierra/)).toBeVisible();
+    await expect(page.locator(".review-note")).toContainText("Compra fuera del plan");
+    await expect(page.getByRole("button", { name: /Guardar|Editar|Reenviar/ })).toHaveCount(0);
+    const foreign = await browser.newPage({ baseURL });
+    try {
+      await open(foreign, undefined, true);
+      await expect(foreign.getByRole("status")).toContainText("No hay solicitudes");
+      await expect(foreign.getByRole("article")).toHaveCount(0);
+    } finally { await foreign.close(); }
+  });
+
+  test("dos sesiones, la obsoleta conserva la explicación y consulta la revisión vigente", async ({ page, browser, baseURL }) => {
+    await open(page, "CONFLICT");
+    await reason(page).fill("Conservar mi propuesta tras el conflicto");
+    const second = await browser.newPage({ baseURL });
+    try {
+      await open(second, "CONFLICT");
+      await button(second, "Editar líneas").click();
+      await second.getByLabel("Descripción técnica").fill("Papel blanco de uso interno");
+      await button(second, "Guardar detalle").click();
+      await expect(second.getByRole("status")).toContainText("Revisión 5");
+    } finally { await second.close(); }
+    await button(page, "Guardar corrección").click();
+    await expect(page.getByRole("alert")).toContainText("Otra sesión");
+    await expect(reason(page)).toHaveValue("Conservar mi propuesta tras el conflicto");
+    await expect(page.locator(".review-lines")).toContainText("Papel blanco de uso interno");
+    const cancel = page.waitForEvent("dialog").then(d => d.dismiss());
+    await page.getByRole("link", { name: "Periodos" }).click();
+    await cancel;
+    await expect(reason(page)).toHaveValue("Conservar mi propuesta tras el conflicto");
+    await page.route(endpoint + "cronologia", route => route.abort(), { times: 1 });
+    await button(page, "Guardar corrección").click();
+    await expect(page.getByRole("alert")).toContainText("Operación confirmada");
+    await button(page, "Consultar versión actual").click();
+    await expect(page.getByRole("status")).toContainText("Corrección guardada · Revisión 6");
+    await expect(timeline(page)).toContainText("Conservar mi propuesta tras el conflicto");
+  });
+
+  test("consulta sin edición y recuperación de una lectura fallida", async ({ page }) => {
+    await page.goto("/#correcciones");
+    await access(page, "otro-director-a", "READER");
+    await card(page, "READ").getByRole("button", { name: "Ver expediente" }).click();
+    await expect(timeline(page)).toBeVisible();
+    await expect(page.getByRole("button", { name: /Guardar|Editar|Reenviar/ })).toHaveCount(0);
+    await page.route(endpoint + "detalle-revision", route => route.abort(), { times: 1 });
+    await button(page, "Actualizar expediente").click();
+    await expect(page.getByRole("alert")).toBeFocused();
+    await button(page, "Actualizar expediente").click();
+    await expect(timeline(page)).toContainText("Verificar la fuente");
+    await expect(page.getByRole("status")).toContainText("Expediente actualizado");
+  });
+});

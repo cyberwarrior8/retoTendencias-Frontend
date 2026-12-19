@@ -58,13 +58,14 @@ export function readOptions(value: unknown, session: Session): Options {
   };
 }
 
-export function readHeader(value: unknown, session: Session, expected?: string): Header {
+export function readHeader(value: unknown, session: Session, expected?: string, correction = false): Header {
   const item = value as Schema["CabeceraBorrador"];
   const requested = text(item?.requerimientoId);
   const department = key(item.departamentoId);
   const count = item.numeroLineas === 0 || item.numeroLineas === "0" ? 0 : Number(key(item.numeroLineas));
   if (session.tenantId === "0" || (session.departamentoId && department !== session.departamentoId) ||
-      (expected && requested !== expected) || !/^[\w-]+$/.test(requested) || item.estado !== "borrador" ||
+      (expected && requested !== expected) || !/^[\w-]+$/.test(requested) ||
+      (correction ? !["observado", "corregido"].includes(item.estado) : item.estado !== "borrador") ||
       count > 2147483647 || !/^\d+\.\d{2}$/.test(text(item.montoAnual))) invalid();
   return {
     ...year(item), requerimientoId: requested, revision: key(item.revision), estado: item.estado,
@@ -83,20 +84,24 @@ export function confirmed(row: Header, attempt: Attempt) {
       .every(field => same(row[field], body[field]));
 }
 
-export function headers(api: ApiClient, session: Session, lifetime: AbortSignal) {
+export function headers(api: ApiClient, session: Session, lifetime: AbortSignal, correction = false) {
   const path = "requerimientos";
   const opts = () => ({ parseJson: parseExact, signal: AbortSignal.any([lifetime, AbortSignal.timeout(20_000)]) });
-  const read = (value: unknown) => readHeader(value, session);
+  const read = (value: unknown) => {
+    const row = readHeader(value, session, undefined, correction);
+    if (correction && row.estado !== "observado") invalid();
+    return row;
+  };
   return {
     list: () => api(path, value => Array.isArray(value) ? value.map(read) : invalid(), opts()),
     options: () => {
       if (!canWrite(session)) invalid();
       return api(path + "/opciones", value => readOptions(value, session), opts());
     },
-    detail: (id: string) => api(path + "/" + encodeURIComponent(id), value => readHeader(value, session, id), opts()),
+    detail: (id: string) => api(path + "/" + encodeURIComponent(id), value => readHeader(value, session, id, correction), opts()),
     operation: (ref: string) => api(path + "/operaciones/" + encodeURIComponent(ref), read, opts()),
     save: (attempt: Attempt) => {
-      if (!canWrite(session) || attempt.data.departamentoId !== session.departamentoId) invalid();
+      if (!canWrite(session) || attempt.data.departamentoId !== session.departamentoId || (correction && !attempt.id)) invalid();
       return api(attempt.id ? path + "/" + encodeURIComponent(attempt.id) + "/cabecera" : path, read, {
         ...opts(), method: attempt.id ? "PUT" : "POST", body: JSON.stringify(attempt.data),
         headers: { "Content-Type": "application/json" },

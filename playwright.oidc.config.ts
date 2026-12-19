@@ -1,5 +1,6 @@
 import { defineConfig } from "@playwright/test";
-const baseURL = "http://localhost:5173";
+const port = process.env.PACC_CORRECCIONES_DEMO === "1" ? 5187 : 5173;
+const baseURL = "http://localhost:" + port;
 export default defineConfig({
   testDir: "tests/oidc",
   workers: 1,
@@ -7,7 +8,7 @@ export default defineConfig({
   outputDir: "test-results/oidc",
   use: { baseURL, trace: "off", video: "off" },
   webServer: {
-    command: "npm run dev -- --host localhost --strictPort --port 5173",
+    command: "npm run dev -- --host localhost --strictPort --port " + port,
     url: baseURL,
   },
 });

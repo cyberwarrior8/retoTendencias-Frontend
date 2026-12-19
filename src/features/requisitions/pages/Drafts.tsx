@@ -3,6 +3,8 @@ import { readSession } from "../../../shared/api/contract/session";
 import { usePortal } from "../../../shared/auth/context";
 import { canWrite, headers, type Header, type Options } from "../api/headers";
 import { canViewQueue, detailService } from "../api/lines";
+import { canFollow, type Ticket } from "../api/corrections";
+import { Corrections } from "../components/Corrections";
 import { HeaderEditor } from "../components/HeaderEditor";
 import { LineEditor, Queue } from "../components/LineEditor";
 import { Summary } from "../components/HeaderFields";
@@ -11,21 +13,10 @@ import "./drafts.css";
 
 type Props = { period?: string; refreshAccess: () => void; children?: ReactNode; warn: (message: string | null) => void };
 
-export function Drafts({ period, refreshAccess, children, warn }: Props) {
+function useAccess(refreshAccess: () => void) {
   const { api, session } = usePortal();
-  const writer = canWrite(session);
   const [lifetime] = useState(() => new AbortController());
-  const service = useMemo(() => headers(api, session, lifetime.signal), [api, session, lifetime]);
-  const details = useMemo(() => detailService(api, session, lifetime.signal, service), [api, session, lifetime, service]);
-  const [selected, view] = useState<{ id: string } | "queue">();
-  const [opened, open] = useState<{ options: Options; row?: Header }>();
-  const [rows, show] = useState<Header[]>();
-  const [error, fail] = useState("");
-  const [busy, wait] = useState(false);
-  const [request, refresh] = useState(0);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const issue = useRef<HTMLParagraphElement>(null);
-
+  useEffect(() => () => lifetime.abort(), [lifetime]);
   const verify = useCallback(async () => {
     const latest = await api("sesion", value => readSession(value, session.sujeto), {
       signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(15_000)]),
@@ -40,8 +31,30 @@ export function Drafts({ period, refreshAccess, children, warn }: Props) {
     }
     return true;
   }, [api, lifetime, refreshAccess, session]);
+  return { lifetime, verify };
+}
 
-  useEffect(() => () => lifetime.abort(), [lifetime]);
+export function CorrectionsPage({ refreshAccess, warn }: Props) {
+  const { verify, lifetime } = useAccess(refreshAccess);
+  return <Corrections verify={verify} warn={warn} lifetime={lifetime.signal}
+    close={() => { location.hash = "#requerimientos"; }} />;
+}
+
+export function Drafts({ period, refreshAccess, children, warn }: Props) {
+  const { api, session } = usePortal();
+  const { lifetime, verify } = useAccess(refreshAccess);
+  const writer = canWrite(session);
+  const service = useMemo(() => headers(api, session, lifetime.signal), [api, session, lifetime]);
+  const details = useMemo(() => detailService(api, session, lifetime.signal, service), [api, session, lifetime, service]);
+  const [selected, view] = useState<{ id: string } | "queue" | { history: Ticket }>();
+  const [opened, open] = useState<{ options: Options; row?: Header }>();
+  const [rows, show] = useState<Header[]>();
+  const [error, fail] = useState("");
+  const [busy, wait] = useState(false);
+  const [request, refresh] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const issue = useRef<HTMLParagraphElement>(null);
+
   useEffect(() => {
     let active = true;
     async function load() {
@@ -77,7 +90,11 @@ export function Drafts({ period, refreshAccess, children, warn }: Props) {
   }
 
   const nav = { service: details, verify, close: reload };
-  if (selected === "queue") return <Queue {...nav} />;
+  if (selected === "queue") return <Queue {...nav}
+    history={canFollow(session) ? row => view({ history: row }) : undefined} />;
+  if (selected && "history" in selected)
+    return <Corrections verify={verify} warn={warn} lifetime={lifetime.signal}
+      returnToQueue={selected.history} close={() => view("queue")} />;
   if (selected) return <LineEditor {...nav} id={selected.id} queue={() => view("queue")} warn={warn} />;
   if (opened) return <HeaderEditor options={opened.options} opened={opened.row} service={service} period={period}
     close={reload} showDetail={id => view({ id })} />;
