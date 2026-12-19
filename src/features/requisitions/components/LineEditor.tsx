@@ -90,7 +90,7 @@ export function LineEditor({ service, id, verify, close, queue, warn }: Nav & {
   }, [busy, issue, notice]);
 
   if (source && importing) return <ImportEditor source={source} service={service} verify={verify}
-    warn={warn} close={() => showImport(false)} apply={editor.apply} list={close} />;
+    warn={warn} detailWarning={warning} close={() => showImport(false)} apply={editor.apply} list={close} />;
 
   if (receipt) return <section className="surface draft-editor">
     <h2 ref={title} tabIndex={-1}>Requerimiento en revisión</h2>
