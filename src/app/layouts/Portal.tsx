@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { PortalContext, type PortalAccess } from "../../shared/auth/context";
-import { Institutions } from "../../features/administration";
+import { Institutions, Organization } from "../../features/administration";
 import { navigation } from "../routes/protected";
 
 type Props = PortalAccess & {
@@ -13,7 +13,7 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
   const [hash, navigate] = useState(location.hash);
   const heading = useRef<HTMLHeadingElement>(null);
   const platform = session.tenantId === "0";
-  const { menu, current } = navigation(session.permisos, hash, platform);
+  const { menu, current } = navigation(session.permisos, hash, platform, session.departamentoId);
   useEffect(() => {
     const changed = () => navigate(location.hash);
     window.addEventListener("hashchange", changed);
@@ -51,6 +51,8 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
             </section>
           ) : current.id === "instituciones" ? (
             <Institutions refreshAccess={refresh} />
+          ) : current.id === "organizacion" ? (
+            <Organization />
           ) : (
             <section className="surface">
               <h2>{current.id === "inicio" ? "Ámbito de trabajo" : "Acceso al módulo"}</h2>
