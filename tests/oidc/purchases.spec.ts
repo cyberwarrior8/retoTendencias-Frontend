@@ -1,0 +1,161 @@
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { access } from "./support";
+
+test.skip(process.env.PACC_COMPRAS_DEMO !== "1", "Utilizar tests/fixtures/compras.py");
+
+const open = "**/api/v1/compras/procesos";
+const submit = open + "/*/solicitud";
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const line = (page: Page, group = process.env.PACC_FREE) => page.getByRole("article", {
+  name: "Versión " + process.env.PACC_VERSION + " · Grupo " + group, exact: true,
+});
+const file = (page: Page) => page.getByRole("region", { name: /^Expediente / });
+
+async function login(page: Page, name: string, secret: string) {
+  await page.goto("/#compras");
+  await access(page, name, secret);
+  await expect(page.getByRole("heading", { name: "Plan publicado" })).toBeVisible();
+}
+async function choose(page: Page, method: string) {
+  await line(page).getByRole("button", { name: "Abrir expediente" }).click();
+  const selector = page.getByRole("combobox", { name: "Modalidad de contratación" });
+  await button(page, "Confirmar apertura").click();
+  await expect(selector).toBeFocused();
+  await expect(selector).toHaveAccessibleDescription("Selecciona una modalidad vigente.");
+  await selector.selectOption(method);
+}
+async function check(page: Page, info: TestInfo, name: string) {
+  await page.screenshot({ path: info.outputPath(name + ".png"), fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const report = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  expect(report.violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
+}
+
+test.describe("FE-06-01 · CU-050", () => {
+  test.describe.configure({ mode: "serial" });
+
+  test("ESC-031 · dos compradores llegan a un único expediente y una sola solicitud", async ({ page, browser, baseURL }, info) => {
+    const context = await browser.newContext({ baseURL });
+    const other = await context.newPage();
+    try {
+      await login(page, "compras-a", "BUYER");
+      await login(other, "segundo-compras-a", "SECOND");
+      await expect(line(page)).toContainText("12.52 DOP");
+      await expect(line(page)).toContainText("3 orígenes");
+      await check(page, info, "lineas");
+      await choose(other, "DEMO-B");
+      await choose(page, "DEMO-A");
+      const bodies: string[] = [];
+      await page.route(open, async route => {
+        if (route.request().method() !== "POST") return route.continue();
+        bodies.push(route.request().postData()!);
+        if (bodies.length === 1) return route.abort();
+        expect((await route.fetch()).status()).toBe(200);
+        await route.abort();
+      });
+      await button(page, "Confirmar apertura").click();
+      await expect(page.getByRole("alert")).toContainText("Aún no consta");
+      await expect(button(page, "Actualizar compras")).toBeDisabled();
+      page.once("dialog", async dialog => { expect(dialog.message()).toContain("sin verificar"); await dialog.dismiss(); });
+      await page.getByRole("link", { name: "Mi acceso" }).click();
+      await expect(page).toHaveURL(/#compras$/);
+      const lookup = page.waitForResponse(r => r.url().endsWith("/operaciones/" + JSON.parse(bodies[0]).referenciaOperacion));
+      await button(page, "Reintentar la misma operación").click();
+      expect((await lookup).status()).toBe(200);
+      await expect(file(page)).toContainText("Pendiente de solicitud");
+      expect(bodies).toEqual([bodies[0], bodies[0]]);
+      await expect(line(page)).toContainText("Proceso activo");
+      const conflict = other.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith("/procesos"));
+      await button(other, "Confirmar apertura").click();
+      expect((await conflict).status()).toBe(409);
+      await expect(other.getByRole("alert")).toContainText("Otro proceso");
+      await expect(file(other)).toContainText("Modalidad DEMO-A");
+      await expect(file(other)).toContainText(JSON.parse(bodies[0]).referenciaOperacion);
+      await check(other, info, "conflicto");
+
+      await button(page, "Generar solicitud").click();
+      await button(other, "Generar solicitud").click();
+      let posts = 0;
+      await page.route(submit, async route => {
+        posts++;
+        const response = await route.fetch();
+        expect(response.status()).toBe(200);
+        await route.abort();
+      });
+      await button(page, "Confirmar solicitud").click();
+      await expect(file(page)).toContainText("Solicitud generada");
+      expect(posts).toBe(1);
+      const collision = other.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith("/solicitud"));
+      await button(other, "Confirmar solicitud").click();
+      expect((await collision).status()).toBe(409);
+      await expect(other.getByRole("alert")).toContainText("ya tiene una solicitud");
+      const number = await file(page).getByRole("button", { name: /^Consultar SC-/ }).innerText();
+      await expect(button(other, number)).toBeVisible();
+      await expect(button(other, "Generar solicitud")).toHaveCount(0);
+      await page.reload();
+      await line(page).getByRole("button", { name: /^Ver expediente/ }).click();
+      await button(page, number).click();
+      await expect(page.getByRole("status")).toContainText("verificada en el expediente");
+      await expect(file(page)).toContainText("12.52 DOP");
+    } finally { await context.close(); }
+  });
+
+  test("ESC-033 · continuar el expediente original tras interrupción y nueva publicación", async ({ page }, info) => {
+    await page.setViewportSize({ width: 320, height: 760 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await login(page, "compras-a", "BUYER");
+    const blocked = line(page, process.env.PACC_BLOCKED);
+    await expect(blocked).toContainText("30.04 DOP");
+    await expect(blocked).toContainText("Origen compartido con la versión " + process.env.PACC_PREVIOUS);
+    await expect(blocked.getByRole("button", { name: "Abrir expediente" })).toHaveCount(0);
+    await button(page, "Expedientes (2)").click();
+    await page.getByRole("searchbox").fill("pendiente");
+    await button(page, "Ver expediente " + process.env.PACC_FILE).click();
+    await expect(file(page)).toContainText("15.02 DOP");
+    await expect(file(page)).toContainText("Versión de origen " + process.env.PACC_PREVIOUS);
+    const bodies: string[] = [];
+    await page.route(submit, async route => {
+      bodies.push(route.request().postData()!);
+      return bodies.length === 1 ? route.abort() : route.continue();
+    });
+    await button(page, "Generar solicitud").click();
+    await button(page, "Confirmar solicitud").click();
+    await expect(page.getByRole("alert")).toContainText("Aún no consta");
+    await expect(button(page, "Generar solicitud")).toBeDisabled();
+    await button(page, "Reintentar la misma operación").click();
+    await expect(file(page)).toContainText("Solicitud generada");
+    expect(bodies).toEqual([bodies[0], bodies[0]]);
+    await expect(file(page)).toContainText(JSON.parse(bodies[0]).referenciaOperacion);
+    await check(page, info, "solicitud");
+  });
+
+  test("acceso de consulta, otra institución y administrador sin acceso a Compras", async ({ page }) => {
+    await login(page, "presupuesto-a", "READER");
+    await expect(page.getByText(/Solo consulta de líneas/)).toBeVisible();
+    await expect(button(page, "Abrir expediente")).toHaveCount(0);
+    await line(page).getByRole("button", { name: /^Ver expediente/ }).click();
+    await expect(file(page)).toContainText("Solicitud generada");
+    await expect(button(page, "Generar solicitud")).toHaveCount(0);
+    await access(page, "planificador-b", "USER_B", "Cambiar cuenta");
+    await expect(page.getByText("Aún no hay líneas publicadas.")).toBeVisible();
+    await expect(file(page)).toHaveCount(0);
+    await button(page, "Expedientes (0)").click();
+    await expect(page.getByText("Aún no hay expedientes.")).toBeVisible();
+    await access(page, "admin-a", "ADMIN_A", "Cambiar cuenta");
+    await expect(page.getByRole("heading", { name: "Acceso denegado" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Solicitudes de compra" })).toHaveCount(0);
+    await page.getByRole("link", { name: "Usuarios y roles" }).click();
+    await page.getByRole("article", { name: "Z compras-a", exact: true }).getByRole("button").click();
+    await button(page, "Asignar rol y permisos").click();
+    await expect(page.getByRole("combobox", { name: "Rol", exact: true })).toHaveValue("compras");
+    const read = page.getByRole("checkbox", { name: "Compras · consultar" });
+    const write = page.getByRole("checkbox", { name: "Compras · iniciar" });
+    await expect(write).toBeChecked();
+    await read.uncheck();
+    await expect(write).not.toBeChecked();
+    await write.check();
+    await expect(read).toBeChecked();
+    await button(page, "Cancelar").click();
+  });
+});

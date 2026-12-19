@@ -18,6 +18,9 @@ const plans = (): Promise<typeof import("../../features/plans")> => import("../.
 }));
 const Consolidation = lazy(async () => ({ default: (await plans()).Consolidation }));
 const Versions = lazy(async () => ({ default: (await plans()).Versions }));
+const Purchases = lazy(() => import("../../features/procurement")
+  .then(module => ({ default: module.Purchases }))
+  .catch(() => ({ default: () => <p role="alert">No se pudo cargar Compras. Vuelve a cargar el portal.</p> })));
 
 type Props = PortalAccess & {
   refresh: () => void;
@@ -100,6 +103,11 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
               {current.id === "consolidacion" ? <Consolidation warn={warn} /> :
                 <Versions warn={warn} refreshAccess={refresh}
                   key={JSON.stringify([session.tenantId, session.sujeto, session.rol, session.permisos])} />}
+            </Suspense>
+          ) : current.id === "compras" ? (
+            <Suspense fallback={<p role="status">Cargando compras…</p>}>
+              <Purchases warn={warn} refreshAccess={refresh}
+                key={JSON.stringify([session.tenantId, session.sujeto, session.rol, session.permisos])} />
             </Suspense>
           ) : current.id === "instituciones" ? (
             <Institutions refreshAccess={refresh} />

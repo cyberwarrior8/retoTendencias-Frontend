@@ -13,6 +13,13 @@ const row = { eventoId: 2, revision: 4, instante: "2026-04-01T03:59:59.123456Z",
 const grant = { sujeto: "lector", tenantId: "101", institucion: "A", departamentoId: null,
   rol: "auditor", permisos: ["sesion.consultar", "auditoria.consultar"] };
 
+it("muestra el rol y el estado de compras sin abrir la lista a valores arbitrarios", () => {
+  const valores = { rol: "compras", estado: "iniciado" };
+  expect(snapshot({ valores, hayCamposRestringidos: false })).toEqual({ valores, hayCamposRestringidos: false });
+  expect(snapshot({ valores: { rol: "compras-extra", estado: "otro" }, hayCamposRestringidos: false }))
+    .toEqual({ valores: {}, hayCamposRestringidos: true });
+});
+
 it("exige rol, permiso e institución tanto en el menú como al entrar por enlace directo", () => {
   for (const session of [grant, { ...grant, departamentoId: "5" }, { ...grant, tenantId: "0" },
     { ...grant, rol: "administrador" }, { ...grant, permisos: ["sesion.consultar"] }]) {

@@ -1,0 +1,83 @@
+import { useState } from "react";
+import { Pager } from "../../../shared/ui";
+import { lineId, type Line, type PurchaseRecord, type Workspace } from "../model/purchases";
+
+type Props = {
+  data: Workspace; enabled: boolean; disabled: boolean;
+  select: (row: PurchaseRecord) => void; start: (line: Line) => void;
+};
+
+const size = 8;
+export function PurchaseLists({ data, enabled, disabled, select, start }: Props) {
+  const [files, showFiles] = useState(false);
+  const [query, search] = useState("");
+  const [page, go] = useState(1);
+  const filter = (values: (string | number | undefined)[]) =>
+    values.join(" ").toLowerCase().includes(query.trim().toLowerCase());
+  const groups = data.lines.filter(l => filter([l.rubro, l.codigoUnspsc, l.codigoUnidad, l.codigoAuxiliar,
+    l.versionId, l.grupoId, l.periodoId, l.departamentoId, "T" + l.trimestre]));
+  const records = data.records.filter(({ proceso: p, solicitud: s }) => filter([p.numero, p.expedienteId,
+    p.versionId, p.grupoId, p.modalidad, s?.numero ?? "pendiente"]));
+  const index = new Map(data.records.map(r => [r.proceso.procesoId, r]));
+  const rows = files ? records.length : groups.length;
+  const total = Math.max(1, Math.ceil(rows / size));
+  const current = Math.min(page, total);
+  const offset = (current - 1) * size;
+  function change(next: boolean) {
+    showFiles(next);
+    search("");
+    go(1);
+  }
+
+  return <section className="surface purchase-list">
+    <div className="purchase-options" role="group" aria-label="Vista de compras">
+      <button aria-pressed={!files} disabled={disabled} onClick={() => change(false)}>Líneas publicadas ({data.lines.length})</button>
+      <button aria-pressed={files} disabled={disabled} onClick={() => change(true)}>Expedientes ({data.records.length})</button>
+    </div>
+    <div className="purchase-heading">
+      <h2>{files ? "Expedientes de compra" : "Plan publicado"}</h2>
+      <label>{files ? "Buscar expediente, proceso o solicitud" : "Buscar grupo, rubro o código"}
+        <input type="search" value={query} disabled={disabled} onChange={e => { search(e.target.value); go(1); }} />
+      </label>
+    </div>
+    {!files && !!data.lines.length && !data.methods.length && <p>No hay modalidades vigentes para abrir un expediente.</p>}
+    {!rows && <p>{query.trim() ? "Sin coincidencias." : files ? "Aún no hay expedientes." : "Aún no hay líneas publicadas."}</p>}
+    {files ? records.slice(offset, offset + size).map(r =>
+      <article key={r.proceso.procesoId} className="purchase-row">
+        <div>
+          <strong>Expediente {r.proceso.expedienteId} · {r.proceso.numero}</strong>
+          <small>Versión {r.proceso.versionId} · Grupo {r.proceso.grupoId} · Modalidad {r.proceso.modalidad}</small>
+          <small>{r.solicitud ? "Solicitud " + r.solicitud.numero : "Pendiente de solicitud"}</small>
+        </div>
+        <strong>{r.proceso.importe} {r.proceso.moneda}</strong>
+        <button disabled={disabled} onClick={() => select(r)}>Ver expediente {r.proceso.expedienteId}</button>
+      </article>
+    ) : groups.slice(offset, offset + size).map(l =>
+      <article key={lineId(l)} className="purchase-row" aria-label={"Versión " + l.versionId + " · Grupo " + l.grupoId}>
+        <div>
+          <strong>{l.rubro} · Departamento {l.departamentoId} · T{l.trimestre}</strong>
+          <small>Ejercicio {l.ejercicioId} · Periodo {l.periodoId} · Versión {l.versionId} · Grupo {l.grupoId}</small>
+          <small>UNSPSC {l.codigoUnspsc} · Unidad {l.codigoUnidad} · Auxiliar {l.codigoAuxiliar}</small>
+          <small>Corte {l.corte} · {l.origenes} {l.origenes === 1 ? "origen" : "orígenes"}</small>
+        </div>
+        <div><strong>{l.importe} {l.moneda}</strong>
+          <small>{l.elegible ? "Disponible" : l.procesosActivos.length ? "Proceso activo" : "Origen sin conciliar"}</small>
+        </div>
+        <div>
+          {l.elegible && enabled && <button disabled={disabled || !data.methods.length} onClick={() => start(l)}>
+            Abrir expediente
+          </button>}
+          {l.procesosActivos.map(id => {
+            const record = index.get(id)!;
+            return <div key={id}>
+              <button disabled={disabled} onClick={() => select(record)}>Ver expediente {record.proceso.expedienteId}</button>
+              <small>{record.proceso.numero} · {record.solicitud?.numero ?? "Sin solicitud"}</small>
+              {record.proceso.versionId !== l.versionId && <small>Origen compartido con la versión&nbsp;{record.proceso.versionId}</small>}
+            </div>;
+          })}
+        </div>
+      </article>
+    )}
+    {total > 1 && <Pager page={current} total={total} change={go} />}
+  </section>;
+}

@@ -8,11 +8,11 @@ const amounts = new Set(["revision", "anio", "ejercicioId", "periodoId", "depart
 const flags = new Set(["activa", "activo", "tieneLogo"]);
 const states = new Set(["activo", "invitado", "bloqueado", "desactivado", "ACTIVO", "INACTIVO", "abierto",
   "cerrado", "suspendido", "creado", "borrador", "en_revision", "observado", "corregido", "aprobado_area",
-  "aprobado_presupuesto", "rechazado", "consolidado", "aprobado_autoridad", "publicado"]);
+  "aprobado_presupuesto", "rechazado", "consolidado", "aprobado_autoridad", "publicado", "iniciado"]);
 const roles = new Set(["sin_rol", "planificador", "director", "presupuesto", "autoridad", "consultor",
-  "auditor", "administrador"]);
+  "auditor", "administrador", "compras"]);
 
-// La API aplica 028_consulta_auditoria. Ante un contrato inesperado tampoco se muestra texto libre.
+// La API aplica 028_consulta_auditoria y 031_procesos. Se mantiene oculto el texto libre.
 function allowed(name: string, value: string | null) {
   if (amounts.has(name)) return value === null || /^-?\d+(?:\.\d+)?$/.test(value);
   if (flags.has(name)) return value === null || value === "true" || value === "false";
