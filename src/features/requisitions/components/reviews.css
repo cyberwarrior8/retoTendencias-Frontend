@@ -1,0 +1,32 @@
+.review-history, .review-lines {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.review-history ol {
+  padding: 0;
+  list-style: none;
+}
+.review-history li {
+  position: relative;
+  border-left: 2px solid var(--line);
+  padding: 0 0 24px 18px;
+  margin-left: 6px;
+}
+.review-history li::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 0.45em;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.review-history p, .review-lines p {
+  white-space: pre-wrap;
+  margin: 8px 0;
+}
+.review-lines select {
+  width: 100%;
+  margin-bottom: 16px;
+}
