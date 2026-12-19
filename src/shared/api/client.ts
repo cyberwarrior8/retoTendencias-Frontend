@@ -18,9 +18,9 @@ export function createClient(
   return async function request<T>(
     route: string,
     decode: (value: unknown) => T,
-    options: RequestInit & { parseJson?: (text: string) => unknown } = {},
+    options: RequestInit & { parseJson?: (text: string) => unknown; readBinary?: (response: Response) => Promise<Blob> } = {},
   ): Promise<T> {
-    const { parseJson, ...init } = options;
+    const { parseJson, readBinary, ...init } = options;
     const requestSignal = init.signal ? AbortSignal.any([signal, init.signal]) : signal;
     requestSignal.throwIfAborted();
     const root = new URL(base + "/");
@@ -42,6 +42,7 @@ export function createClient(
     const parse = url.pathname === root.pathname + "sesion" && "rawJSON" in JSON && "isRawJSON" in JSON
       ? parseExact : parseJson;
     const body = response.status === 204 ? null
+      : response.ok && readBinary ? await readBinary(response)
       : response.ok && parse ? parse(await response.text()) : await response.json();
     requestSignal.throwIfAborted();
     if (!response.ok) throw new ApiError(response.status, body);
