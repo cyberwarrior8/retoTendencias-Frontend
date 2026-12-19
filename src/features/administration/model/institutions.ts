@@ -1,4 +1,5 @@
 import { ApiError } from "../../../shared/api/client";
+import { parameterObject, parseExact, PrecisionError } from "../api/parameters";
 import type { Input, Institution } from "../api/institutions";
 
 export function draft(row: Institution | null) {
@@ -17,12 +18,6 @@ export type Draft = ReturnType<typeof draft>;
 type Fields = Partial<Record<keyof Draft, string>>;
 export type Failure = { message: string; fields?: Fields; reload?: boolean };
 
-function supported(value: unknown): boolean {
-  if (typeof value === "number")
-    return Number.isFinite(value) && (!Number.isInteger(value) || Number.isSafeInteger(value));
-  return !value || typeof value !== "object" || Object.values(value).every(supported);
-}
-
 export function validate(form: Draft): { fields: Fields } | { input: Input } {
   const fields: Fields = {};
   const codigo = form.codigo.trim().toUpperCase();
@@ -39,14 +34,14 @@ export function validate(form: Draft): { fields: Fields } | { input: Input } {
   if (!/^[A-Z]{3}$/.test(moneda)) fields.moneda = "Usa tres letras para la moneda.";
   let parametros: Record<string, unknown> = {};
   try {
-    parametros = JSON.parse(form.parametros);
-    if (!parametros || typeof parametros !== "object" || Array.isArray(parametros) ||
-        Object.keys(parametros).length > 50 || Object.keys(parametros).some(key => !key.trim()))
+    const parsed = parseExact(form.parametros);
+    if (!parameterObject(parsed) || Object.keys(parsed).length > 50 ||
+        Object.keys(parsed).some(key => !key.trim()))
       fields.parametros = "Usa un objeto JSON con un máximo de 50 claves con nombre.";
-    else if (!supported(parametros))
-      fields.parametros = "Revisa los números. Para enteros muy largos usa texto.";
-  } catch {
-    fields.parametros = "Revisa las comillas, llaves y comas del objeto JSON.";
+    else parametros = parsed;
+  } catch (error) {
+    fields.parametros = error instanceof PrecisionError ? error.message
+      : "Revisa las comillas, llaves y comas del objeto JSON.";
   }
   if (Object.keys(fields).length) return { fields };
   return { input: { codigo, nombre, dominio, anio: Number(form.anio), moneda, parametros, logoPng: form.logoPng } };

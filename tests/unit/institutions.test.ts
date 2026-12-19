@@ -1,5 +1,5 @@
-import { expect, it, vi } from "vitest";
-import { ApiError } from "../../src/shared/api/client";
+import { afterEach, expect, it, vi } from "vitest";
+import { ApiError, createClient } from "../../src/shared/api/client";
 import { readInstitution, registry } from "../../src/features/administration/api/institutions";
 import { draft, failure, validate } from "../../src/features/administration/model/institutions";
 
@@ -28,11 +28,11 @@ it("rechaza respuestas incompatibles y datos de otra institución", () => {
     expect(() => readInstitution({ ...example, ...patch }, "101")).toThrow();
 });
 
-it("distingue campos y evita alterar números no representables", () => {
+it("distingue campos y exige un objeto de parámetros", () => {
   expect(validate({ ...draft(null), dominio: "http://a.example.invalid", moneda: "EURO" }))
     .toMatchObject({ fields: { codigo: expect.any(String), nombre: expect.any(String),
       dominio: expect.any(String), moneda: expect.any(String), anio: expect.any(String) } });
-  for (const parametros of ["null", "{", "[]", '{"":1}', '{"n":1e400}', '{"n":9007199254740993}'])
+  for (const parametros of ["null", "{", "[]", '{"":1}', "1e400", "0.125", '{"n":Infinity}'])
     expect(validate({ ...draft(row), parametros })).toMatchObject({ fields: { parametros: expect.any(String) } });
 });
 
@@ -54,4 +54,34 @@ it("la sesión institucional limita altas y cambios de estado antes del envío",
   expect(() => service.toggle({ ...row, activa: false })).toThrow();
   expect(() => registry(api, { ...session, permisos: [] }, signal).toggle(row)).toThrow();
   expect(api).not.toHaveBeenCalled();
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+const numeric = '{"huge":1e400,"small":1e-400,"objetos":[{"n":99999999999999.99,"id":9007199254740993}],"tasa":0.1234567890123456789}';
+
+it("conserva literales numéricos y cadenas en altas con valores anidados", () => {
+  const verified = validate({ ...draft(row), parametros: numeric });
+  if (!("input" in verified)) throw new Error("Se descartaron parámetros válidos");
+  expect(JSON.stringify(verified.input.parametros)).toBe(numeric);
+});
+
+it("mantiene números sin redondear desde el GET hasta el PUT y su respuesta", async () => {
+  const stored = JSON.stringify({ ...example, parametros: {} }).replace("{}", numeric);
+  const response = stored.replace("9007199254740993", "9007199254740994");
+  const send = vi.fn().mockResolvedValueOnce(new Response("[" + stored + "]"))
+    .mockResolvedValueOnce(new Response(response));
+  vi.stubGlobal("fetch", send);
+  const session = { sujeto: "a", tenantId: "101", rol: "administrador", departamentoId: null,
+    permisos: ["instituciones.administrar"], institucion: row.nombre };
+  const signal = new AbortController().signal;
+  const service = registry(createClient("https://pacc.example.invalid/api/v1", "demo", signal, vi.fn()), session, signal);
+  const [saved] = await service.list();
+  const form = draft(saved);
+  expect(form.parametros.replace(/\s/g, "")).toBe(numeric);
+  const result = validate({ ...form, nombre: "Otro nombre" });
+  if (!("input" in result)) throw new Error("Se descartó la edición");
+  const updated = await service.save(saved, result.input);
+  expect(send.mock.calls[1][1].body).toContain('"parametros":' + numeric);
+  expect(draft(updated).parametros).toBe(form.parametros);
 });

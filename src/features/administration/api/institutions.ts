@@ -2,6 +2,7 @@ import type { ApiClient } from "../../../shared/api/client";
 import { id } from "../../../shared/api/contract/id";
 import type { components } from "../../../shared/api/contract/openapi";
 import type { Session } from "../../../shared/api/contract/session";
+import { numberLiteral, parameterObject, parseExact } from "./parameters";
 
 type Schema = components["schemas"];
 export type Input = Schema["DatosInstitucion"];
@@ -14,20 +15,20 @@ export type Institution = Schema["Institucion"] & {
 
 export function readInstitution(value: unknown, scope: string): Institution {
   const row = value as Partial<Institution> | null;
-  const tenantId = id(row?.tenantId);
+  const tenantId = id(numberLiteral(row?.tenantId));
   if (!row || (scope !== "0" && tenantId !== scope) ||
       typeof row.activa !== "boolean" ||
       typeof row.nombre !== "string" || !row.nombre.trim() ||
       typeof row.codigo !== "string" || !row.codigo.trim() ||
       typeof row.dominio !== "string" || !row.dominio.trim() ||
       typeof row.moneda !== "string" || !/^[A-Z]{3}$/.test(row.moneda) ||
-      !row.parametros || typeof row.parametros !== "object" || Array.isArray(row.parametros) ||
+      !parameterObject(row.parametros) ||
       !(row.logoPng === null || (typeof row.logoPng === "string" && /^[\w+/]+=*$/.test(row.logoPng))))
     throw new Error("Registro institucional incompatible");
   const anio = Number(id(row.anio));
   if (anio > 9999) throw new Error("Ejercicio incompatible");
   return {
-    tenantId, ejercicioId: id(row.ejercicioId), revision: id(row.revision), anio,
+    tenantId, ejercicioId: id(numberLiteral(row.ejercicioId)), revision: id(numberLiteral(row.revision)), anio,
     codigo: row.codigo, nombre: row.nombre, dominio: row.dominio, moneda: row.moneda,
     activa: row.activa, parametros: row.parametros, logoPng: row.logoPng,
   };
@@ -53,7 +54,7 @@ export function registry(api: ApiClient, session: Session, lifetime: AbortSignal
       method: row ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
-      signal: signal(),
+      signal: signal(), parseJson: parseExact,
     });
   }
   return {
@@ -61,7 +62,7 @@ export function registry(api: ApiClient, session: Session, lifetime: AbortSignal
     list: () => api("instituciones", value => {
       if (!Array.isArray(value)) throw new Error("Listado incompatible");
       return value.map(row => readInstitution(row, session.tenantId));
-    }, { signal: signal() }),
+    }, { signal: signal(), parseJson: parseExact }),
     save: (row: Institution | null, data: Input) =>
       write(row, row ? { ...data, revisionEsperada: row.revision } : data),
     toggle: (row: Institution) => write(row, { activa: !row.activa, revisionEsperada: row.revision }),
