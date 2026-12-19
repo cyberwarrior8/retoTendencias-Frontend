@@ -2,12 +2,12 @@ import { labels } from "./index";
 
 export const sections = [
   { id: "inicio", label: "Mi acceso", permission: "sesion.consultar" },
+  { id: "avisos", label: "Avisos", permission: "requerimientos.consultar" },
   { id: "requerimientos", label: labels.requerimientos, permission: "requerimientos.consultar" },
   { id: "correcciones", label: labels.correcciones, permission: "requerimientos.consultar" },
   { id: "bandeja", label: "Aprobaciones", permission: "aprobaciones.consultar" },
   { id: "catalogo", label: labels.catalogo, permission: "catalogo.consultar" },
   { id: "techos", label: labels.techos, permission: "techos.consultar" },
-  { id: "avisos", label: "Avisos", permission: "requerimientos.consultar" },
   { id: "instituciones", label: "Instituciones", permission: "instituciones.consultar" },
   { id: "usuarios", label: "Usuarios y roles", permission: "usuarios.administrar" },
   { id: "organizacion", label: "Organización", permission: "organizacion.administrar" },
@@ -20,13 +20,13 @@ export function navigation(
 ) {
   const menu = sections.filter(({ id, permission }) => {
     if (platform && id !== "inicio" && id !== "instituciones") return false;
-    if (id === "correcciones") return role === "planificador" && !!department && permissions.includes(permission);
-    if (id === "bandeja" && !permissions.includes("requerimientos.consultar")) return false;
     if (id === "avisos") return permissions.includes(permission) && (
       (role === "planificador" && department !== null) ||
       (permissions.includes("aprobaciones.consultar") &&
         ((role === "director" && department !== null) || (role === "presupuesto" && department === null)))
     );
+    if (id === "correcciones") return role === "planificador" && !!department && permissions.includes(permission);
+    if (id === "bandeja" && !permissions.includes("requerimientos.consultar")) return false;
     if (id === "organizacion" && department !== null) return false;
     if (id === "consolidacion") return role === "administrador" && department === null &&
       permissions.includes(permission) && permissions.includes("planes.consultar") &&
