@@ -7,7 +7,7 @@ function deferred() {
   return { promise, resolve };
 }
 
-async function access(page: Page, user: string, key: string, action = "Iniciar sesión") {
+async function authenticate(page: Page, user: string, key: string, action = "Iniciar sesión") {
   const password = process.env[key];
   if (!password) throw new Error("Falta la cuenta sintética " + key);
   await page.getByRole("button", { name: action }).click();
@@ -21,6 +21,10 @@ async function access(page: Page, user: string, key: string, action = "Iniciar s
   expect(page.url().startsWith(authority + "/")).toBe(true);
   await page.locator("#password").fill(password);
   await page.locator("#kc-login").click();
+}
+
+async function access(page: Page, user: string, key: string, action?: string) {
+  await authenticate(page, user, key, action);
   await expect(page.locator("header")).toBeVisible({ timeout: 15_000 });
   expect(new URL(page.url()).search).toBe("");
 }
@@ -118,6 +122,22 @@ test("ESC-005 · una denegación retira el contexto y permite recuperar el acces
   await expect(page.locator("nav")).toHaveCount(0);
 });
 
+for (const cause of ["red", "503"]) {
+  test("reintenta la primera consulta tras autenticarse ante fallo de " + cause, async ({ page }) => {
+    await page.goto("/#correcciones");
+    await page.route("**/api/v1/sesion", route => cause === "red"
+      ? route.abort()
+      : route.fulfill({ status: 503, json: { code: "DEPENDENCIA_NO_DISPONIBLE" } }),
+    { times: 1 });
+    await authenticate(page, "planificador-b", "USER_B");
+    await expect(page.locator("h1")).toHaveText("No se pudo verificar el acceso");
+    await expect(page.locator("nav")).toHaveCount(0);
+    await page.getByRole("button", { name: "Reintentar" }).click();
+    await expect(page.locator("h1")).toHaveText("Correcciones");
+    await expect(page.locator("header")).toContainText("Institución B");
+  });
+}
+
 test("una lectura interrumpida oculta los datos hasta revalidar la sesión", async ({ page }) => {
   await page.goto("/#requerimientos");
   await access(page, "planificador-a", "USER_A");
@@ -135,6 +155,8 @@ test("una lectura interrumpida oculta los datos hasta revalidar la sesión", asy
 });
 
 test("rechaza un retorno sin estado y ofrece una recuperación accesible", async ({ page }) => {
+  await page.goto("/#inicio");
+  await access(page, "planificador-a", "USER_A");
   await page.goto("/callback?state=desconocido");
   await expect(page.locator("h1")).toHaveText("No se pudo verificar el acceso");
   expect(new URL(page.url()).search).toBe("");
@@ -143,4 +165,7 @@ test("rechaza un retorno sin estado y ofrece una recuperación accesible", async
   expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
   const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(audit.violations.map((v) => v.id)).toEqual([]);
+  await page.getByRole("button", { name: "Reintentar" }).click();
+  await expect(page.locator("h1")).toHaveText("Acceso institucional");
+  await expect(page.locator("header")).toHaveCount(0);
 });

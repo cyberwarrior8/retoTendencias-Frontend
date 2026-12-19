@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { UserManager } from "oidc-client-ts";
+import type { User, UserManager } from "oidc-client-ts";
 import { createClient, type AccessFailure } from "../../shared/api/client";
 import { readSession } from "../../shared/api/contract/session";
 import type { PortalAccess } from "../../shared/auth/context";
@@ -33,11 +33,18 @@ export function SessionProvider({ manager, base }: Props) {
     const callback = location.pathname === "/callback";
     const href = location.href;
     if (callback) history.replaceState(null, "", "/");
+    let user: User | null;
     try {
-      const user = callback
+      user = callback
         ? await manager.signinRedirectCallback(href)
         : await manager.getUser();
+    } catch {
       if (signal.aborted) return;
+      if (callback) void manager.removeUser();
+      return reset("failed");
+    }
+    if (signal.aborted) return;
+    try {
       if (!user) return reset("anonymous");
       if (callback) history.replaceState(null, "", "/" + destination(user.state));
       if (!user.access_token || !user.expires_at || user.expired)
@@ -48,9 +55,7 @@ export function SessionProvider({ manager, base }: Props) {
       });
       if (!signal.aborted) render({ session, api });
     } catch {
-      if (signal.aborted) return;
-      if (callback) void manager.removeUser();
-      reset("failed");
+      if (!signal.aborted) reset("failed");
     }
   }
 
