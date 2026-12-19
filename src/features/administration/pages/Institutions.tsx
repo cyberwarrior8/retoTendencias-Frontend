@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { Badge, Dialog, Notice } from "../../../shared/ui";
+import { PrecisionError } from "../api/parameters";
 import { registry, type Institution } from "../api/institutions";
 import { InstitutionForm } from "../components/InstitutionForm";
 import { failure } from "../model/institutions";
@@ -25,8 +26,9 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
     let current = true;
     service.list().then(value => {
       if (current) setRows(value);
-    }).catch(() => {
-      if (current) setError("No se pudieron cargar las instituciones. Revisa tu conexión.");
+    }).catch(error => {
+      if (current) setError(error instanceof PrecisionError ? error.message
+        : "No se pudieron cargar las instituciones. Revisa tu conexión.");
     });
     return () => { current = false; };
   }, [service, request]);

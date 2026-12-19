@@ -125,3 +125,38 @@ test("permiso de consulta, error de lectura y recuperación", async ({ page }) =
   await expect(page.getByLabel("Nombre")).toHaveAttribute("readonly", "");
   await expect(page.getByRole("button", { name: "Guardar cambios" })).toHaveCount(0);
 });
+
+test("RF-001 · modificar el nombre conserva las cifras de los parámetros anidados", async ({ page }) => {
+  test.skip(!process.env.PLATFORM, "Requiere el operador de BE-01-02");
+  const code = "CIFRAS-" + Date.now();
+  const input = '{"umbral":1e400,"tasas":[1e-400],"detalle":{"precio":99999999999999.99,"id":9007199254740993}}';
+  const row = page.getByRole("article").filter({ hasText: code });
+  const submit = page.getByRole("button", { name: "Guardar cambios" });
+  await page.goto("/#instituciones");
+  await access(page, "plataforma", "PLATFORM");
+  await page.getByRole("button", { name: "Nueva institución" }).click();
+  await page.getByLabel("Código").fill(code);
+  await page.getByLabel("Nombre").fill("Prueba de precisión");
+  await page.getByLabel("Dominio").fill(code.toLowerCase() + ".example.invalid");
+  await page.getByLabel("Ejercicio fiscal").fill("2026");
+  await page.getByLabel("Parámetros").fill(input);
+  const sent = page.waitForRequest(r => r.method() === "POST" && r.url().endsWith("/instituciones"));
+  await submit.click();
+  expect((await sent).postData()).toContain(input);
+  await expect(row).toContainText("Prueba de precisión");
+  await page.reload();
+  await row.getByRole("button", { name: "Editar" }).click();
+  const persisted = await page.getByLabel("Parámetros").inputValue();
+  // jsonb normaliza el exponente en PostgreSQL.
+  for (const literal of ["1" + "0".repeat(400), "0." + "0".repeat(399) + "1", "99999999999999.99", "9007199254740993"])
+    expect(persisted).toContain(literal);
+  await page.getByLabel("Nombre").fill("Cambio de nombre");
+  const update = page.waitForRequest(r => r.method() === "PUT" && r.url().includes("/instituciones/"));
+  await submit.click();
+  const body = (await update).postData();
+  expect(body).toContain(persisted.replace(/\s/g, ""));
+  await expect(row).toContainText("Cambio de nombre");
+  await page.reload();
+  await row.getByRole("button", { name: "Editar" }).click();
+  await expect(page.getByLabel("Parámetros")).toHaveValue(persisted);
+});
