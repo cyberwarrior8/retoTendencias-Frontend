@@ -1,0 +1,25 @@
+.review-file .metric {
+  flex-wrap: wrap;
+  margin: 18px 0;
+  font-variant-numeric: tabular-nums;
+}
+.review-note {
+  background: var(--bg);
+  border-left: 4px solid var(--accent);
+  padding: 16px;
+  border-radius: 4px 14px 14px 4px;
+}
+.review-note h3 {
+  margin: 0;
+}
+.review-note p, .review-preserved {
+  white-space: pre-wrap;
+}
+.review-file .review-action, .review-file .review-lines, .review-file .review-history {
+  border-top: 1px solid var(--line);
+  margin-top: 22px;
+  padding-top: 12px;
+}
+.review-action textarea {
+  min-height: 92px;
+}

@@ -4,7 +4,7 @@ import { Institutions, Organization, Users } from "../../features/administration
 import { CaptureWindow, Periods, type Period } from "../../features/periods";
 import { CatalogPage } from "../../features/catalog";
 import { BudgetOverview } from "../../features/budget";
-import { Drafts } from "../../features/requisitions";
+import { CorrectionsPage, Drafts } from "../../features/requisitions";
 import { navigation } from "../routes/protected";
 
 type Props = PortalAccess & {
@@ -19,7 +19,7 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
   const [warning, warn] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const platform = session.tenantId === "0";
-  const { menu, current } = navigation(session.permisos, hash, platform, session.departamentoId);
+  const { menu, current } = navigation(session.permisos, hash, platform, session.departamentoId, session.rol);
   // Solo las salidas voluntarias pasan por este aviso. Una sesión invalidada desmonta el portal.
   useLayoutEffect(() => {
     const entry = window.navigation?.currentEntry?.index;
@@ -87,6 +87,8 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
             <Users refreshAccess={refresh} />
           ) : current.id === "periodos" ? (
             <Periods selection={period} update={setPeriod} refreshAccess={refresh} />
+          ) : current.id === "correcciones" ? (
+            <CorrectionsPage warn={warn} refreshAccess={refresh} />
           ) : current.id === "requerimientos" ? (
             <Drafts warn={warn} period={period?.tenantId === session.tenantId ? period.periodoId : undefined} refreshAccess={refresh}>
               {period?.tenantId === session.tenantId && <CaptureWindow period={period} update={setPeriod} />}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import { confirmed, type Attempt, type Header, type Options, type Service } from "../api/headers";
 import { attempt, fields, fixed, initial, merge, problem, select, validate, values, type Failure } from "../model/headers";
@@ -6,11 +6,12 @@ import { Changes, HeaderFields, Summary } from "./HeaderFields";
 
 type Props = {
   service: Service; options: Options; opened?: Header; period?: string;
-  close: () => void; showDetail: (id: string) => void;
+  close: () => void; showDetail?: (id: string) => void;
+  warn?: (message: string | null) => void; verify?: () => Promise<boolean>;
 };
 type Pending = { request: Attempt; missing?: boolean; saved?: Header };
 
-export function HeaderEditor({ service, options, opened, period, close, showDetail }: Props) {
+export function HeaderEditor({ service, options, opened, period, close, showDetail, warn, verify }: Props) {
   const [refs, replace] = useState(options);
   const [source, edit] = useState(opened);
   const [draft, setDraft] = useState(() => opened ? values(opened) : initial(options, period));
@@ -25,6 +26,14 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
   useEffect(() => { title.current?.focus(); }, []);
   const feedback = useRef<HTMLParagraphElement>(null);
   const unavailable = source && !refs.periodos.some(p => p.id === source.periodoId && p.parent === source.ejercicioId);
+  const correction = opened && opened.estado !== "borrador";
+  const dirty = source && fields.some(f => values(source)[f] !== draft[f]);
+  const warning = pending || busy ? "Falta verificar una operación de cabecera. ¿Quieres salir?" :
+    dirty ? "Se perderán los cambios de cabecera sin guardar. ¿Quieres salir?" : null;
+  useLayoutEffect(() => {
+    warn?.(warning);
+    return () => warn?.(null);
+  }, [warning, warn]);
 
   useEffect(() => {
     if (busy) return;
@@ -50,7 +59,8 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
       if (latest && source) {
         if (BigInt(latest.revision) <= BigInt(source.revision)) throw new Error("Revisión antigua");
         compare(latest);
-        fail({ message: "Otra sesión modificó el borrador. Se conservó tu propuesta." });
+        fail({ message: correction ? "Otra sesión modificó la solicitud. Se conservó tu propuesta."
+          : "Otra sesión modificó el borrador. Se conservó tu propuesta." });
       } else {
         const invalid = validate(next, draft);
         if (invalid) fail(invalid);
@@ -75,7 +85,8 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
       track(undefined);
       edit(latest);
       setDraft(values(latest));
-      report(receipt.revision === latest.revision ? "Borrador guardado. Revisión " + latest.revision + "." :
+      report(receipt.revision === latest.revision ?
+        (correction ? "Cabecera guardada. Revisión " : "Borrador guardado. Revisión ") + latest.revision + "." :
         "Guardaste la revisión " + receipt.revision + ". Otra edición posterior dejó vigente la revisión " + latest.revision + ".");
     } catch (error) {
       const missing = !receipt && error instanceof ApiError && error.status === 404;
@@ -89,6 +100,15 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
 
   async function save(request: Attempt) {
     start();
+    if (verify) {
+      try {
+        if (!await verify()) return;
+      } catch {
+        fail({ message: "No se pudo verificar el acceso. Se conservó tu propuesta." });
+        wait(false);
+        return;
+      }
+    }
     try {
       const saved = await service.save(request);
       await resolve(request, saved);
@@ -125,11 +145,14 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
   }}>
     <div className="toolbar">
       <h2 tabIndex={-1} ref={title}>
-        {source ? "Cabecera del borrador" : "Nuevo requerimiento"}
+        {correction ? "Cabecera de la solicitud" : source ? "Cabecera del borrador" : "Nuevo requerimiento"}
       </h2>
-      <button type="button" onClick={close} disabled={busy}>Volver a borradores</button>
+      <button type="button" disabled={busy} onClick={() => {
+        if (!correction || !warning || window.confirm(warning)) close();
+      }}>{correction ? "Volver al expediente" : "Volver a borradores"}</button>
     </div>
     {source && <Summary row={source} />}
+    {correction && <p>Guardar la cabecera deja la solicitud en Observado. Confirma la corrección desde el expediente.</p>}
     <p>{source ? "El ejercicio, el periodo y el departamento se conservan al editar."
       : "El ejercicio, el periodo y el departamento son obligatorios."} Completa los demás campos antes de enviar a revisión.</p>
     {unavailable && <p className="error">El periodo ya no admite captura. Puedes consultar la cabecera.</p>}
@@ -168,11 +191,11 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
         }} />
     </fieldset>
     {!stale && !pending && <div className="actions">
-      {source && <button type="button" disabled={busy || fields.some(f => values(source)[f] !== draft[f])}
+      {source && showDetail && <button type="button" disabled={busy || dirty}
         onClick={() => showDetail(source.requerimientoId)}>Detalle trimestral</button>}
       <button type="button" disabled={busy} onClick={() => reload()}>Actualizar opciones</button>
       {!unavailable && <button className="primary" disabled={busy || !refs.periodos.length || !refs.departamentos.length}>
-        Guardar borrador
+        {correction ? "Guardar cabecera" : "Guardar borrador"}
       </button>}
     </div>}
   </form>;

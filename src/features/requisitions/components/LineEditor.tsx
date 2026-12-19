@@ -3,6 +3,7 @@ import { usePortal } from "../../../shared/auth/context";
 import { Dialog } from "../../../shared/ui";
 import { canWrite } from "../api/headers";
 import type { Details } from "../api/lines";
+import type { Ticket } from "../api/corrections";
 import { canSend, fromCatalog, preview, quarters, sameLines } from "../model/lines";
 import { editable, labels } from "../model/headers";
 import { lineCount, Summary } from "./HeaderFields";
@@ -14,7 +15,7 @@ import "./lines.css";
 
 type Nav = { service: Details; verify: () => Promise<boolean>; close: () => void };
 
-export function Queue({ service, verify, close }: Nav) {
+export function Queue({ service, verify, close, history }: Nav & { history?: (row: Ticket) => void }) {
   const [rows, show] = useState<Awaited<ReturnType<Details["queue"]>>>();
   const [error, fail] = useState(false);
   const [attempt, refresh] = useState(0);
@@ -44,6 +45,7 @@ export function Queue({ service, verify, close }: Nav) {
         <small>{lineCount(Number(row.numeroLineas))} · Total anual {row.montoAnual} {row.moneda}</small>
       </div>
       <strong>En revisión</strong>
+      {history && <button onClick={() => history(row)}>Ver historial</button>}
     </article>)}
     <div className="actions">
       <button disabled={!rows && !error} onClick={() => {
@@ -55,10 +57,11 @@ export function Queue({ service, verify, close }: Nav) {
 
 type DialogName = "add" | "replace" | "delete" | "send" | "exit";
 
-export function LineEditor({ service, id, verify, close, queue, warn }: Nav & {
-  id: string; queue: () => void; warn: (message: string | null) => void;
-}) {
+export function LineEditor({ service, id, verify, close, queue, warn, correction }: Nav & {
+  id: string; warn: (message: string | null) => void;
+} & ({ correction: true; queue?: undefined } | { correction?: false; queue: () => void })) {
   const { session } = usePortal();
+  const back = correction ? "Volver al expediente" : "Volver a borradores";
   const writer = canWrite(session);
   const catalog = writer && session.permisos.includes("catalogo.consultar");
   const editor = useLines(id, service, verify);
@@ -114,9 +117,10 @@ export function LineEditor({ service, id, verify, close, queue, warn }: Nav & {
   return <section className="surface draft-editor line-editor">
     <div className="toolbar">
       <h2 tabIndex={-1} ref={title}>Detalle trimestral</h2>
-      <button disabled={busy} onClick={() => warning ? open("exit") : close()}>Volver a borradores</button>
+      <button disabled={busy} onClick={() => warning ? open("exit") : close()}>{back}</button>
     </div>
     {source && <Summary row={source.header} />}
+    {correction && <p>Guardar el detalle deja la solicitud en Observado. Confirma la corrección desde el expediente.</p>}
     {busy && <p role="status">Consultando al servidor…</p>}
     {!busy && !!(issue || notice) && <p id="line-feedback" tabIndex={-1} ref={feedback}
       role={issue ? "alert" : "status"} className={issue ? "error" : ""}>
@@ -159,7 +163,7 @@ export function LineEditor({ service, id, verify, close, queue, warn }: Nav & {
             </option>)}
           </select>
         </label> : <p>El detalle está vacío.</p>}
-        {writer && <button disabled={locked || dirty} onClick={() => showImport(true)}>Importar líneas</button>}
+        {writer && !correction && <button disabled={locked || dirty} onClick={() => showImport(true)}>Importar líneas</button>}
         {catalog && <button disabled={locked || lines.length >= 5000} onClick={() => open("add")}>Agregar línea</button>}
       </div>
       {line && <>
@@ -188,7 +192,7 @@ export function LineEditor({ service, id, verify, close, queue, warn }: Nav & {
       <div className="actions">
         {writer && <button disabled={!dirty || locked} className={dirty ? "primary" : ""}
           onClick={() => editor.start()}>Guardar detalle</button>}
-        {canSend(session) && <button className={!dirty && lines.length ? "primary" : ""}
+        {!correction && canSend(session) && <button className={!dirty && lines.length ? "primary" : ""}
           disabled={dirty || locked || !lines.length} onClick={() => open("send")}>Enviar a revisión</button>}
       </div>
     </>}
@@ -214,11 +218,11 @@ export function LineEditor({ service, id, verify, close, queue, warn }: Nav & {
         <button className="primary" onClick={() => { cancel(); editor.start(reason); }}>Confirmar envío</button>
       </div>
     </Dialog>}
-    {modal === "exit" && <Dialog title="Volver a borradores" close={cancel}>
+    {modal === "exit" && <Dialog title={back} close={cancel}>
       <p>{warning}</p>
       <div className="actions">
         <button onClick={cancel}>Seguir aquí</button>
-        <button onClick={close}>Volver a la lista</button>
+        <button onClick={close}>{correction ? "Descartar y volver" : "Volver a la lista"}</button>
       </div>
     </Dialog>}
   </section>;

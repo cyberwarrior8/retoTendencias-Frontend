@@ -50,7 +50,7 @@ export function checkResult(value: unknown, source: Header, action: Intent): Res
         !text(receipt.instante) || BigInt(key(receipt.revisionActual)) !== revision) invalid();
     return { type: "send", receipt: { ...receipt, revisionActual: revision.toString() } };
   }
-  const result = readDetail(value, source.requerimientoId);
+  const result = readDetail(value, source.requerimientoId, source.estado === "borrador" ? "borrador" : "observado");
   if (BigInt(result.revision) !== revision || result.currency !== source.moneda ||
       result.lines.length !== action.data.lineas.length) invalid();
   result.lines.forEach((line, index) => {
@@ -75,9 +75,8 @@ export function detailService(api: ApiClient, session: Session, lifetime: AbortS
   return {
     imports: imports(api, session, lifetime),
     async snapshot(id: string): Promise<Snapshot> {
-      const [header, detail] = await Promise.all([
-        headers.detail(id), api(path(id) + "/lineas", value => readDetail(value, id), options()),
-      ]);
+      const header = await headers.detail(id);
+      const detail = await api(path(id) + "/lineas", value => readDetail(value, id, header.estado), options());
       if (header.revision !== detail.revision || header.montoAnual !== detail.annual ||
           header.moneda !== detail.currency || header.numeroLineas !== detail.lines.length)
         throw new ApiError(409, { code: "REVISION_OBSOLETA" });
