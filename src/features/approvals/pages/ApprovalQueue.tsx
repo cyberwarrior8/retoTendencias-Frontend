@@ -1,0 +1,109 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePortal } from "../../../shared/auth/context";
+import { Pager } from "../../../shared/ui";
+import { reviewStates } from "../../requisitions";
+import { approvals, type Entry, type Receipt } from "../api/approvals";
+import { DecisionPanel } from "../components/DecisionPanel";
+import { allowed, stage } from "../model/decisions";
+import "./approvals.css";
+
+type Props = { refreshAccess: () => void; warn: (message: string | null) => void };
+
+export function ApprovalQueue({ refreshAccess, warn }: Props) {
+  const { session, api } = usePortal();
+  const queue = stage(session);
+  const [lifetime] = useState(() => new AbortController());
+  const service = useMemo(() => approvals(api, session, lifetime.signal), [api, session, lifetime]);
+  const [rows, show] = useState<Entry[]>();
+  const [opened, open] = useState<Entry>();
+  const [receipt, confirm] = useState<Receipt>();
+  const [error, fail] = useState(false);
+  const [page, select] = useState(1);
+  const [filter, type] = useState("");
+  const [attempt, refresh] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const size = 12;
+
+  const verify = useCallback(async () => {
+    const same = await service.verify();
+    if (!same && !lifetime.signal.aborted) refreshAccess();
+    return same && !lifetime.signal.aborted;
+  }, [service, lifetime, refreshAccess]);
+
+  useEffect(() => () => lifetime.abort(), [lifetime]);
+  useEffect(() => {
+    if (!queue) return;
+    let active = true;
+    async function load() {
+      if (!await verify() || !active) return;
+      const result = await service.queue();
+      if (active) show(result);
+    }
+    load().catch(() => { if (active) fail(true); });
+    return () => { active = false; };
+  }, [attempt, service, verify, queue?.state]);
+
+  useEffect(() => { if (attempt) heading.current?.focus(); }, [attempt]);
+  if (!queue) return <p role="alert">Tu perfil no admite la consulta de aprobaciones.</p>;
+
+  function reload(result?: Receipt) {
+    open(undefined);
+    confirm(result);
+    show(undefined);
+    select(1);
+    fail(false);
+    refresh(n => n + 1);
+  }
+
+  if (opened) return <DecisionPanel entry={opened} service={service} verify={verify} warn={warn} close={reload} />;
+
+  const matching = rows?.filter(r => [r.requerimientoId, r.anio, r.departamentoId, r.periodoId]
+    .some(text => String(text).toLowerCase().includes(filter.trim().toLowerCase())));
+  const pages = Math.ceil((matching?.length ?? 0) / size);
+  const busy = !rows && !error;
+
+  return <section className="surface approval-list">
+    <div className="toolbar">
+      <h2 tabIndex={-1} ref={heading}>{queue.title}</h2>
+      <button disabled={busy} onClick={() => reload(receipt)}>{error ? "Reintentar consulta" : "Actualizar bandeja"}</button>
+    </div>
+    {receipt && <div className="decision-result" role="status">
+      <strong>{reviewStates[receipt.estado]} · Revisión {receipt.revisionActual} · {receipt.montoAnual} {receipt.moneda}</strong>
+      <small>ID {receipt.requerimientoId} · Referencia {receipt.referenciaOperacion}</small>
+      {receipt.accion === "AprobarPresupuesto" && <span>Reserva confirmada en los techos aplicables.</span>}
+    </div>}
+    <div className="approval-filters">
+      <div>
+        <strong>{session.departamentoId ? "Departamento " + session.departamentoId : session.institucion}</strong>
+        <small>{!allowed(session).length ? "Solo consulta" : session.rol === "director"
+          ? "Solicitudes de las áreas a tu cargo" : "Solicitudes aprobadas por el área"}</small>
+      </div>
+      <label>Buscar por ID, año, periodo o departamento
+        <input type="search" value={filter} onChange={e => { type(e.target.value); select(1); }} disabled={busy} />
+      </label>
+    </div>
+    {busy && <p aria-live="polite">Consultando solicitudes…</p>}
+    {error && <p className="error" role="alert">No se pudo actualizar la bandeja. Vuelve a consultar la lista.</p>}
+    {matching && <p aria-live="polite">{!rows?.length ? "No hay solicitudes pendientes en tu ámbito."
+      : !matching.length ? "No hay coincidencias. Prueba otra búsqueda."
+      : matching.length === 1 ? "1 solicitud pendiente" : matching.length + " solicitudes pendientes"}</p>}
+    {matching?.slice((page - 1) * size, page * size).map(row =>
+      <article key={row.requerimientoId} className="approval-entry">
+        <div>
+          <strong>{row.anio} · Departamento {row.departamentoId} · Periodo {row.periodoId}</strong>
+          <small>{reviewStates[row.estado]} · Revisión {row.revisionActual} · ID {row.requerimientoId}</small>
+        </div>
+        <div className="approval-amount">
+          <strong>{row.montoAnual} {row.moneda}</strong>
+          <small>{row.numeroLineas} {row.numeroLineas === 1 ? "línea" : "líneas"}</small>
+        </div>
+        {session.rol !== "consultor" &&
+          <button onClick={() => open(row)} aria-label={"Revisar solicitud " + row.requerimientoId}>Revisar solicitud</button>}
+      </article>)}
+    {pages > 1 && <Pager page={page} total={pages} change={select} />}
+    <div className="actions">
+      {filter && <button onClick={() => { type(""); select(1); }}>Limpiar búsqueda</button>}
+      <button disabled={busy} onClick={refreshAccess}>Actualizar acceso</button>
+    </div>
+  </section>;
+}

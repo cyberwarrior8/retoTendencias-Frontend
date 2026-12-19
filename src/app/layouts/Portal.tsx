@@ -5,6 +5,7 @@ import { CaptureWindow, Periods, type Period } from "../../features/periods";
 import { CatalogPage } from "../../features/catalog";
 import { BudgetOverview } from "../../features/budget";
 import { CorrectionsPage, Drafts } from "../../features/requisitions";
+import { ApprovalQueue } from "../../features/approvals";
 import { navigation } from "../routes/protected";
 
 type Props = PortalAccess & {
@@ -75,6 +76,8 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
               <p>Tu perfil no tiene acceso a la página solicitada.</p>
               <a href="#inicio">Volver al inicio</a>
             </section>
+          ) : current.id === "bandeja" ? (
+            <ApprovalQueue warn={warn} refreshAccess={refresh} />
           ) : current.id === "catalogo" ? (
             <CatalogPage />
           ) : current.id === "techos" ? (
