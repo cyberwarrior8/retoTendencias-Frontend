@@ -1,8 +1,9 @@
 import type { components } from "../../../shared/api/contract/openapi";
 import { id } from "../../../shared/api/contract/id";
-import { numberLiteral, parseExact } from "../../../shared/api/contract/numbers";
+import { parseExact } from "../../../shared/api/contract/numbers";
 import type { ApiClient } from "../../../shared/api/client";
 import type { Period } from "../../periods";
+import { cents, count, identity, key, optional, quarter, requireValue, stamp, text, uuid } from "./values";
 
 type Schema = components["schemas"];
 type Scope = Pick<Period, "tenantId" | "ejercicioId" | "periodoId" | "moneda">;
@@ -11,28 +12,6 @@ export type Preview = ReturnType<typeof readPreview>;
 export type Snapshot = ReturnType<typeof readSnapshot>;
 export type Receipt = ReturnType<typeof readReceipt>;
 
-function requireValue(ok: unknown): asserts ok {
-  if (!ok) throw new Error("El resultado del corte no se pudo conciliar");
-}
-const key = (value: unknown) => id(numberLiteral(value));
-const optional = (value: unknown) => value === null ? null : key(value);
-const text = (value: string) => typeof value === "string" && !!value.trim();
-const stamp = (value: string) => text(value) && Number.isFinite(Date.parse(value));
-const uuid = (value: string) => text(value) &&
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
-const count = (value: unknown) => {
-  requireValue(Number.isSafeInteger(value) && Number(value) >= 0);
-  return Number(value);
-};
-function quarter(value: unknown) {
-  const result = count(value);
-  requireValue(result >= 1 && result <= 4);
-  return result;
-}
-function cents(amount: string) {
-  requireValue(typeof amount === "string" && /^\d{1,30}\.\d{2}$/.test(amount));
-  return BigInt(amount.replace(".", ""));
-}
 const states = ["borrador", "en_revision", "observado", "corregido", "aprobado_area",
   "aprobado_presupuesto", "rechazado"];
 
@@ -51,11 +30,6 @@ export function readPreview(value: unknown, period: Scope) {
       numeroLineas: count(row.numeroLineas) };
   });
   return { ...period, estadoPeriodo: data.estadoPeriodo, revisionPeriodo: key(data.revisionPeriodo), requerimientos };
-}
-
-function identity(row: { requerimientoId: string; lineaId: string; trimestre: number | string }) {
-  requireValue(text(row.requerimientoId) && uuid(row.lineaId));
-  return JSON.stringify([row.requerimientoId, row.lineaId, quarter(row.trimestre)]);
 }
 
 // Reconciliar centavos sin convertir importes a punto flotante ni sumar dos veces un mismo origen.

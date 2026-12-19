@@ -1,0 +1,58 @@
+.version-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+  margin-block: 1rem;
+}
+.version-pair > div,
+.version-event,
+.version-confirmed {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-block-end: 0.75rem;
+}
+.version-pair > .published-plan,
+.version-confirmed {
+  background: var(--tint);
+}
+.versions-list > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 1rem;
+  border-block-start: 1px solid var(--line);
+  padding: 0.875rem;
+}
+.versions-list .selected {
+  background: var(--bg);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.version-workspace h3 {
+  margin-block: 1.5rem 0.75rem;
+}
+.version-workspace p {
+  margin-block: 0.5rem;
+}
+.version-workspace .plan-motive {
+  white-space: pre-wrap;
+}
+.version-workspace .plan-filters {
+  margin-block: 1.25rem;
+}
+.version-diff article {
+  padding-block: 1rem;
+  border-block-start: 1px solid var(--line);
+}
+.version-workspace dialog .actions {
+  margin-top: 1rem;
+}
+@media (max-width: 46rem) {
+  .versions-list > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  .versions-list button {
+    width: 100%;
+  }
+}

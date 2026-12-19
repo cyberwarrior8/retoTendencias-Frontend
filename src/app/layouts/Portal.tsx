@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PortalContext, type PortalAccess } from "../../shared/auth/context";
 import { Institutions, Organization, Users } from "../../features/administration";
 import { CaptureWindow, Periods, type Period } from "../../features/periods";
@@ -7,9 +7,17 @@ import { BudgetOverview } from "../../features/budget";
 import { AuditPage } from "../../features/audit";
 import { CorrectionsPage, Drafts } from "../../features/requisitions";
 import { ApprovalQueue } from "../../features/approvals";
-import { Consolidation } from "../../features/plans";
 import { Notifications } from "../../features/notifications";
 import { navigation } from "../routes/protected";
+
+function PlanUnavailable() {
+  return <p role="alert">No se pudo cargar el módulo de planes. Revisa la conexión y vuelve a cargar el portal.</p>;
+}
+const plans = (): Promise<typeof import("../../features/plans")> => import("../../features/plans").catch(() => ({
+  Consolidation: PlanUnavailable, Versions: PlanUnavailable,
+}));
+const Consolidation = lazy(async () => ({ default: (await plans()).Consolidation }));
+const Versions = lazy(async () => ({ default: (await plans()).Versions }));
 
 type Props = PortalAccess & {
   refresh: () => void;
@@ -87,8 +95,12 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
             <AuditPage refreshAccess={refresh} />
           ) : current.id === "techos" ? (
             <BudgetOverview refreshAccess={refresh} />
-          ) : current.id === "consolidacion" ? (
-            <Consolidation warn={warn} />
+          ) : current.id === "consolidacion" || current.id === "versiones" ? (
+            <Suspense fallback={<p role="status">Cargando planes…</p>}>
+              {current.id === "consolidacion" ? <Consolidation warn={warn} /> :
+                <Versions warn={warn} refreshAccess={refresh}
+                  key={JSON.stringify([session.tenantId, session.sujeto, session.rol, session.permisos])} />}
+            </Suspense>
           ) : current.id === "instituciones" ? (
             <Institutions refreshAccess={refresh} />
           ) : current.id === "organizacion" ? (
