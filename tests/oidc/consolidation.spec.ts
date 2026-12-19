@@ -64,8 +64,13 @@ test("una ejecución en curso o con origen contradictorio no se presenta como ve
   await expect(page.getByText(/2 elegibles de 3/)).toBeVisible();
   let attempt: Record<string, unknown>;
   let polls = 0;
+  let release!: () => void;
+  const hold = new Promise<void>(resolve => { release = resolve; });
+  const commands: unknown[] = [];
   await page.route("**/consolidaciones", async route => {
     attempt = route.request().postDataJSON();
+    commands.push(attempt);
+    if (commands.length === 2) await hold;
     return route.abort();
   });
   await page.route("**/consolidaciones/*", async route => {
@@ -85,6 +90,21 @@ test("una ejecución en curso o con origen contradictorio no se presenta como ve
   await expect(page.getByRole("alert")).toContainText("datos incompatibles");
   await expect(page.getByRole("region", { name: "Versión consolidada" })).toHaveCount(0);
   await expect(page.getByText("Actualizar elegibilidad")).toBeEnabled();
+
+  await page.getByText("Reintentar con la misma referencia").click();
+  await expect(page.getByText("Generando la versión…")).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  const prompt = page.waitForEvent("dialog");
+  const navigate = page.getByRole("link", { name: "Mi acceso" }).click();
+  const dialog = await prompt;
+  expect(dialog.message()).toContain("corte pendiente");
+  await dialog.dismiss();
+  await navigate;
+  await expect(page).toHaveURL(/#consolidacion$/);
+  release();
+  await expect(page.getByRole("alert")).toContainText("datos incompatibles");
+  expect(commands).toHaveLength(2);
+  expect(commands[1]).toEqual(commands[0]);
 });
 
 test("sin el rol administrador la ruta queda restringida", async ({ page }) => {
