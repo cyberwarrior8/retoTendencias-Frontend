@@ -16,10 +16,13 @@ export const sections = [
 export function navigation(
   permissions: readonly string[], hash: string, platform = false, department: string | null = null,
 ) {
-  const menu = sections.filter(({ id, permission }) =>
-    (id !== "organizacion" || department === null) &&
-    (!platform || id === "inicio" || id === "instituciones") &&
-    (permissions.includes(permission) || (id === "usuarios" && permissions.includes("usuarios.consultar"))));
+  const menu = sections.filter(({ id, permission }) => {
+    if (platform && id !== "inicio" && id !== "instituciones") return false;
+    if (id === "organizacion" && department !== null) return false;
+    if (id === "periodos") return permissions.includes("periodos.consultar") ||
+      (department === null && permissions.includes(permission));
+    return permissions.includes(permission) || (id === "usuarios" && permissions.includes("usuarios.consultar"));
+  });
   const current = menu.find(({ id }) => "#" + id === (hash || "#inicio"));
   return { menu, current };
 }
