@@ -1,0 +1,111 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { access } from "./support";
+
+const header = "version_plantilla,codigo_insumo,nombre_insumo,descripcion_tecnica,codigo_unspsc,"
+  + "codigo_auxiliar,codigo_unidad,precio_referencia,estado,vigente_desde\n";
+const line = (code: string) => "PACC-CAT-V1," + code + ",Cartulina A3,,14111507,211101,RES,14.05,ACTIVO,2027-01-01\n";
+async function inspect(page: Page, info: TestInfo, name: string) {
+  await page.screenshot({ path: info.outputPath(name + ".png"), fullPage: true });
+  expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
+  const report = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(report.violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
+}
+async function open(page: Page, account = "admin-a", key = "ADMIN_A") {
+  page.setDefaultTimeout(8_000);
+  await page.goto("/#catalogo");
+  await access(page, account, key);
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.getByLabel("Fecha de consulta").fill("2027-01-15");
+  await button("Buscar").click();
+  await expect(page.getByText("Resma de papel", { exact: true })).toBeVisible();
+  return button;
+}
+
+test("catálogo institucional de solo lectura en móvil", async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  const button = await open(page, "planificador-b", "USER_B");
+  await expect(page.getByText("30.00 DOP")).toBeVisible();
+  await expect(button("Nuevo insumo")).toHaveCount(0);
+  await expect(button("Importar archivo")).toHaveCount(0);
+  await expect(button("Editar INS-0001")).toHaveCount(0);
+  await inspect(page, info, "consulta");
+});
+
+test.describe("Cambios de catálogo en base desechable", () => {
+  test.skip(process.env.PACC_CATALOGO_DEMO !== "1", "Requiere un catálogo sintético nuevo");
+
+  test("alta, revisión futura, vigencia e historial", async ({ page }, info) => {
+    const button = await open(page);
+    await expect(page.getByText("12.50 DOP")).toBeVisible();
+    await inspect(page, info, "lista");
+    await button("Nuevo insumo").click();
+    await page.getByLabel("Código del insumo").fill("PAPEL-DEMO");
+    await page.getByLabel("Nombre del insumo").fill("Hojas de prueba");
+    await page.getByLabel("UNSPSC").selectOption("14111507");
+    await page.getByLabel("Auxiliar presupuestario").selectOption("211101");
+    await page.getByLabel("Unidad de medida").selectOption("RES");
+    await page.getByLabel("Precio de referencia").fill("9999999999999999.99");
+    await inspect(page, info, "alta");
+    await button("Guardar insumo").click();
+    await expect(page.getByText("9999999999999999.99 DOP")).toBeVisible();
+    await button("Editar PAPEL-DEMO").click();
+    await page.getByLabel("Estado").selectOption("INACTIVO");
+    await page.getByLabel("Vigente desde").fill("2027-02-01");
+    await button("Guardar insumo").click();
+    await expect(page.getByRole("article")).toHaveCount(2);
+    await expect(page.getByText(/Revisión 2 · INACTIVO/)).toBeVisible();
+    await expect(button("Editar PAPEL-DEMO")).toHaveCount(1);
+    await page.getByLabel("Vista").selectOption("vigentes");
+    await page.getByLabel("Fecha de consulta").fill("2027-01-31");
+    await button("Buscar").click();
+    await expect(page.getByRole("article")).toHaveCount(1);
+    await page.getByLabel("Fecha de consulta").fill("2027-02-01");
+    await button("Buscar").click();
+    await expect(page.getByText(/No hay insumos/)).toBeVisible();
+  });
+
+  test("archivo inválido, código duplicado, carga atómica y recuperación tras perder la respuesta", async ({ page }, info) => {
+    const button = await open(page);
+    await button("Importar archivo").click();
+    const submit = async (content: string) => {
+      await page.getByLabel("Archivo CSV o XLSX").setInputFiles({
+        name: "catalogo.csv", mimeType: "text/csv", buffer: Buffer.from(content),
+      });
+      await button("Validar e importar").click();
+    };
+    await submit("codigo\nX");
+    await expect(page.getByRole("alert")).toContainText("Archivo rechazado");
+    await submit(header + line("CAT-DEMO-A") + line("CAT-DEMO-A"));
+    await expect(page.getByRole("alert")).toContainText("CODIGO_INSUMO_DUPLICADO");
+    await page.setViewportSize({ width: 320, height: 720 });
+    await inspect(page, info, "errores");
+    await page.route("**/catalogo/importaciones?formato=*", async route => {
+      const received = await route.fetch();
+      expect(received.status()).toBe(200);
+      await route.abort();
+    }, { times: 1 });
+    await submit(header + line("CAT-DEMO-A") + line("CAT-DEMO-B"));
+    await button("Consultar confirmación").click();
+    await expect(page.getByText(/2 filas aplicadas/)).toBeVisible();
+    await page.getByText("Ver comprobante").click();
+    await expect(page.getByText("Fila 2 · CAT-DEMO-A · Revisión 1")).toBeVisible();
+    await expect(page.getByRole("article").filter({ hasText: "CAT-DEMO" })).toHaveCount(2);
+    await inspect(page, info, "confirmacion");
+  });
+});
+
+test("una revisión obsoleta conserva la edición sin reenviar", async ({ page }) => {
+  const button = await open(page);
+  await button("Editar INS-0001").click();
+  await page.getByLabel("Nombre del insumo").fill("Nueva propuesta");
+  await page.route("**/catalogo/insumos/INS-0001", route => route.fulfill({
+    status: 409, json: { code: "REVISION_OBSOLETA" },
+  }));
+  await button("Guardar insumo").click();
+  await expect(page.getByRole("alert")).toContainText("conflicto");
+  await expect(page.getByLabel("Nombre del insumo")).toHaveValue("Nueva propuesta");
+  await button("Actualizar lista y descartar cambios").click();
+  await expect(page.getByText("Resma de papel", { exact: true })).toBeVisible();
+});

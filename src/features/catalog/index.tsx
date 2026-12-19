@@ -10,3 +10,4 @@ export function Catalog() {
     </section>
   );
 }
+export { CatalogPage } from "./pages/CatalogPage";

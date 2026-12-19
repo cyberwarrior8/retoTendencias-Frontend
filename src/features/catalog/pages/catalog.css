@@ -1,0 +1,26 @@
+.catalog .actions, .catalog .toolbar, .catalog h3, .catalog dd { margin: 0; }
+.catalog h3 { font-size: 1.125rem; }
+.catalog .toolbar strong { font-variant-numeric: tabular-nums; }
+.catalog article { padding: 20px 0; border-top: 1px solid var(--line); }
+.catalog dl, .catalog-fields, .catalog-filters {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+}
+.catalog dt { font-size: .875rem; color: var(--secondary); }
+.catalog-filters { align-items: end; padding-block: 20px 4px; }
+.catalog input, .catalog textarea { display: block; width: 100%; margin-top: 4px; }
+.catalog fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.catalog legend { padding: 0 0 16px; font-size: 1.25rem; font-weight: 650; }
+.catalog .catalog-wide { grid-column: 1 / -1; }
+.catalog fieldset > .actions, .catalog [role="alert"] { margin: 16px 0; }
+.catalog .catalog-receipt { padding: 16px; border-radius: 10px; background: var(--tint); margin-bottom: 20px; }
+.catalog summary { cursor: pointer; color: var(--accent); padding-block: 10px; }
+.catalog-errors, .catalog details ul { max-height: 16rem; overflow: auto; padding-inline-start: 24px; }
+.catalog-errors li { margin-bottom: .5rem; }
+.catalog .primary:disabled { background: var(--bg); color: var(--secondary); }
+.catalog a { color: var(--accent); }
+@media (max-width: 600px) {
+  .catalog .actions { width: 100%; }
+  .catalog .actions button { flex: auto; }
+}
