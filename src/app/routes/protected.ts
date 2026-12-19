@@ -1,4 +1,5 @@
 import { labels } from "./index";
+import { reportScope } from "../../shared/auth/reports";
 
 export const sections = [
   { id: "inicio", label: "Mi acceso", permission: "sesion.consultar" },
@@ -8,6 +9,7 @@ export const sections = [
   { id: "bandeja", label: "Aprobaciones", permission: "aprobaciones.consultar" },
   { id: "catalogo", label: labels.catalogo, permission: "catalogo.consultar" },
   { id: "techos", label: labels.techos, permission: "techos.consultar" },
+  { id: "panel", label: "Panel de ejecución", permission: "reportes.consultar" },
   { id: "auditoria", label: "Auditoría", permission: "auditoria.consultar" },
   { id: "instituciones", label: "Instituciones", permission: "instituciones.consultar" },
   { id: "usuarios", label: "Usuarios y roles", permission: "usuarios.administrar" },
@@ -31,6 +33,7 @@ export function navigation(
     if (id === "correcciones") return role === "planificador" && !!department && permissions.includes(permission);
     if (id === "bandeja" && !permissions.includes("requerimientos.consultar")) return false;
     if (id === "auditoria") return role === "auditor" && department === null && permissions.includes(permission);
+    if (id === "panel") return reportScope(role, department) && permissions.includes(permission);
     if (id === "organizacion" && department !== null) return false;
     if (id === "versiones") return department === null && permissions.includes(permission);
     if (id === "compras") return role === "compras" && department === null && permissions.includes(permission);

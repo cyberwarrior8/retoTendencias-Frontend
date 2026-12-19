@@ -1369,6 +1369,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reportes/opciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar períodos y departamentos visibles para el usuario */
+        get: operations["OpcionesReporte"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reportes/panel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Conciliar el plan publicado y la ejecución registrada al corte
+         * @description Corte inclusivo ISO 8601 con zona. Trimestre del plan o fecha del pago. Cumplimiento y días de primera recepción por trimestre de orden. Saldo por trimestre de factura. Los porcentajes sin denominador y los indicadores sin datos se devuelven como null.
+         */
+        get: operations["PanelEjecucion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/expedientes/{id}/documentos/{documentoId}/cargas": {
         parameters: {
             query?: never;
@@ -1877,10 +1914,21 @@ export interface components {
             codigo: string;
             nombre: string;
         };
+        DepartamentoPanel: {
+            /** Format: int64 */
+            departamentoId: number | string;
+            nombre: string;
+            total: components["schemas"]["Indicadores"];
+        };
         DepartamentoPresupuestario: {
             /** Format: int64 */
             departamentoId: number | string;
             codigo: string;
+            nombre: string;
+        };
+        DepartamentoReporte: {
+            /** Format: int64 */
+            departamentoId: number | string;
             nombre: string;
         };
         DetalleBorrador: {
@@ -2172,6 +2220,17 @@ export interface components {
             estadoPeriodo: string;
             versiones: components["schemas"]["VersionHistorica"][];
         };
+        Indicadores: {
+            estado: string;
+            planificado: null | string;
+            ejecutado: null | string;
+            desviacion: null | string;
+            porcentajeEjecucion: null | string;
+            variacion: null | string;
+            pendientePago: null | string;
+            cumplimiento: null | string;
+            tiempoMedioDias: null | string;
+        };
         IniciarCompra: {
             /** Format: int64 */
             versionId: number | string;
@@ -2326,6 +2385,10 @@ export interface components {
             areas: components["schemas"]["AreaCaptura"][];
             responsables: components["schemas"]["ResponsableCaptura"][];
         };
+        OpcionesReporte: {
+            periodos: components["schemas"]["PeriodoReporte"][];
+            departamentos: components["schemas"]["DepartamentoReporte"][];
+        };
         OrigenPlan: {
             requerimientoId: string;
             /** Format: uuid */
@@ -2366,6 +2429,20 @@ export interface components {
             /** Format: int64 */
             total: number | string;
             items: components["schemas"]["InsumoCatalogo"][];
+        };
+        PanelEjecucion: {
+            periodo: components["schemas"]["PeriodoReporte"];
+            /** Format: int64 */
+            versionId: null | number | string;
+            /** Format: date-time */
+            corte: string;
+            /** Format: int64 */
+            departamentoId: null | number | string;
+            /** Format: int32 */
+            trimestre: null | number | string;
+            total: components["schemas"]["Indicadores"];
+            trimestres: components["schemas"]["TrimestrePanel"][];
+            departamentos: components["schemas"]["DepartamentoPanel"][];
         };
         Periodo: {
             /** Format: int64 */
@@ -2414,6 +2491,19 @@ export interface components {
             /** Format: date */
             hasta: string;
             moneda: string;
+        };
+        PeriodoReporte: {
+            /** Format: int64 */
+            periodoId: number | string;
+            /** Format: int64 */
+            ejercicioId: number | string;
+            /** Format: int32 */
+            anio: number | string;
+            moneda: string;
+            /** Format: date */
+            desde: string;
+            /** Format: date */
+            hasta: string;
         };
         ProblemaCatalogo: {
             /** Format: int32 */
@@ -2746,6 +2836,11 @@ export interface components {
             moneda: string;
             /** Format: date-time */
             instante: string;
+        };
+        TrimestrePanel: {
+            /** Format: int32 */
+            trimestre: number | string;
+            total: components["schemas"]["Indicadores"];
         };
         Usuario: {
             /** Format: int64 */
@@ -11628,6 +11723,196 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RegistroEjecucion"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    OpcionesReporte: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpcionesReporte"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    PanelEjecucion: {
+        parameters: {
+            query: {
+                periodoId: number | string;
+                departamentoId?: number | string;
+                trimestre?: number | string;
+                moneda?: string;
+                corte?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PanelEjecucion"];
                 };
             };
             /** @description Bad Request */

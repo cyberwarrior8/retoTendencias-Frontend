@@ -18,6 +18,9 @@ const plans = (): Promise<typeof import("../../features/plans")> => import("../.
 }));
 const Consolidation = lazy(async () => ({ default: (await plans()).Consolidation }));
 const Versions = lazy(async () => ({ default: (await plans()).Versions }));
+const Panel = lazy(() => import("../../features/reports")
+  .then(module => ({ default: module.Panel }))
+  .catch(() => ({ default: () => <p role="alert">No se pudo cargar el panel. Vuelve a cargar el portal.</p> })));
 const Purchases = lazy(() => import("../../features/procurement")
   .then(module => ({ default: module.Purchases }))
   .catch(() => ({ default: () => <p role="alert">No se pudo cargar Compras. Vuelve a cargar el portal.</p> })));
@@ -98,6 +101,11 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
             <AuditPage refreshAccess={refresh} />
           ) : current.id === "techos" ? (
             <BudgetOverview refreshAccess={refresh} />
+          ) : current.id === "panel" ? (
+            <Suspense fallback={<p role="status">Cargando el panel…</p>}>
+              <Panel refreshAccess={refresh}
+                key={JSON.stringify([session.tenantId, session.sujeto, session.rol, session.departamentoId, session.permisos])} />
+            </Suspense>
           ) : current.id === "consolidacion" || current.id === "versiones" ? (
             <Suspense fallback={<p role="status">Cargando planes…</p>}>
               {current.id === "consolidacion" ? <Consolidation warn={warn} /> :

@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-const port = process.env.PACC_EJECUCION_DEMO === "1" ? 5201 :
+const port = process.env.PACC_PANEL_DEMO === "1" ? 5203 : process.env.PACC_EJECUCION_DEMO === "1" ? 5201 :
   process.env.PACC_COMPRAS_DEMO === "1" ? 5200 : process.env.PACC_VERSIONES_DEMO === "1" ? 5198 :
   process.env.PACC_AUDITORIA_DEMO === "1" ? 5197 : process.env.PACC_CORRECCIONES_DEMO === "1" ? 5187 : 5173;
 const baseURL = "http://localhost:" + port;
