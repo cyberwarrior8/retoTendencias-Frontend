@@ -10,7 +10,7 @@ BACK = Path(sys.argv[1]).resolve(strict=True)
 sys.path.insert(0, str(BACK / "tests/Pacc.IntegrationTests"))
 from escenario_aprobacion import DIRECTOR, EscenarioAprobacion
 from test_cabeceras import operation
-from test_oidc import dev
+from test_oidc import ORIGIN, dev
 
 
 class Ensayo(EscenarioAprobacion):
@@ -23,6 +23,7 @@ class Ensayo(EscenarioAprobacion):
         super().prepare(db, issuer)
 
     def runTest(self):
+        self.server_config = {"Oidc__Origin": ORIGIN}
         self.ejecutar("026_avisos", self.probar)
 
     def probar(self, db):
