@@ -18,7 +18,8 @@ export function navigation(
 ) {
   const menu = sections.filter(({ id, permission }) =>
     (id !== "organizacion" || department === null) &&
-    (!platform || id === "inicio" || id === "instituciones") && permissions.includes(permission));
+    (!platform || id === "inicio" || id === "instituciones") &&
+    (permissions.includes(permission) || (id === "usuarios" && permissions.includes("usuarios.consultar"))));
   const current = menu.find(({ id }) => "#" + id === (hash || "#inicio"));
   return { menu, current };
 }
