@@ -28,6 +28,30 @@ const form = { numero: "r-2", importe: "3.51", cantidad: "0.75", fecha: "2026-02
 
 afterEach(() => vi.unstubAllGlobals());
 
+test("proveedor y partida forman parte de la orden, del recibo y de la recuperación", () => {
+  const order: Target = { tipo: "orden", origenId: null };
+  const partidas = [{ partidaId: max, codigo: "PT", nombre: "Oficina" }];
+  const data = readExecution({ ...header, partidas }, record);
+  const fields = { ...form, proveedor: "Norte & Este", partidaId: max };
+  const sent = command(data, order, fields);
+  expect(sent.partidaId).toBe(max);
+  expect(sent.proveedor).toBe(fields.proveedor);
+  for (const patch of [{ proveedor: " Norte" }, { proveedor: "Norte\u0085Este" }, { proveedor: "📦".repeat(61) },
+    { partidaId: "1" }]) expect(() => command(data, order, { ...fields, ...patch })).toThrow();
+  expect(() => command(current, target, fields)).toThrow();
+  const saved = { ...raw, ...sent };
+  const confirmed = receipt(saved, data, sent);
+  // Una partida puede cerrarse después de la compra y salir del selector.
+  const latest = readExecution({ ...header, registros: [saved] }, record);
+  expect(reconcile(data, latest, sent)).toEqual(confirmed);
+  for (const patch of [{ proveedor: null }, { partidaId: "1" }]) {
+    expect(() => receipt({ ...saved, ...patch }, data, sent)).toThrow();
+    expect(() => reconcile(data, latest, { ...sent, ...patch })).toThrow();
+  }
+  expect(withOrder.movements[0]).toMatchObject({ proveedor: null, partidaId: null });
+  expect(command(data, order, form)).not.toHaveProperty("partidaId");
+});
+
 test("identificadores int64, centavos y diezmilésimas se conservan al descontar un parcial", () => {
   const importe = "9999999999999999.99";
   const cantidad = "999999999999999999999999.9999";

@@ -1,4 +1,5 @@
 import { instant, type Filters, type Options } from "../model/panel";
+import type { ReactNode } from "react";
 
 type Props = {
   options: Options;
@@ -8,11 +9,12 @@ type Props = {
   busy: boolean;
   scoped: boolean;
   lastCut?: string;
+  dimensions?: ReactNode;
 };
 
-export function PanelFilters({ options, filters, change, apply, busy, scoped, lastCut }: Props) {
+export function PanelFilters({ options, filters, change, apply, busy, scoped, lastCut, dimensions }: Props) {
   const invalid = !!filters.corte && instant(filters.corte) === undefined;
-  return <form className="surface panel-filters" aria-label="Filtros del panel" onSubmit={e => {
+  return <form className="surface panel-filters" aria-label={dimensions ? "Filtros de compras" : "Filtros del panel"} onSubmit={e => {
     e.preventDefault();
     if (!invalid && !busy) apply();
   }}>
@@ -40,6 +42,7 @@ export function PanelFilters({ options, filters, change, apply, busy, scoped, la
         {[1, 2, 3, 4].map(n => <option value={n} key={n}>T{n}</option>)}
       </select>
     </label>
+    {dimensions}
     <div className="panel-cut">
       <label htmlFor="panel-cut">Corte con zona horaria (opcional)</label>
       <input id="panel-cut" value={filters.corte} disabled={busy} aria-describedby="cut-help"
@@ -55,7 +58,7 @@ export function PanelFilters({ options, filters, change, apply, busy, scoped, la
         onClick={() => change({ ...filters, corte: "" })}>Quitar corte</button>}
       {lastCut && filters.corte !== lastCut && <button type="button" disabled={busy}
         onClick={() => change({ ...filters, corte: lastCut })}>Fijar último corte consultado</button>}
-      <button className="primary" disabled={busy || invalid}>Consultar panel</button>
+      <button className="primary" disabled={busy || invalid}>{dimensions ? "Consultar compras" : "Consultar panel"}</button>
     </div>
   </form>;
 }

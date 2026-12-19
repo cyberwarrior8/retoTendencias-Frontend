@@ -34,7 +34,7 @@ const reasons: Record<string, string> = {
 
 export function rejection(error: unknown) {
   if (!(error instanceof ApiError) || ![400, 404, 409, 422].includes(error.status)) return;
-  if (error.status === 404) return "La solicitud o la referencia de origen no está disponible.";
+  if (error.status === 404) return "La solicitud, la partida o la referencia de origen no está disponible.";
   const code = (error.problem as { code?: string } | null)?.code;
   return code && Object.hasOwn(reasons, code) ? reasons[code] :
     "Se rechazó la propuesta. Comprueba los datos y el origen antes de intentarlo otra vez.";

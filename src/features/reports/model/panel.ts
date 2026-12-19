@@ -13,10 +13,10 @@ export type Breakdown = { label: string; total: Indicators };
 export function check(condition: unknown): asserts condition {
   if (!condition) throw new Error("Respuesta del panel incompatible con la consulta");
 }
-const key = (v: unknown) => id(numberLiteral(v));
-const date = (s: string) => typeof s === "string" && /^\d{4}-\d\d-\d\d$/.test(s) && !s.startsWith("0000") &&
+export const key = (v: unknown) => id(numberLiteral(v));
+export const date = (s: string) => typeof s === "string" && /^\d{4}-\d\d-\d\d$/.test(s) && !s.startsWith("0000") &&
   Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
-const unique = (ids: string[]) => new Set(ids).size === ids.length;
+export const unique = (ids: string[]) => new Set(ids).size === ids.length;
 
 // Date.parse solo conserva milisegundos. La API identifica cada corte hasta el microsegundo.
 export function instant(value: string) {
@@ -28,7 +28,7 @@ export function instant(value: string) {
   return BigInt(milliseconds) * 1000n + BigInt((match[3] ?? "").padEnd(6, "0").slice(3));
 }
 
-function readPeriod(p: Schema["PeriodoReporte"]) {
+export function readPeriod(p: Schema["PeriodoReporte"]) {
   const anio = key(p.anio).padStart(4, "0");
   check(anio.length === 4 && typeof p.moneda === "string" && /^[A-Z]{3}$/.test(p.moneda) &&
     date(p.desde) && date(p.hasta) && p.desde <= p.hasta);
@@ -47,6 +47,12 @@ export function readOptions(value: unknown, scope: string | null) {
   check(unique(periodos.map(p => p.periodoId)) && unique(departamentos.map(d => d.departamentoId)));
   if (scope !== null) check(departamentos.length === 1 && departamentos[0].departamentoId === scope);
   return { periodos, departamentos };
+}
+
+export function defaults(options: Options, scope: string | null): Filters {
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Santo_Domingo" }).format(new Date());
+  const current = options.periodos.find(p => p.desde <= today && p.hasta >= today) ?? options.periodos[0];
+  return { periodoId: current.periodoId, departamentoId: scope, trimestre: null, corte: "" };
 }
 
 export function selection(options: Options, scope: string | null, filters: Filters) {

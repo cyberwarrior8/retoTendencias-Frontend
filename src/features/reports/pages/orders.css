@@ -1,0 +1,36 @@
+.order-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.order-totals > div {
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.order-totals dt { font-size: .9rem; color: var(--secondary); }
+.order-totals dd { margin: 4px 0 0; font-size: 1.1rem; font-weight: 700; }
+.order-totals > :last-child { color: var(--paid); }
+.order-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between; }
+.order-header h3, .order-header .actions { margin: 0; }
+.order-export > small { margin-top: 10px; }
+.order-export p { margin-bottom: 0; }
+.order-export .error { margin-bottom: 10px; }
+.order-rows { list-style: none; margin: 14px 0 0; padding: 0; }
+.order-rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(7rem, .6fr);
+  align-items: start;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.order-rows li > strong { text-align: right; }
+.order-rows summary { cursor: pointer; color: var(--accent); padding-block: 5px; font-size: .9rem; }
+@media (max-width: 680px) {
+  .order-rows li { grid-template-columns: 1fr; gap: 6px; }
+  .order-rows li > strong { text-align: left; }
+  .order-header .actions, .order-export button { width: 100%; }
+}

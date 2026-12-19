@@ -3,14 +3,8 @@ import { usePortal } from "../../../shared/auth/context";
 import { reporting, reportError } from "../api/panel";
 import { Results } from "../components/Indicators";
 import { PanelFilters } from "../components/PanelFilters";
-import type { Filters, Options, PanelData } from "../model/panel";
+import { defaults, type Filters, type Options, type PanelData } from "../model/panel";
 import "./panel.css";
-
-function defaults(options: Options, scope: string | null): Filters {
-  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Santo_Domingo" }).format(new Date());
-  const current = options.periodos.find(p => p.desde <= today && p.hasta >= today) ?? options.periodos[0];
-  return { periodoId: current.periodoId, departamentoId: scope, trimestre: null, corte: "" };
-}
 
 export function Panel({ refreshAccess }: { refreshAccess: () => void }) {
   const { api, session } = usePortal();
