@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { readBalances, readCatalog, readOptions, budget, type Filters } from "../../src/features/budget/api/budget";
 import { caption, money } from "../../src/features/budget/model/budget";
 import { createClient } from "../../src/shared/api/client";
-import { parseExact } from "../../src/shared/api/contract/numbers";
+import { readSession } from "../../src/shared/api/contract/session";
 import { navigation } from "../../src/app/routes/protected";
 
 const year = { ejercicioId: "1001", anio: 2026, moneda: "DOP", vigente: true };
@@ -63,17 +63,25 @@ it("descarta respuestas incompletas, de otros filtros o incompatibles con el sal
     expect(() => readBalances([base, dept, { ...missing, ...invalid }], query)).toThrow();
 });
 
-it("conserva los enteros de 64 bits en el filtro y en la consulta autorizada", async () => {
+it("conserva el departamento de 64 bits desde la sesión hasta la consulta autorizada", async () => {
   const id = "9223372036854775807";
-  const options = readOptions(parseExact(JSON.stringify({ ejercicios: [year], departamentos: [department] })
-    .replace('"11"', id)), id);
-  const send = vi.fn(async (_url: URL) => new Response(JSON.stringify([base, dept, missing])
-    .replace('"departamentoId":11', '"departamentoId":' + id)));
+  const principal = { sujeto: "a", rol: "planificador", tenantId: 101, institucion: "A",
+    departamentoId: id, permisos: ["sesion.consultar", "techos.consultar"] };
+  const send = vi.fn(async (url: URL) => {
+    const payload = url.pathname.endsWith("/sesion") ? principal
+      : url.pathname.endsWith("/presupuesto") ? { ejercicios: [year], departamentos: [{ ...department, departamentoId: id }] }
+      : [base, { ...dept, departamentoId: id }, missing];
+    return new Response(JSON.stringify(payload).replace(JSON.stringify(id), id));
+  });
   vi.stubGlobal("fetch", send);
   const controller = new AbortController();
   const api = createClient("http://localhost/api/v1", "demo", controller.signal, vi.fn());
-  const result = await budget(api, id).balances({ ...query, department: options.departments[0] }, controller.signal);
+  const session = await api("sesion", value => readSession(value, "a"));
+  const service = budget(api, session.departamentoId);
+  const options = await service.scopes(controller.signal);
+  const result = await service.balances({ ...query, department: options.departments[0] }, controller.signal);
+  expect(session.departamentoId).toBe(id);
   expect(result[1].departamentoId).toBe(id);
-  expect(send.mock.calls[0][0].toString()).toBe(
+  expect(send.mock.calls[2][0].toString()).toBe(
     "http://localhost/api/v1/presupuesto/1001/disponibilidad?departamentoId=" + id + "&proyectoId=13&fuenteId=27");
 });

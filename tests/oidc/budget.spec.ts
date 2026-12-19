@@ -24,12 +24,24 @@ async function open(page: Page, admin = true) {
 }
 
 test("RF-006 · el planificador solo consulta su departamento", async ({ page }) => {
+  const maximum = process.env.PACC_BUDGET_INT64 === "1";
+  const id = maximum ? "9223372036854775807" : "11";
+  const name = maximum ? "D9 · Departamento Int64" : "D1 · Departamento A1";
   const { row, field } = await open(page, false);
   await expect(field("Departamento").locator("option")).toHaveCount(1);
-  await expect(field("Departamento")).toHaveValue("11");
-  await expect(row("Departamento")).toContainText("D1 · Departamento A1");
+  await expect(field("Departamento")).toHaveValue(id);
+  await expect(row("Departamento")).toContainText(name);
   await expect(page.locator("main")).not.toContainText("Departamento A2");
   await expect(page.locator("main")).not.toContainText("Institución B");
+  await page.getByRole("link", { name: "Mi acceso" }).click();
+  await expect(page.locator("main")).toContainText("Departamento " + id);
+  await page.getByRole("link", { name: "Techos y disponibilidad" }).click();
+  await expect(row("Departamento")).toContainText(name);
+  const reload = page.waitForResponse(response => response.url().endsWith("disponibilidad?departamentoId=" + id));
+  await page.reload();
+  expect((await reload).ok()).toBe(true);
+  await expect(field("Departamento")).toHaveValue(id);
+  await expect(row("Departamento")).toContainText(name);
   await page.route(endpoint, route => route.fulfill({ status: 403 }), { times: 1 });
   await page.getByRole("button", { name: "Actualizar saldos" }).click();
   await expect(page.locator("h1")).toHaveText("Acceso denegado");

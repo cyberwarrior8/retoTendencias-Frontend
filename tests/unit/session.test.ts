@@ -19,6 +19,36 @@ it("valida la sesión y rechaza identificadores que perdieron precisión", () =>
   expect(() => readSession({ ...principal, permisos: [] }, "a")).toThrow();
 });
 
+it("preserva los identificadores numéricos de la sesión al entrar y al revalidar el ámbito", async () => {
+  const raw = JSON.stringify(principal).replace(":101,", ":9223372036854775807,")
+    .replace(":11,", ":9223372036854775806,");
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(raw)));
+  const request = createClient(base, "demo", new AbortController().signal, vi.fn());
+  for (const path of ["sesion", "sesion", "sesion?actualizar=1"]) {
+    const session = await request(path, data => readSession(data, principal.sujeto));
+    expect(session).toMatchObject({ tenantId: "9223372036854775807", departamentoId: "9223372036854775806" });
+  }
+});
+
+it("rechaza un ámbito fuera de Int64, decimal o con exponente sin redondearlo", async () => {
+  const request = createClient(base, "demo", new AbortController().signal, vi.fn());
+  for (const literal of ["9223372036854775808", "11.0000000000000001", "1.1e1"]) {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(principal).replace(":11,", ":" + literal + ","))));
+    await expect(request("sesion", data => readSession(data, principal.sujeto))).rejects.toThrow("Identificador");
+  }
+});
+
+it("admite una sesión ordinaria sin JSON.rawJSON y rechaza identificadores no seguros", async () => {
+  const payload = JSON.stringify(principal);
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response(payload))
+    .mockResolvedValueOnce(new Response(payload.replace(":11,", ":9223372036854775807,"))));
+  vi.stubGlobal("JSON", { parse: JSON.parse, stringify: JSON.stringify });
+  const request = createClient(base, "demo", new AbortController().signal, vi.fn());
+  const read = (value: unknown) => readSession(value, principal.sujeto);
+  await expect(request("sesion", read)).resolves.toMatchObject({ tenantId: "101", departamentoId: "11" });
+  await expect(request("sesion", read)).rejects.toThrow("Identificador");
+});
+
 it("solo la cuenta de plataforma usa el registro sin ámbito institucional", () => {
   const platform = {
     ...principal, tenantId: 0, departamentoId: null, rol: "plataforma",

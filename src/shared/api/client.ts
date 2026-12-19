@@ -1,3 +1,5 @@
+import { parseExact } from "./contract/numbers";
+
 export type AccessFailure = "expired" | "forbidden";
 
 export class ApiError extends Error {
@@ -35,8 +37,12 @@ export function createClient(
       rejectAccess(response.status === 401 ? "expired" : "forbidden");
       throw new ApiError(response.status, null);
     }
+    // El inicio y las revalidaciones de sesión deben interpretar los mismos identificadores.
+    // Si el navegador carece de JSON.rawJSON, readSession aún rechaza números no seguros.
+    const parse = url.pathname === root.pathname + "sesion" && "rawJSON" in JSON && "isRawJSON" in JSON
+      ? parseExact : parseJson;
     const body = response.status === 204 ? null
-      : response.ok && parseJson ? parseJson(await response.text()) : await response.json();
+      : response.ok && parse ? parse(await response.text()) : await response.json();
     requestSignal.throwIfAborted();
     if (!response.ok) throw new ApiError(response.status, body);
     return decode(body);

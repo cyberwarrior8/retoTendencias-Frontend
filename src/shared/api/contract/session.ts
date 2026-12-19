@@ -1,5 +1,6 @@
 // GET /api/v1/sesion · SEC-01-01, e7b6c47
 import { id } from "./id";
+import { numberLiteral } from "./numbers";
 import type { components } from "./openapi";
 
 type Membership = components["schemas"]["SesionAutorizada"];
@@ -22,14 +23,15 @@ export function readSession(value: unknown, subject: string): Session {
     throw new Error("Sesión incompatible");
   }
   // BE-01-02 reserva el ámbito 0 para el registro de instituciones.
-  const platform = (data.tenantId === 0 || data.tenantId === "0") &&
+  const tenantId = numberLiteral(data.tenantId);
+  const platform = (tenantId === 0 || tenantId === "0") &&
     data.rol === "plataforma" && data.permisos.includes("instituciones.plataforma") &&
     data.departamentoId === null;
   return {
     sujeto: data.sujeto,
     institucion: data.institucion,
-    tenantId: platform ? "0" : id(data.tenantId),
-    departamentoId: data.departamentoId === null ? null : id(data.departamentoId),
+    tenantId: platform ? "0" : id(tenantId),
+    departamentoId: data.departamentoId === null ? null : id(numberLiteral(data.departamentoId)),
     rol: data.rol,
     permisos: data.permisos,
   };
