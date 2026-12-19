@@ -5,7 +5,7 @@ import { readSession, type Session } from "../../../shared/api/contract/session"
 import { readSnapshot, type Snapshot } from "./consolidation";
 import { key, requireValue, stamp, text, uuid } from "./values";
 import { readDifferences } from "../model/differences";
-import { actionFor, canRead, readHistory, readPeriods, scope, transitions,
+import { actionFor, canRead, readHistory, readPeriods, recordedReason, scope, transitions,
   type History, type Intent, type Period, type Version } from "../model/versions";
 
 type Schema = components["schemas"];
@@ -26,7 +26,7 @@ function decision(value: unknown, period: Period, row: Version, action: keyof ty
   const rule = transitions[action];
   const result = readResult(data, period, row, rule.revision);
   requireValue(data.accion === action && data.estadoAnterior === rule.from && data.estado === rule.to &&
-    text(data.sujeto) && (data.motivo === null || text(data.motivo)));
+    text(data.sujeto) && (data.motivo === null || recordedReason(data.motivo)));
   return { ...result, action, estado: rule.to, sujeto: data.sujeto, motivo: data.motivo };
 }
 

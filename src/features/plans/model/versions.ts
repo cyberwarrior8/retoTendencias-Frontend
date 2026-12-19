@@ -56,7 +56,7 @@ export function readHistory(value: unknown, period: Period) {
       revision === (estado === "consolidado" ? "1" : estado === "aprobado_autoridad" ? "2" : "3") &&
       uuid(row.referenciaOperacion) && stamp(row.creada) && stamp(row.corte) && text(row.criterios) &&
       row.moneda === period.moneda && cents(row.total) >= 0n && text(row.sujeto) &&
-      (row.motivo === null ? !recuperadaDe : text(row.motivo)) &&
+      (row.motivo === null ? !recuperadaDe : recordedReason(row.motivo)) &&
       (!recuperadaDe || BigInt(recuperadaDe) < BigInt(versionId)));
     prior = versionId;
     published ||= vigente;
@@ -83,8 +83,22 @@ export function actionFor(session: Session, history: History, selected: Version)
   }
 }
 
+// .NET reconoce NEL como espacio. El portal también descarta el BOM al pegar texto.
+function normalizeReason(value: string) {
+  const space = /[\s\u0085]/u;
+  let start = 0;
+  let end = value.length;
+  while (start < end && space.test(value[start])) start++;
+  while (end > start && space.test(value[end - 1])) end--;
+  return value.slice(start, end);
+}
+
+// El servidor conserva los BOM de otros clientes. Leer el original sin volver a recortarlo.
+export const recordedReason = (value: unknown) =>
+  typeof value === "string" && /\P{White_Space}/u.test(value);
+
 export function validateReason(action: Action, value: string) {
-  const reason = value.trim();
+  const reason = normalizeReason(value);
   if (action === "Recuperar" && !reason) return "Indica por qué recuperas este corte.";
   if (Array.from(reason).length > 1000 || reason.includes("\0")) return "Usa hasta 1 000 caracteres válidos.";
 }
@@ -92,7 +106,8 @@ export function validateReason(action: Action, value: string) {
 export function command(session: Session, history: History, selected: Version, action: Action, value: string) {
   requireValue(actionFor(session, history, selected) === action && !validateReason(action, value));
   const latest = history.versiones[0];
-  const fields = { referenciaOperacion: crypto.randomUUID(), revisionEsperada: latest.revision, motivo: value.trim() || null };
+  const fields = { referenciaOperacion: crypto.randomUUID(), revisionEsperada: latest.revision,
+    motivo: normalizeReason(value) || null };
   const data: Schema["RecuperarVersion"] | Schema["AccionVersion"] = action === "Recuperar"
     ? { ...fields, revisionPeriodo: history.revisionPeriodo, versionActualId: latest.versionId }
     : { ...fields, accion: action };
