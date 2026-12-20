@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-const port = process.env.PACC_REPORTES_DEMO === "1" ? 5205 :
+const port = process.env.PACC_AISLAMIENTO === "1" ? 5206 : process.env.PACC_REPORTES_DEMO === "1" ? 5205 :
   process.env.PACC_CU050 ? 5204 : process.env.PACC_PANEL_DEMO === "1" ? 5203 :
   process.env.PACC_EJECUCION_DEMO === "1" ? 5201 :
   process.env.PACC_COMPRAS_DEMO === "1" ? 5200 : process.env.PACC_VERSIONES_DEMO === "1" ? 5198 :
