@@ -7,7 +7,7 @@ from escenario_aprobacion import A, ADMIN, B, DIRECTOR
 from escenario_compras import COMPRAS
 from escenario_documentos import AlmacenTemporal, EscenarioDocumentos, intencion
 from escenario_ejecucion import CONTEXTO_B, documento
-from escenario_operacional import EscenarioOperacional
+from escenario_operacional import EscenarioOperacional, NORTE, SOLO_B, SUR, TALLER
 from escenario_reportes import AUDITOR
 from test_area import approve
 from test_auditoria import AUDIT
@@ -25,7 +25,25 @@ class Aislamiento(PortalCompras, EscenarioOperacional):
     register = EscenarioDocumentos.register
     upload = EscenarioDocumentos.upload
     download = EscenarioDocumentos.download
-    binary = EscenarioDocumentos.binary
+
+    def verificar_respuesta(self, status, body):
+        if status in (403, 404):
+            code, title = {
+                403: ("PERMISO_INSUFICIENTE", "La acción requiere otro permiso."),
+                404: ("NO_ENCONTRADO", "No se encontró el recurso."),
+            }[status]
+            self.assertRegex(body["correlationId"], r"\A[0-9a-f]{32}\Z")
+            self.assertEqual(body, {"status": status, "code": code, "title": title,
+                                    "correlationId": body["correlationId"], "errors": None})
+        return body
+
+    def request(self, account, expected, *args, **kwargs):
+        body = super().request(account, expected, *args, **kwargs)
+        return self.verificar_respuesta(expected, body)
+
+    def binary(self, actor, path, expected, content=None):
+        body = EscenarioDocumentos.binary(self, actor, path, expected, content)
+        return self.verificar_respuesta(expected, body)
 
     @property
     def server_config(self):
@@ -50,7 +68,7 @@ class Aislamiento(PortalCompras, EscenarioOperacional):
             error = self.request(DIRECTOR, 503, ruta + "/acciones", "POST", orden)
             self.assertEqual(error["code"], "AUDITORIA_NO_DISPONIBLE")
             self.assertEqual(self.request(A, 200, ruta + "/cronologia")[-1]["estado"], "en_revision")
-            self.assertEqual(self.request(AUDITOR, 200, self.consulta)["eventos"], [])
+            self.assertEqual(self.request(AUDITOR, 200, self.consulta), {"eventos": [], "siguiente": None})
         finally:
             self.db.sql("ALTER TABLE pacc.evento_auditoria DROP CONSTRAINT ensayo_auditoria")
         recibo = self.request(DIRECTOR, 200, ruta + "/acciones", "POST", orden)
@@ -80,6 +98,9 @@ class Aislamiento(PortalCompras, EscenarioOperacional):
         filtros = {"periodoId": periodo, "corte": archivo.with_suffix(".txt").read_text(encoding="utf-8")}
         informe = self.compras(actor, limite=100, **filtros)
         self.assertEqual((informe["totalFilas"], informe["totales"]), (cantidad, importes))
+        self.assertEqual(len(informe["filas"]), cantidad)
+        proveedores = {NORTE, SUR, TALLER, None} if actor == AUDITOR else {SOLO_B}
+        self.assertEqual({f["proveedor"] for f in informe["filas"]}, proveedores)
         departamentos = {11, 12} if actor == AUDITOR else {22}
         self.assertEqual({f["departamentoId"] for f in informe["filas"]}, departamentos)
         self.compras(otro, 404, **filtros)
@@ -113,7 +134,7 @@ class Aislamiento(PortalCompras, EscenarioOperacional):
         self.adjunto(self.cabecera_11, COMPRAS, B, b"Acta de A")
         self.adjunto(self.cab_b, B, COMPRAS, b"Acta de B")
         self.request(ADMIN, 403, self.consulta)
-        self.assertEqual(self.request(LECTOR_B, 200, self.consulta)["eventos"], [])
+        self.assertEqual(self.request(LECTOR_B, 200, self.consulta), {"eventos": [], "siguiente": None})
         [evento] = self.request(AUDITOR, 200, self.consulta)["eventos"]
         self.assertEqual((evento["actor"], evento["clave"], evento["revision"]),
                          (self.subjects[DIRECTOR], self.destino, 4))
