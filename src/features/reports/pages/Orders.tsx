@@ -100,6 +100,9 @@ export function Orders({ refreshAccess }: { refreshAccess: () => void }) {
     void load();
   }
 
+  const selectionStatus = !filters ? "No hay periodos disponibles."
+    : choices ? "Filtros modificados. Consulta para actualizar los documentos."
+      : "Consulta el periodo para cargar sus proyectos, proveedores y partidas.";
   return <div className="report-panel">
     <div>
       <h2>{session.institucion}</h2>
@@ -114,19 +117,21 @@ export function Orders({ refreshAccess }: { refreshAccess: () => void }) {
       dimensions={<DimensionFilters value={filters} change={edit} choices={choices} busy={busy} />}
       apply={() => void load({ criteria: filters, page: 1,
         currency: options.periodos.find(p => p.periodoId === filters.periodoId)!.moneda })} />}
-    {busy ? <p role="status">Consultando documentos y totales…</p> : error ? <div>
+    <p role="status" aria-atomic="true" className="order-status">
+      {busy ? "Consultando documentos y totales…" : !error && !report && selectionStatus}
+    </p>
+    {!busy && (error ? <div>
       <p role="alert" className="error" ref={notice} tabIndex={-1}>{error}</p>
       <div className="actions">
         <button onClick={restart}>Restablecer filtros</button>
         <button onClick={() => void load(retry.current)}>Reintentar consulta</button>
       </div>
     </div> : !filters ? <div>
-      <p role="status">No hay periodos disponibles.</p><button onClick={restart}>Actualizar opciones</button>
-    </div> : !report ? <p role="status">{choices ? "Filtros modificados. Consulta para actualizar los documentos."
-      : "Consulta el periodo para cargar sus proyectos, proveedores y partidas."}</p> : <>
+      <button onClick={restart}>Actualizar opciones</button>
+    </div> : report && <>
       <h2 tabIndex={-1} ref={results}>Resultados de compras</h2>
       <Totals data={report} />
-    </>}
+    </>)}
     <Downloads service={service} data={report} refreshAccess={refreshAccess} />
     {report && <Documents data={report} go={page => void load({
       page, criteria: report.criteria, currency: report.period.moneda,

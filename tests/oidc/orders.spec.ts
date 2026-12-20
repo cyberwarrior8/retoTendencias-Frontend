@@ -47,9 +47,27 @@ test.describe("FE-07-02 · ESC-044", () => {
     await field(page, "Partida").focus();
     await page.keyboard.press("Tab");
     await expect(page.getByLabel("Corte con zona horaria (opcional)")).toBeFocused();
+    const status = page.locator(".report-panel > [role=status]");
+    await expect(status).toHaveAttribute("aria-atomic", "true");
+    await expect(status).toContainText("Filtros modificados");
+    const liveRegion = await status.elementHandle();
+    let release!: () => void;
+    const ready = new Promise<void>(resolve => { release = resolve; });
+    await page.route(orders, async route => {
+      await ready;
+      await route.continue();
+    }, { times: 1 });
     const consulta = page.waitForRequest(orders);
-    await page.keyboard.press("Enter");
-    expect(Object.fromEntries(new URL((await consulta).url()).searchParams)).toEqual({ ...params, pagina: "1", limite: "5" });
+    try {
+      await page.keyboard.press("Enter");
+      expect(Object.fromEntries(new URL((await consulta).url()).searchParams)).toEqual({ ...params, pagina: "1", limite: "5" });
+      await expect(status).toHaveText("Consultando documentos y totales…");
+      expect(await liveRegion?.evaluate(node => node.isConnected)).toBe(true);
+      await expect(action(page, "Consultar compras")).toBeDisabled();
+      await expect(download(page, "CSV")).toHaveCount(0);
+    } finally {
+      release();
+    }
     await expect(result(page)).toBeFocused();
     await expect(page.locator(".order-rows li")).toHaveCount(5);
     await expect(totals(page)).toHaveText(selected);
@@ -64,6 +82,9 @@ test.describe("FE-07-02 · ESC-044", () => {
     await expect(page.locator("time")).toHaveText(corte);
     await inspect(page, info, "segunda-pagina");
 
+    const downloadStatus = page.getByRole("region", { name: "Descargas" }).getByRole("status");
+    await expect(downloadStatus).toHaveAttribute("aria-atomic", "true");
+    const downloadRegion = await downloadStatus.elementHandle();
     await page.route(files, route => route.abort(), { times: 1 });
     await download(page, "Excel").click();
     await expect(page.getByRole("alert")).toContainText("No se pudo descargar Excel");
@@ -83,7 +104,8 @@ test.describe("FE-07-02 · ESC-044", () => {
       expect(Object.fromEntries(new URL((await request).url()).searchParams)).toEqual({ ...params, formato,
         ...(formato === "digecog" ? { versionPlantilla: "DIGECOG-DEMO-1" } : {}) });
       if (formato === "csv") {
-        await expect(page.getByText(/Preparando CSV/)).toBeVisible();
+        await expect(downloadStatus).toContainText("Preparando CSV");
+        expect(await downloadRegion?.evaluate(node => node.isConnected)).toBe(true);
         await field(page, "Periodo y moneda").selectOption(process.env.PACC_ORDER_USD!);
         await action(page, "Consultar compras").click();
         await expect(totals(page)).toHaveText(Array(5).fill("0.00 USD"));
@@ -92,7 +114,7 @@ test.describe("FE-07-02 · ESC-044", () => {
       const attachment = await receive;
       expect(attachment.suggestedFilename()).toContain("-DOP-");
       await attachment.saveAs(join(output, "compras." + formato));
-      await expect(page.getByRole("region", { name: "Descargas" })).toContainText("Descarga iniciada");
+      await expect(downloadStatus).toContainText("Descarga iniciada");
       if (formato !== "csv") await expect(totals(page)).toHaveText(selected);
     }
     await expect(page.getByText(/Selección original/)).toContainText(filters.proveedor);
