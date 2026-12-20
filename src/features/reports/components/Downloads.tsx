@@ -78,13 +78,16 @@ export function Downloads({ service, data, refreshAccess }: Props) {
       </div>
       {import.meta.env.DEV && <small>{template} · Muestra académica local, sin envío a terceros.</small>}
     </>}
-    {job && <div className="panel-context">
-      {job.state === "failed" ? <>
-        <p className="error" role="alert">No se pudo descargar {labels[job.format]}. Revisa la conexión y el acceso.
-          {" "}Selección original · {describe(job.snapshot)}</p>
-        <button onClick={() => void start(job.snapshot, job.format)}>Reintentar descarga original</button>
-      </> : <p role="status">{job.state === "working" ? "Preparando " + labels[job.format] : "Descarga iniciada · " + job.name}
-        <small>Selección original · {describe(job.snapshot)}</small></p>}
+    <div role="status" aria-atomic="true" className="order-status">
+      {job && job.state !== "failed" && <p className="panel-context">
+        {job.state === "working" ? "Preparando " + labels[job.format] : "Descarga iniciada · " + job.name}
+        <small>Selección original · {describe(job.snapshot)}</small>
+      </p>}
+    </div>
+    {job?.state === "failed" && <div className="panel-context">
+      <p className="error" role="alert">No se pudo descargar {labels[job.format]}. Revisa la conexión y el acceso.
+        {" "}Selección original · {describe(job.snapshot)}</p>
+      <button onClick={() => void start(job.snapshot, job.format)}>Reintentar descarga original</button>
     </div>}
   </section>;
 }
