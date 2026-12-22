@@ -16,6 +16,12 @@ const Portal = lazy(() => import("../layouts/Portal")
   </main> })));
 
 const entryKey = "pacc.entrada";
+// Marca de rechazo sin datos de cuenta. Acompaña a la pestaña entre rutas del mismo origen.
+const pendingClose = "|pacc:pendiente-de-cierre";
+
+function finishClose() {
+  if (window.name.endsWith(pendingClose)) window.name = window.name.slice(0, -pendingClose.length);
+}
 
 function clearTab() {
   forgetSelection();
@@ -25,8 +31,7 @@ function clearTab() {
     try {
       sessionStorage.setItem(entryKey, "");
     } catch {
-      // Si tampoco se puede sobrescribir, impedir que un reintento restaure la sesión anterior.
-      history.replaceState({ ...history.state, paccClosed: true }, "");
+      if (!window.name.endsWith(pendingClose)) window.name += pendingClose;
     }
   }
 }
@@ -56,8 +61,15 @@ export function SessionProvider({ manager, base }: Props) {
     active.current = controller;
     const { signal } = controller;
     const callback = location.pathname === "/callback";
-    if (!callback && history.state?.paccClosed) {
-      await manager.removeUser().catch(() => {});
+    if (!callback && window.name.endsWith(pendingClose)) {
+      try {
+        await manager.removeUser();
+        sessionStorage.removeItem(entryKey);
+        forgetSelection();
+        finishClose();
+      } catch {
+        // Mantener la marca hasta poder completar el cierre o confirmar una sesión nueva.
+      }
       if (!signal.aborted) reset("anonymous");
       return;
     }
@@ -107,6 +119,7 @@ export function SessionProvider({ manager, base }: Props) {
       });
       if (!signal.aborted) {
         if ((session.tenantId === "0") !== platform) return invalidate("forbidden");
+        if (callback) finishClose();
         savedSelection(session);
         render({ session, api });
       }

@@ -126,6 +126,7 @@ for (const action of ["cerrar", "cerrar sin escritura", "denegar"]) {
     await access(page, "planificador-a", "USER_A");
     await expect(page.getByRole("button", { name: "Actualizar lista" })).toBeEnabled();
     await page.evaluate(blockWrites => {
+      window.name = "pestana-de-prueba";
       const deny = () => { throw new DOMException("Bloqueado", "SecurityError"); };
       Storage.prototype.removeItem = deny;
       if (blockWrites) Storage.prototype.setItem = deny;
@@ -141,6 +142,11 @@ for (const action of ["cerrar", "cerrar sin escritura", "denegar"]) {
       await expect(page.locator("h1")).toHaveText("Acceso denegado");
     }
     await expect(page.locator("header, nav")).toHaveCount(0);
+    // Una navegación crea una entrada de historial distinta antes de recargar.
+    await page.goto("/institucion/?volver=1");
+    await expect(page.locator("form")).toBeVisible();
+    await expect(page.locator("header, nav")).toHaveCount(0);
+    expect(await page.evaluate(() => window.name)).toBe("pestana-de-prueba");
     await page.reload();
     await expect(page.locator("form")).toBeVisible();
     await expect(page.locator("header, nav")).toHaveCount(0);
