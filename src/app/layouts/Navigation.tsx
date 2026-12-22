@@ -1,6 +1,7 @@
-import { useEffect, useRef, type ComponentProps } from "react";
+import { useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { SymbolIcon } from "../../shared/ui/Symbol";
 import type { sections } from "../routes/protected";
+import "./navigation.css";
 
 type Route = (typeof sections)[number]["id"];
 type Icon = ComponentProps<typeof SymbolIcon>["name"];
@@ -19,29 +20,53 @@ export function Navigation({ menu, current }: {
   current?: Route;
 }) {
   const active = useRef<HTMLAnchorElement>(null);
-  useEffect(() => {
+  const [expanded, expand] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => { expand(false); }, [current]);
+  useLayoutEffect(() => {
     const link = active.current;
-    const nav = link?.closest("nav");
-    if (!link || !nav) return;
-    const bounds = nav.getBoundingClientRect();
-    const rect = link.getBoundingClientRect();
-    if (rect.left < bounds.left || rect.right > bounds.right)
-      nav.scrollLeft += rect.left - bounds.left - 12;
-    if (rect.top < bounds.top || rect.bottom > bounds.bottom)
-      nav.scrollTop += rect.top - bounds.top - 12;
-  }, [current]);
-  return <nav className="modules" aria-label="Principal">
-    {groups.map((group, n) => {
-      const links = menu.filter(item => items[item.id][0] === n);
-      if (!links.length) return null;
-      return <div key={group}>
-        <small>{group}</small>
-        {links.map(({ id, label }) =>
-          <a key={id} href={"#" + id} ref={id === current ? active : null}
-            aria-current={id === current ? "page" : undefined}>
-            <SymbolIcon name={items[id][1]} />{label}
-          </a>)}
-      </div>;
-    })}
+    const list = link?.closest<HTMLElement>(".module-links");
+    if (!link || !list) return;
+    const reveal = () => {
+      if (expanded && toggle.current?.offsetWidth) return;
+      const bounds = list.getBoundingClientRect();
+      const rect = link.getBoundingClientRect();
+      if (rect.left < bounds.left - 1 || rect.right > bounds.right + 1)
+        list.scrollLeft += rect.left - bounds.left - 8;
+      if (rect.top < bounds.top || rect.bottom > bounds.bottom)
+        list.scrollTop += rect.top - bounds.top - 8;
+    };
+    const observer = new ResizeObserver(reveal);
+    observer.observe(list);
+    observer.observe(link);
+    reveal();
+    return () => observer.disconnect();
+  }, [current, expanded]);
+
+  return <nav className="modules" aria-label="Principal" onKeyDown={event => {
+    if (event.key === "Escape" && expanded) {
+      expand(false);
+      toggle.current?.focus();
+    }
+  }}>
+    <button ref={toggle} type="button" className="module-toggle" aria-controls="module-links"
+      aria-expanded={expanded} aria-label={expanded ? "Contraer módulos" : "Mostrar todos los módulos"}
+      onClick={() => expand(!expanded)}>
+      <SymbolIcon name={expanded ? "close" : "menu"} />
+    </button>
+    <div className="module-links" id="module-links">
+      {groups.map((group, n) => {
+        const links = menu.filter(item => items[item.id][0] === n);
+        if (!links.length) return null;
+        return <div key={group}>
+          <small>{group}</small>
+          {links.map(({ id, label }) =>
+            <a key={id} href={"#" + id} ref={id === current ? active : null}
+              onClick={() => { if (id === current) expand(false); }} aria-current={id === current ? "page" : undefined}>
+              <SymbolIcon name={items[id][1]} />{label}
+            </a>)}
+        </div>;
+      })}
+    </div>
   </nav>;
 }

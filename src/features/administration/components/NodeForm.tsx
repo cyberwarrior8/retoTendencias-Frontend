@@ -1,3 +1,4 @@
+import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { kinds, type Data, type Kind, type OrgNode } from "../api/organization";
 import { conflict, draft, labels, parentType, validate, type Directory, type Issue } from "../model/organization";
@@ -57,12 +58,12 @@ export function NodeForm({ tree, node, parent, cancel, save }: Props) {
     {issue && <p id="node-error" className="error" role="alert" tabIndex={-1}>{issue.message}</p>}
     <fieldset disabled={busy}>
       <label>Tipo
-        <select value={data.tipo} disabled={!!node} onChange={event => {
+        <WrappedSelect value={data.tipo} disabled={!!node} onChange={event => {
           const tipo = event.target.value as Kind;
           change({ tipo, padreId: parentType[tipo] === parentType[data.tipo] ? data.padreId : null });
         }}>
           {kinds.map(kind => <option key={kind} value={kind}>{labels[kind]}</option>)}
-        </select>
+        </WrappedSelect>
       </label>
       <label>Código
         <input {...field("codigo")} required readOnly={!!node} value={data.codigo}
@@ -74,27 +75,27 @@ export function NodeForm({ tree, node, parent, cancel, save }: Props) {
       </label>
       {data.tipo !== "direccion" && <div>
         <label>Nivel superior
-          <select required {...field("padreId")} value={data.padreId ?? ""}
+          <WrappedSelect required {...field("padreId")} value={data.padreId ?? ""}
             onChange={event => change({ padreId: event.target.value || null })}>
             <option value="">Selecciona una opción</option>
             {parents.map(item => <option key={item.nodoId} value={item.nodoId}>
               {item.codigo} · {item.nombre}
             </option>)}
-          </select>
+          </WrappedSelect>
         </label>
         <small>{chosen ? tree.path(chosen).map(item => item.nombre).join(" › ")
           : !parents.length && "Crea primero el nivel superior correspondiente."}</small>
       </div>}
       <div>
         <label>Responsable
-          <select {...field("responsableId")} value={data.responsableId ?? ""}
+          <WrappedSelect {...field("responsableId")} value={data.responsableId ?? ""}
             onChange={event => change({ responsableId: event.target.value || null })}>
             {unavailable && <option disabled value={data.responsableId!}>Asignación no disponible</option>}
             <option value="">Sin responsable</option>
             {managers.map(user => <option key={user.usuarioId} value={user.usuarioId}>
               {user.nombre} · {tree.byId.get(user.departamentoId)?.codigo} · ID {user.usuarioId}
             </option>)}
-          </select>
+          </WrappedSelect>
         </label>
         {unavailable ? <small className="error">
           Reemplaza o retira la asignación de {node?.responsableId === data.responsableId
@@ -106,7 +107,7 @@ export function NodeForm({ tree, node, parent, cancel, save }: Props) {
         <small>Cambiar el nombre o el nivel superior crea una nueva versión. La anterior seguirá disponible en el historial.</small>}
       <div className="actions">
         <button type="button" onClick={() => cancel(false)}>Cancelar</button>
-        {issue && <button type="button" onClick={() => cancel(true)}>Descartar y actualizar</button>}
+        {issue && <button className="danger" type="button" onClick={() => cancel(true)}>Descartar y actualizar</button>}
         <button className="primary" disabled={issue?.reload}>{busy ? "Guardando…" : "Guardar cambios"}</button>
       </div>
     </fieldset>

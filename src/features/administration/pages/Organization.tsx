@@ -1,3 +1,4 @@
+import { SymbolIcon } from "../../../shared/ui/Symbol";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { Badge, Dialog } from "../../../shared/ui";
@@ -91,7 +92,7 @@ export function Organization() {
       <span>{tree && tree.active.length + " niveles vigentes"}</span>
       {tree && !editor && <div>
         <button onClick={() => refresh()}>Actualizar</button>
-        <button className="primary" onClick={() => start(null)}>Nuevo nivel</button>
+        <button className="primary" onClick={() => start(null)}><SymbolIcon name="plus" />Nuevo nivel</button>
       </div>}
     </div>
     {notice && <p role="status">{notice}</p>}
@@ -122,7 +123,7 @@ export function Organization() {
             <Badge>{selected.activa ? "Vigente" : "Inactivo"}</Badge>
           </div>
           <h2 tabIndex={-1} ref={detail}>{selected.nombre}</h2>
-          <p>{tree.path(selected).map(item => item.nombre).join(" › ")}</p>
+          {selected.padreId && <p>{tree.path(selected).map(item => item.nombre).join(" › ")}</p>}
           <dl className="scope">
             <dt>ID</dt><dd>{selected.nodoId}</dd>
             <dt>Revisión</dt><dd>{selected.revision}</dd>
@@ -131,7 +132,7 @@ export function Organization() {
           {issue && <p className="error" role="alert">{issue.message}</p>}
           {selected.activa ? <div className="actions">
             <button className="danger" onClick={() => { reset(); confirm(true); }}>Inactivar</button>
-            <button className="primary" onClick={() => start(selected)}>Editar</button>
+            <button onClick={() => start(selected)}><SymbolIcon name="edit" />Editar</button>
           </div> : <p>Versión histórica de solo lectura.</p>}
           <Related tree={tree} selected={selected} select={select} />
           <button className="link" onClick={() =>

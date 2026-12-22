@@ -7,10 +7,12 @@ const port = process.env.PACC_ENTRADAS === "1" ? 5207 : process.env.PACC_AISLAMI
 const baseURL = "http://localhost:" + port;
 export default defineConfig({
   testDir: "tests/oidc",
-  ...(process.env.PACC_ENTRADAS === "1" ? { testMatch: ["**/entries.spec.ts", "**/session.spec.ts"] } : {}),
+  ...(process.env.PACC_ENTRADAS === "1" ? { testMatch: ["**/entries.spec.ts", "**/portal.spec.ts", "**/session.spec.ts"] } : {}),
   workers: 1,
   timeout: 60_000,
-  outputDir: process.env.PACC_CU050 === "registro" ? "test-results/cu050-registro" :
+  outputDir: process.env.PACC_ENTRADAS === "1" ? "test-results/entradas" :
+    process.env.PACC_UI_REPORTES === "1" ? "test-results/interfaz" :
+    process.env.PACC_CU050 === "registro" ? "test-results/cu050-registro" :
     process.env.PACC_CU050 === "lectura" ? "test-results/cu050-lectura" : "test-results/oidc",
   use: { baseURL, trace: "off", video: "off" },
   webServer: {

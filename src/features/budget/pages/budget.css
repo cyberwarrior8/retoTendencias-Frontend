@@ -10,12 +10,12 @@
 .budget-filters:has(+ .budget-secondary) {
   padding-bottom: 0;
   border-bottom: 0;
-  border-radius: 18px 18px 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
-.surface.budget-secondary {
+.budget .budget-secondary {
   padding-top: 16px;
   border-top: 0;
-  border-radius: 0 0 18px 18px;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 .budget-filters input,
 .budget-filters select {
@@ -29,7 +29,7 @@
 }
 .budget-results > p, .budget-limit dt {
   color: var(--secondary);
-  font-size: 0.875rem;
+  font-size: var(--small);
 }
 .budget-limit {
   display: grid;
@@ -62,14 +62,15 @@
   justify-self: start;
 }
 .budget-limit .badge[data-state="Con saldo"] {
-  color: var(--accent);
-  background: var(--tint);
+  color: var(--success);
+  background: var(--success-bg);
 }
 .budget-limit .badge:not([data-state="Con saldo"]) {
   color: var(--danger);
+  background: var(--failure-bg);
 }
 .budget-missing {
-  font-size: 0.9375rem;
+  font-size: var(--subhead);
   margin: 0;
   color: var(--secondary);
 }
@@ -79,7 +80,7 @@
   color: var(--accent);
   font-weight: 600;
   min-height: 44px;
-  padding-block: 10px;
+  padding-block: 12px;
 }
 .budget-catalog .budget-filters {
   margin: 12px 0 20px;
@@ -93,16 +94,15 @@
   border-top: 1px solid var(--line);
   padding: 12px 0;
 }
-@media (max-width: 1160px) {
+@container module (max-width: 52rem) {
   .budget-limit {
     grid-template-columns: minmax(0, 1fr) auto;
   }
   .budget-limit dl, .budget-missing {
     grid-column: 1/-1;
-    text-align: left;
   }
 }
-@media (max-width: 580px) {
+@container module (max-width: 32rem) {
   .budget-filters, .budget-limit, .budget-limit dl {
     grid-template-columns: minmax(0, 1fr);
   }

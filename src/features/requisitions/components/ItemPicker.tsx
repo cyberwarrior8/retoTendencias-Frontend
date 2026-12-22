@@ -34,8 +34,8 @@ export function ItemPicker({ service, verify, close, choose }: Props) {
     <form onSubmit={e => { e.preventDefault(); find(1, text.trim()); }}>
       <label>Nombre o código<input value={text} onChange={e => input(e.target.value)} /></label>
       <div className="actions">
-        <button className="primary">Buscar</button>
         <button type="button" onClick={close}>Cancelar</button>
+        <button className="primary">Buscar</button>
       </div>
     </form>
     {error ? <p role="alert" className="error">No se pudo consultar el catálogo. Vuelve a buscar.</p> :

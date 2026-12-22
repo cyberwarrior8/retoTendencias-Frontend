@@ -1,3 +1,4 @@
+import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Account, Grant, Profile, Snapshot } from "../api/users";
 import { display, toggle, type Problem } from "../model/users";
@@ -69,11 +70,11 @@ export function UserEditor({ edit, data, issue, busy, cancel, save }: Props) {
       {edit.kind === "grant" ? <>
         <p>Se sustituirá la asignación actual. Para retirar todos los permisos usa «Retirar permisos» en la cuenta.</p>
         <label>Rol
-          <select {...field("rol")} value={grant.rol} required
+          <WrappedSelect {...field("rol")} value={grant.rol} required
             onChange={event => setGrant({ rol: event.target.value, permisos: [] })}>
             <option value="">Elige un rol</option>
             {roles.map(row => <option value={row.rol} key={row.rol}>{display(row.rol)}</option>)}
-          </select>
+          </WrappedSelect>
         </label>
         {role && <fieldset className="permission-set">
           <legend>Permisos de {display(role.rol)}</legend>
@@ -96,19 +97,19 @@ export function UserEditor({ edit, data, issue, busy, cancel, save }: Props) {
             onChange={event => setProfile({ ...profile, correo: event.target.value })} />
         </label>
         <label>Departamento
-          <select {...field("departamentoId")} required value={profile.departamentoId}
+          <WrappedSelect {...field("departamentoId")} required value={profile.departamentoId}
             onChange={event => setProfile({ ...profile, departamentoId: event.target.value })}>
             <option value="">Elige un departamento</option>
             {data.departments.map(item => <option value={item.id} key={item.id}>{item.label}</option>)}
             {user && !data.departments.some(item => item.id === user.departamentoId) &&
               <option value={user.departamentoId}>Departamento {user.departamentoId}</option>}
-          </select>
+          </WrappedSelect>
         </label>
         {!user && <small>El proveedor enviará un enlace al correo indicado. Podrás asignar el rol después del primer acceso.</small>}
       </>}
       <div className="actions">
         <button type="button" onClick={() => cancel(false)}>Cancelar</button>
-        {issue && <button type="button" onClick={() => cancel(true)}>Descartar y actualizar</button>}
+        {issue && <button className="danger" type="button" onClick={() => cancel(true)}>Descartar y actualizar</button>}
         <button className="primary" disabled={issue?.reload}>{busy ? "Guardando…" :
           edit.kind === "grant" ? "Guardar permisos" : user ? "Guardar perfil" : "Enviar invitación"}</button>
       </div>

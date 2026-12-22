@@ -179,7 +179,7 @@ export function DecisionPanel({ entry, service, verify, warn, close }: Props) {
       <p>{rules[dialog.accion].effect}</p>
       <div className="actions">
         <button onClick={() => confirm(undefined)}>Cancelar</button>
-        <button className="primary" onClick={() => { confirm(undefined); void decide(dialog); }}>Confirmar decisión</button>
+        <button className={dialog.accion === "Rechazar" ? "danger" : "primary"} onClick={() => { confirm(undefined); void decide(dialog); }}>Confirmar decisión</button>
       </div>
     </Dialog>}
   </section>;

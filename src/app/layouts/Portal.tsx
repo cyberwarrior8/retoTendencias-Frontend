@@ -1,5 +1,6 @@
 import { Brand, SymbolIcon } from "../../shared/ui/Symbol";
 import { Navigation } from "./Navigation";
+import { Home } from "./Home";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PortalContext, type PortalAccess } from "../../shared/auth/context";
 import { Institutions, Organization, Users } from "../../features/administration";
@@ -43,7 +44,6 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
   const heading = useRef<HTMLHeadingElement>(null);
   const platform = session.tenantId === "0";
   const { menu, current } = navigation(session.permisos, hash, platform, session.departamentoId, session.rol);
-  const next = menu.find(item => ["requerimientos", "bandeja", "compras", "instituciones", "panel", "auditoria"].includes(item.id));
   // Solo las salidas voluntarias pasan por este aviso. Una sesión invalidada desmonta el portal.
   useLayoutEffect(() => {
     const entry = window.navigation?.currentEntry?.index;
@@ -143,27 +143,8 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
               {period?.tenantId === session.tenantId && <CaptureWindow period={period} update={setPeriod} />}
             </Drafts>
           ) : (
-            <section className="surface">
-              <h2>{current.id === "inicio" ? "Ámbito de trabajo" : "Acceso al módulo"}</h2>
-              <dl className="scope">
-                <dt>Institución</dt><dd>{session.institucion}</dd>
-                <dt>Perfil</dt><dd>{session.rol}</dd>
-                <dt>Alcance</dt>
-                <dd>{platform ? "Registro de instituciones" : session.departamentoId
-                  ? "Departamento " + session.departamentoId : "Toda la institución"}</dd>
-              </dl>
-              {current.id === "inicio" ? (
-                <p>El menú muestra los módulos disponibles para tu cuenta.</p>
-              ) : (
-                <p>Tu cuenta tiene acceso a esta sección. Las operaciones de este módulo aún no están disponibles.</p>
-              )}
-              <div className="actions">
-                <button onClick={refresh}>Actualizar acceso</button>
-                {current.id === "inicio" && next && <button className="primary" onClick={() => { location.hash = next.id; }}>
-                  Abrir {next.label}
-                </button>}
-              </div>
-            </section>
+            <Home menu={menu} refresh={refresh}
+              period={period?.tenantId === session.tenantId ? period : undefined} />
           )}
         </main>
       </div>

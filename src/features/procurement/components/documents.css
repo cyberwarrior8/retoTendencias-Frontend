@@ -1,4 +1,4 @@
-.documents h3 { margin: 0; font-size: 1.125rem; }
+.documents h3 { margin: 0; font-size: var(--body); }
 .document-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(10rem, .45fr) minmax(11rem, .45fr);
@@ -11,19 +11,20 @@
 .document-info summary {
   cursor: pointer;
   color: var(--accent);
-  margin-top: 6px;
+  margin-top: 8px;
   padding: 4px 0;
-  font-size: .9375rem;
+  font-size: var(--subhead);
 }
-.document-row .ready { color: var(--accent); background: var(--tint); font-weight: 600; }
+.document-row .ready { color: var(--success); background: var(--success-bg); font-weight: 600; }
 .document-buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
-.document-form > label, .document-dates, .document-reference { margin-top: 18px; }
-.document-form input { display: block; margin-top: 5px; }
+.document-form > label, .document-dates, .document-reference { margin-top: 20px; }
+.document-form input { display: block; margin-top: 4px; }
 .document-form input[type=file] { width: 100%; padding: 12px; border-style: dashed; background: var(--bg); }
-.document-form input::file-selector-button { margin-right: 10px; cursor: pointer; }
-.document-dates { display: flex; flex-wrap: wrap; gap: 14px; }
-.document-reference { padding: 14px; border-radius: 10px; background: var(--bg); }
-@media (max-width: 1050px) {
+.document-form input::file-selector-button { margin-right: 12px; cursor: pointer; font: inherit; background: var(--control); color: var(--ink);
+  padding: 8px 12px; border: none; border-radius: var(--radius-sm); min-height: 44px; }
+.document-dates { display: flex; flex-wrap: wrap; gap: 16px; }
+.document-reference { padding: 16px; border-radius: var(--radius-sm); background: var(--bg); }
+@container module (max-width: 48rem) {
   .document-row { grid-template-columns: minmax(0, 1fr); }
   .document-buttons { justify-content: flex-start; }
 }

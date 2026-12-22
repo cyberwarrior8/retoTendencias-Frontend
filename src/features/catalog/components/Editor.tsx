@@ -1,3 +1,4 @@
+import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useState } from "react";
 import { change, upload, type References, type Item, type Request } from "../api/catalog";
 
@@ -14,10 +15,10 @@ function Options({ list, label, field, code }: {
 }) {
   const exists = list.some(row => row.codigo === code);
   return <label>{label}
-    <select name={field} required defaultValue={exists ? code : ""}>
+    <WrappedSelect name={field} required defaultValue={exists ? code : ""}>
       <option value="">{code && !exists ? code + " sin vigencia. Reemplazar" : "Selecciona una opción"}</option>
       {list.map(row => <option key={row.codigo} value={row.codigo}>{row.codigo} · {row.nombre}</option>)}
-    </select>
+    </WrappedSelect>
   </label>;
 }
 
@@ -68,17 +69,17 @@ export function Editor({ mode, refs, date, locked, cancel, send }: Props) {
         <label>Precio de referencia<input name="precio" inputMode="decimal" required
           pattern="[0-9]{1,16}([.][0-9]{1,2})?" title="Usa un punto y hasta dos decimales"
           defaultValue={item?.precioReferencia} /></label>
-        <label>Estado<select name="estado" defaultValue={item?.estado}>
+        <label>Estado<WrappedSelect name="estado" defaultValue={item?.estado}>
           <option value="ACTIVO">Activo</option><option value="INACTIVO">Inactivo</option>
-        </select></label>
+        </WrappedSelect></label>
         <label>Vigente desde<input type="date" name="fecha" required max="9999-12-31"
           defaultValue={item?.vigenteDesde ?? date} /></label>
         <label className="catalog-wide">Descripción técnica<textarea name="descripcion" defaultValue={item?.descripcionTecnica ?? ""} /></label>
       </div>}
       {message && <p role="alert" className="error">{message}</p>}
       <div className="actions">
-        <button className="primary">{mode === "import" ? "Validar e importar" : "Guardar insumo"}</button>
         <button type="button" onClick={cancel}>Cancelar</button>
+        <button className="primary">{mode === "import" ? "Validar e importar" : "Guardar insumo"}</button>
       </div>
     </fieldset>
   </form>;

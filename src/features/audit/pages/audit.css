@@ -1,11 +1,12 @@
 .audit {
   display: grid;
-  gap: 18px;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
 }
 .audit fieldset {
   display: grid;
-  gap: 14px 20px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px 20px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   border: 0;
   padding: 0;
   min-width: 0;
@@ -30,7 +31,7 @@
 }
 .audit-controls {
   align-items: end;
-  margin-top: 18px;
+  margin-top: 20px;
 }
 .audit-controls fieldset {
   margin: 0;
@@ -48,7 +49,7 @@
 }
 .audit time {
   font-variant-numeric: tabular-nums;
-  font-size: 0.9375rem;
+  font-size: var(--subhead);
 }
 .audit dialog {
   width: min(680px, 94vw);
@@ -82,11 +83,11 @@
   margin-top: 16px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 .audit-compare section {
-  padding: 14px;
-  border-radius: 12px;
+  padding: 16px;
+  border-radius: var(--radius-md);
   background: var(--bg);
 }
 .audit-compare h3 {
@@ -94,10 +95,10 @@
   margin-bottom: 12px;
 }
 .audit-locked {
-  color: var(--accent);
+  color: var(--secondary);
   font-weight: 600;
 }
-@media (max-width: 540px) {
+@container module (max-width: 32rem) {
   .audit button, .audit-controls fieldset {
     width: 100%;
   }

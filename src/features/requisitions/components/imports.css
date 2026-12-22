@@ -5,7 +5,7 @@
   width: 100%;
 }
 .import-editor details label {
-  margin-block: 14px;
+  margin-block: 16px;
 }
 .import-row {
   display: grid;
@@ -18,7 +18,7 @@
 .import-row code {
   white-space: pre-wrap;
 }
-@media (max-width: 850px) {
+@container module (max-width: 36rem) {
   .import-row {
     grid-template-columns: 1fr;
   }

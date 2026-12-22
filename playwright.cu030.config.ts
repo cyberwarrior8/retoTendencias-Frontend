@@ -10,7 +10,7 @@ export default defineConfig({
   outputDir: "test-results/cu030-" + process.env.CU030_STEP,
   use: { baseURL, trace: "off", video: "off" },
   webServer: {
-    command: "npm run dev -- --host localhost --strictPort --port " + port,
+    command: "npm run dev -- --bypass-lock --host localhost --strictPort --port " + port,
     url: baseURL,
   },
 });

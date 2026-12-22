@@ -30,34 +30,49 @@
 .line-fields, .line-quarters, .line-codes {
   display: grid;
   gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 144px), 1fr));
-  margin: 14px 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  margin: 16px 0;
 }
 .line-fields {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
 }
 .line-codes dt {
   color: var(--secondary);
-  font-size: 0.875rem;
+  font-size: var(--small);
 }
 .line-codes dd {
   margin: 0;
   font-weight: 600;
 }
 .line-quarters small {
-  margin-top: 10px;
+  margin-top: 12px;
 }
 .line-total, .line-conflict {
   background: var(--bg);
   padding: 16px;
-  margin-top: 18px;
-  border-radius: 14px;
+  margin-top: 20px;
+  border-radius: var(--radius-md);
 }
 .line-quarters, .line-total, .line-editor .metric {
   font-variant-numeric: tabular-nums;
 }
-@media (max-width: 590px) {
+@container module (max-width: 40rem) {
   .line-codes, .line-quarters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+.line-quarters, .line-total .line-codes {
+  text-align: end;
+}
+.line-quarters label { text-align: start; }
+.line-quarters input, .line-fields input[inputmode="decimal"] {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  display: block;
+  margin-top: 4px;
+}
+.line-total .metric { padding-top: 0; margin-top: 0; border: 0; }
+.line-total .line-codes { margin: 0 0 16px; }
+@container module (max-width: 19rem) {
+  .line-quarters, .line-codes { grid-template-columns: minmax(0, 1fr); }
 }

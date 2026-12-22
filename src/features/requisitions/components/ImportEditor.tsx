@@ -227,7 +227,7 @@ export function ImportEditor({ source, service, verify, warn, detailWarning, clo
         El nuevo total será {state.report.annual} {header.moneda}.</p>
       <div className="actions">
         <button onClick={() => confirm(false)}>Cancelar</button>
-        <button className="primary" onClick={() => {
+        <button className="danger" onClick={() => {
           confirm(false);
           void run("Confirmando el reemplazo…", () => post(state.upload, state.report));
         }}>Confirmar reemplazo</button>

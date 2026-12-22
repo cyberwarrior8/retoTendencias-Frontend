@@ -1,3 +1,4 @@
+import { SymbolIcon } from "../../../shared/ui/Symbol";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { Badge, Dialog } from "../../../shared/ui";
@@ -6,6 +7,8 @@ import { UserEditor, type Editor } from "../components/UserEditor";
 import { actionLabels, canManage, consequences, controls, display, outcome, problem,
   type Decision, type Problem } from "../model/users";
 import "./users.css";
+
+const destructive = (action: Decision) => ["desactivar", "bloquear", "revocar"].includes(action);
 
 export function Users({ refreshAccess }: { refreshAccess: () => void }) {
   const { api, session } = usePortal();
@@ -101,7 +104,7 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
         {user && <button onClick={() => issue?.reload ? refresh(undefined, "") : view("")}>Volver a usuarios</button>}
         <button onClick={() => refresh()}>Actualizar</button>
         {!user && canManage(session) && <button className="primary" disabled={!data.departments.length}
-          onClick={() => edit({ kind: "profile", user: null })}>Invitar usuario</button>}
+          onClick={() => edit({ kind: "profile", user: null })}><SymbolIcon name="plus" />Invitar usuario</button>}
       </div>
     </div>
     {user && capabilities ? <>
@@ -127,7 +130,7 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
           onClick={() => { setIssue(undefined); edit({ kind: "grant", user }); }}>Asignar rol y permisos</button>}
         {capabilities.actions.map(action =>
           <button key={action} disabled={issue?.reload}
-            className={["desactivar", "bloquear", "revocar"].includes(action) ? "danger" : ""}
+            className={destructive(action) ? "danger" : ""}
             onClick={() => confirm(action)}>{actionLabels[action]}</button>)}
       </div>
       {decision && <Dialog title={actionLabels[decision]} close={() => { if (!busy) confirm(undefined); }}>
@@ -136,7 +139,8 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
         {user.pendiente && <p>Acción pendiente · {actionLabels[user.pendiente]}</p>}
         <div className="actions">
           <button disabled={busy} onClick={() => confirm(undefined)}>Cancelar</button>
-          <button className="primary" disabled={busy} onClick={() => execute(user, decision)}>
+          <button className={destructive(decision) ? "danger" : "primary"}
+            disabled={busy} onClick={() => execute(user, decision)}>
             {busy ? "Procesando…" : "Confirmar"}
           </button>
         </div>

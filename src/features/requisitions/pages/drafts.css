@@ -5,8 +5,9 @@
   flex-wrap: wrap;
   gap: 16px;
   border-top: 1px solid var(--line);
-  padding: 18px 0;
+  padding: 20px 0;
 }
+.draft-list article small { margin-top: 4px; font-variant-numeric: tabular-nums; }
 .draft-list article > div, .draft-fields > div {
   min-width: 0;
 }
@@ -14,7 +15,7 @@
   overflow-wrap: anywhere;
 }
 .draft-editor fieldset {
-  margin: 22px 0 0;
+  margin: 24px 0 0;
   padding: 0;
   border: none;
   min-width: 0;
@@ -24,59 +25,12 @@
 }
 .draft-fields, .draft-comparison {
   display: grid;
-  gap: 18px;
+  gap: 20px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   padding: 16px;
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   background: var(--bg);
-  margin: 10px 0;
-}
-/* La etiqueta puede ocupar varias líneas. El selector conserva su menú y teclado nativos. */
-.draft-control {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  margin-top: 4px;
-}
-.draft-control select, .draft-control span {
-  grid-area: 1 / 1;
-  margin: 0;
-}
-.draft-control span {
-  position: relative;
-  pointer-events: none;
-  align-content: center;
-  padding: 10px 28px 10px 12px;
-}
-.draft-control select:disabled + span {
-  color: var(--secondary);
-}
-.draft-control:has(span) select {
-  color: transparent;
-}
-.draft-control option {
-  color: var(--ink);
-}
-.draft-control::after {
-  content: "";
-  pointer-events: none;
-  grid-area: 1 / 1;
-  justify-self: end;
-  align-self: center;
-  width: 5px;
-  height: 5px;
-  border: solid var(--ink);
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-  margin: 0 12px 4px 0;
-}
-.draft-control select {
-  appearance: none;
-  padding-right: 28px;
-}
-@media (forced-colors: active) {
-  .draft-control span, .draft-control::after { display: none; }
-  .draft-control select { appearance: auto; }
-  .draft-control:has(span) select { color: FieldText; }
+  margin: 12px 0;
 }
 .draft-fields select[aria-invalid="true"] {
   border-color: var(--danger);
@@ -91,8 +45,53 @@
   cursor: pointer;
   color: var(--accent);
 }
-@media (max-width: 540px) {
+@container module (max-width: 32rem) {
   .draft-list button, .draft-editor button {
     width: 100%;
   }
+}
+.draft-heading small { margin-top: 4px; }
+.draft-search {
+  gap: 12px;
+  justify-content: start;
+  margin-block: 24px 16px;
+}
+.draft-search small { flex-basis: 100%; margin-top: -4px; }
+.draft-search span { font-variant-numeric: tabular-nums; }
+.draft-list .draft-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
+  gap: 12px 24px;
+}
+.draft-amount {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.draft-amount strong { font-size: var(--body); }
+.draft-buttons details { max-width: 14rem; }
+.draft-buttons dt { font-size: var(--small); color: var(--secondary); }
+.draft-buttons dl > div + div { margin-top: 8px; }
+.draft-list .draft-footer {
+  justify-content: space-between;
+  margin-top: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.draft-empty {
+  background: var(--bg);
+  padding: 20px;
+  margin: 20px 0;
+  border-radius: var(--radius-md);
+}
+.draft-empty p { margin: 0; }
+.draft-empty small { margin-top: 4px; }
+@container module (max-width: 52rem) {
+  .draft-list .draft-row { grid-template-columns: minmax(0, 1fr) minmax(0, .75fr); }
+  .draft-row .draft-buttons { grid-column: 1 / -1; justify-content: end; }
+}
+@container module (max-width: 32rem) {
+  .draft-list .draft-row { grid-template-columns: minmax(0, 1fr); }
+  .draft-amount { text-align: start; }
+  .draft-row .draft-buttons { justify-content: start; }
+  .draft-search .request-search { max-width: none; flex-basis: 100%; }
 }

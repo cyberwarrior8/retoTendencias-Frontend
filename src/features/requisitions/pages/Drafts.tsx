@@ -1,3 +1,4 @@
+import { SymbolIcon } from "../../../shared/ui/Symbol";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { readSession } from "../../../shared/api/contract/session";
 import { usePortal } from "../../../shared/auth/context";
@@ -7,7 +8,7 @@ import { canFollow, type Ticket } from "../api/corrections";
 import { Corrections } from "../components/Corrections";
 import { HeaderEditor } from "../components/HeaderEditor";
 import { LineEditor, Queue } from "../components/LineEditor";
-import { Summary } from "../components/HeaderFields";
+import { lineCount } from "../components/HeaderFields";
 import { editable, labels } from "../model/headers";
 import "./drafts.css";
 
@@ -106,28 +107,41 @@ export function Drafts({ period, refreshAccess, children, warn }: Props) {
     close={reload} showDetail={id => view({ id })} />;
   return <>{rows && children}<section className="surface draft-list">
     <div className="toolbar">
-      <h2 tabIndex={-1} ref={heading}>Borradores</h2>
+      <div className="draft-heading">
+        <h2 tabIndex={-1} ref={heading}>Borradores</h2>
+        <small>{writer ? "Departamento " + session.departamentoId : "Solo consulta"} · Ordenados por última edición</small>
+      </div>
       {rows && <div className="actions">
         {canViewQueue(session) && <button disabled={busy} onClick={() => view("queue")}>En revisión</button>}
-        {writer && <button className="primary" disabled={busy} onClick={() => edit()}>Nuevo requerimiento</button>}
+        {writer && <button className="primary" disabled={busy} onClick={() => edit()}><SymbolIcon name="plus" />Nuevo requerimiento</button>}
       </div>}
-    </div>
-    <div className="toolbar">
-      <small>{writer ? "Departamento " + session.departamentoId : "Solo consulta"} · Ordenados por última edición</small>
-      <button disabled={busy} onClick={refreshAccess}>Actualizar acceso</button>
     </div>
     {error ? <p role="alert" tabIndex={-1} ref={issue} className="error">{error}</p> :
       (!rows || busy) && <p aria-live="polite">Consultando datos…</p>}
-    {rows?.length === 0 && <p>Aún no hay borradores en tu ámbito.</p>}
+    {rows?.length === 0 && <div className="draft-empty">
+      <p>Aún no hay borradores en tu ámbito.</p>
+      {writer && <small>Selecciona Nuevo requerimiento para comenzar con el periodo y el departamento.</small>}
+    </div>}
     {!!rows?.length && <div className="toolbar draft-search">
-      <input ref={searchInput} type="search" aria-label="Buscar borradores" placeholder="Buscar por ID, año, departamento o periodo"
-        value={query} onChange={e => search(e.target.value)} />
+      <div className="request-search">
+        <SymbolIcon name="search" />
+        <input ref={searchInput} type="search" aria-label="Buscar borradores" placeholder="Buscar borradores" aria-describedby="draft-scope"
+          value={query} onChange={e => search(e.target.value)} />
+      </div>
       <span aria-live="polite">{filtered?.length} de {rows.length}</span>
+      <small id="draft-scope">Por ID, año, departamento o periodo</small>
     </div>}
     {!!rows?.length && !filtered?.length && <p>Sin coincidencias. <button className="link"
       onClick={() => { searchInput.current?.focus(); search(""); }}>Limpiar búsqueda</button></p>}
-    {filtered?.map(row => <article key={row.requerimientoId}>
-      <div><Summary row={row} /></div>
+    {filtered?.map(row => <article key={row.requerimientoId} className="draft-row">
+      <div>
+        <strong>{row.anio} · Departamento {row.departamentoId} · Periodo {row.periodoId}</strong>
+        <small>ID {row.requerimientoId} · Revisión {row.revision}</small>
+      </div>
+      <div className="draft-amount">
+        <small>{lineCount(row.numeroLineas)} · Total anual</small>
+        <strong>{row.montoAnual} {row.moneda}</strong>
+      </div>
       <div className="draft-buttons">
         <button disabled={busy} onClick={() => view({ id: row.requerimientoId })}>Detalle trimestral</button>
         {writer ? <button disabled={busy} onClick={() => edit(row.requerimientoId)}>Abrir borrador</button>
@@ -136,8 +150,9 @@ export function Drafts({ period, refreshAccess, children, warn }: Props) {
           </div>)}</dl></details>}
       </div>
     </article>)}
-    <div className="actions">
-      <button disabled={busy || !rows && !error} onClick={reload}>{error ? "Reintentar consulta" : "Actualizar lista"}</button>
+    <div className="actions draft-footer">
+      <button className="link" disabled={busy} onClick={refreshAccess}>Actualizar acceso</button>
+      <button disabled={busy || !rows && !error} onClick={reload}><SymbolIcon name="refresh" />{error ? "Reintentar consulta" : "Actualizar lista"}</button>
     </div>
   </section></>;
 }
