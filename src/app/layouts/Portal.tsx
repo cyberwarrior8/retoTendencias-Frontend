@@ -1,3 +1,5 @@
+import { Brand, SymbolIcon } from "../../shared/ui/Symbol";
+import { Navigation } from "./Navigation";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PortalContext, type PortalAccess } from "../../shared/auth/context";
 import { Institutions, Organization, Users } from "../../features/administration";
@@ -41,6 +43,7 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
   const heading = useRef<HTMLHeadingElement>(null);
   const platform = session.tenantId === "0";
   const { menu, current } = navigation(session.permisos, hash, platform, session.departamentoId, session.rol);
+  const next = menu.find(item => ["requerimientos", "bandeja", "compras", "instituciones", "panel", "auditoria"].includes(item.id));
   // Solo las salidas voluntarias pasan por este aviso. Una sesión invalidada desmonta el portal.
   useLayoutEffect(() => {
     const entry = window.navigation?.currentEntry?.index;
@@ -75,20 +78,18 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
         heading.current?.focus();
       }}>Saltar al contenido</a>
       <header className="portal-header">
-        <strong><span className="mark" aria-hidden="true">P</span> PACC</strong>
-        <div><b>{session.institucion}</b><small>{session.rol}</small></div>
-        <button onClick={() => { if (!warning || window.confirm(warning)) changeAccount(); }}>Cambiar cuenta</button>
-        <button onClick={() => { if (!warning || window.confirm(warning)) logout(); }}>Cerrar sesión</button>
+        <Brand />
+        <div className="portal-context">
+          <b>{session.institucion}</b>
+          <small>{session.rol}{period?.tenantId === session.tenantId && " · Ejercicio seleccionado " + period.anio}</small>
+        </div>
+        <div className="session-tools">
+        <button onClick={() => { if (!warning || window.confirm(warning)) changeAccount(); }}><SymbolIcon name="swap" />Cambiar cuenta</button>
+        <button onClick={() => { if (!warning || window.confirm(warning)) logout(); }}><SymbolIcon name="exit" />Cerrar sesión</button>
+        </div>
       </header>
       <div className="layout">
-        <nav aria-label="Principal">
-          <small>Planificación</small>
-          {menu.map(({ id, label }) => (
-            <a href={"#" + id} key={id} aria-current={current?.id === id ? "page" : undefined}>
-              {label}
-            </a>
-          ))}
-        </nav>
+        <Navigation menu={menu} current={current?.id} />
         <main id="contenido">
           <h1 ref={heading} tabIndex={-1}>{current?.label ?? "Acceso denegado"}</h1>
           {!current ? (
@@ -156,7 +157,12 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
               ) : (
                 <p>Tu cuenta tiene acceso a esta sección. Las operaciones de este módulo aún no están disponibles.</p>
               )}
-              <button onClick={refresh}>Actualizar acceso</button>
+              <div className="actions">
+                <button onClick={refresh}>Actualizar acceso</button>
+                {current.id === "inicio" && next && <button className="primary" onClick={() => { location.hash = next.id; }}>
+                  Abrir {next.label}
+                </button>}
+              </div>
             </section>
           )}
         </main>

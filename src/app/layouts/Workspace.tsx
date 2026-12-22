@@ -1,3 +1,5 @@
+import { Brand } from "../../shared/ui/Symbol";
+import { Navigation } from "./Navigation";
 import { useEffect, useRef, useState } from "react";
 import { labels, resolve, routes } from "../routes";
 import type { Item, Scope } from "../../shared/auth/scope";
@@ -85,13 +87,8 @@ export function Workspace({
       >
         Saltar al contenido
       </a>
-      <header>
-        <strong>
-          <span className="mark" aria-hidden="true">
-            P
-          </span>{" "}
-          PACC
-        </strong>
+      <header className="demo-header">
+        <Brand />
         {(Object.keys(choices) as (keyof Scope)[]).map((key) => (
           <label key={key}>
             {captions[key]}
@@ -116,18 +113,7 @@ export function Workspace({
         ))}
       </header>
       <div className="layout">
-        <nav aria-label="Principal">
-          <small>Planificación</small>
-          {menu.map((id) => (
-            <a
-              key={id}
-              href={"#" + id}
-              aria-current={route === id ? "page" : undefined}
-            >
-              {labels[id]}
-            </a>
-          ))}
-        </nav>
+        <Navigation menu={menu.map(id => ({ id, label: labels[id] }))} current={route} />
         <main id="contenido">
           <p>
             {scope.institution} / {scope.year}

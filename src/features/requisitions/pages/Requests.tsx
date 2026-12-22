@@ -1,3 +1,4 @@
+import { SymbolIcon } from "../../../shared/ui/Symbol";
 import { useRef, useState } from "react";
 import {
   Badge,
@@ -19,17 +20,19 @@ type Props = {
 export function Requests({ rows, year, drafts, edit }: Props) {
   const searchInput = useRef<HTMLInputElement>(null);
   const [query, search] = useState(""),
+    [state, filter] = useState(""),
     [page, change] = useState(1),
     [selected, select] = useState<Item>();
   const matches = rows.filter((row) =>
-    (row.name + " " + row.id)
+    (!state || state === row.state) && (row.name + " " + row.id)
       .toLocaleLowerCase("es")
       .includes(query.trim().toLocaleLowerCase("es")),
   );
   const visible = matches.slice((page - 1) * 3, page * 3);
   return (
     <>
-      <div className="toolbar">
+      <div className="toolbar request-tools">
+        <div className="request-search"><SymbolIcon name="search" />
         <input
           ref={searchInput}
           type="search"
@@ -41,7 +44,13 @@ export function Requests({ rows, year, drafts, edit }: Props) {
             change(1);
           }}
         />
-        <span role="status">{matches.length} resultados</span>
+        </div>
+        <select aria-label="Filtrar por estado" value={state}
+          onChange={event => { filter(event.target.value); change(1); }}>
+          <option value="">Todos los estados</option>
+          {[...new Set(rows.map(row => row.state))].map(value => <option key={value}>{value}</option>)}
+        </select>
+        <span role="status">{matches.length} {matches.length === 1 ? "resultado" : "resultados"}</span>
       </div>
       {!matches.length ? (
         <Notice title="Sin coincidencias">
@@ -49,6 +58,7 @@ export function Requests({ rows, year, drafts, edit }: Props) {
             onClick={() => {
               searchInput.current?.focus();
               search("");
+              filter("");
               change(1);
             }}
           >
@@ -56,7 +66,7 @@ export function Requests({ rows, year, drafts, edit }: Props) {
           </button>
         </Notice>
       ) : (
-        <div className="surface">
+        <div className="surface requests">
           <div
             className="scroll"
             role="region"

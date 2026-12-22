@@ -14,6 +14,7 @@ export function createClient(
   accessToken: string,
   signal: AbortSignal,
   rejectAccess: (reason: AccessFailure) => void,
+  entry?: string,
 ) {
   return async function request<T>(
     route: string,
@@ -29,6 +30,7 @@ export function createClient(
       throw new Error("Destino de API inválido");
     const headers = new Headers(init.headers);
     headers.set("Authorization", "Bearer " + accessToken);
+    if (entry && url.pathname === root.pathname + "sesion") headers.set("X-Pacc-Entrada", entry);
     const response = await fetch(url, {
       ...init, headers, signal: requestSignal, cache: "no-store", redirect: "error", credentials: "omit",
     });
