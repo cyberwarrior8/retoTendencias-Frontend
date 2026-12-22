@@ -1,13 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { User, UserManager } from "oidc-client-ts";
 import { createClient, type AccessFailure } from "../../shared/api/client";
 import { readSession } from "../../shared/api/contract/session";
 import type { PortalAccess } from "../../shared/auth/context";
 import { Access } from "../../features/auth";
-import { Portal } from "../layouts/Portal";
 import { destination } from "../routes/protected";
 import { forgetSelection, savedSelection } from "../../shared/auth/reportSelection";
 
+const Portal = lazy(() => import("../layouts/Portal")
+  .then(module => ({ default: module.Portal }))
+  .catch(() => ({ default: () => <main className="notice">
+    <p role="alert">No se pudo descargar el área de trabajo. Revisa la conexión.</p>
+    <button type="button" onClick={() => location.reload()}>Volver a cargar</button>
+  </main> })));
+
+const entryKey = "pacc.entrada";
 type Status = "loading" | "anonymous" | "failed" | AccessFailure;
 type Props = { manager: UserManager; base: string };
 
@@ -23,6 +30,7 @@ export function SessionProvider({ manager, base }: Props) {
 
   function invalidate(reason: AccessFailure) {
     forgetSelection();
+    sessionStorage.removeItem(entryKey);
     reset(reason);
     void manager.removeUser();
   }
@@ -48,17 +56,35 @@ export function SessionProvider({ manager, base }: Props) {
     if (signal.aborted) return;
     try {
       if (!user) {
+        sessionStorage.removeItem(entryKey);
         forgetSelection();
         return reset("anonymous");
       }
-      if (callback) history.replaceState(null, "", "/" + destination(user.state));
+      const resumed = user.state as { entry?: unknown; target?: unknown } | undefined;
+      const entry = callback ? resumed?.entry : sessionStorage.getItem(entryKey);
+      if (typeof entry !== "string" || !/^(plataforma|institucion\.[A-Z0-9_-]+)$/.test(entry))
+        return invalidate("forbidden");
+      const platform = entry === "plataforma";
+      if (!callback && ((location.pathname === "/plataforma" && !platform) ||
+        (location.pathname === "/institucion" && platform))) {
+        forgetSelection();
+        sessionStorage.removeItem(entryKey);
+        await manager.removeUser();
+        if (!signal.aborted) reset("anonymous");
+        return;
+      }
+      if (callback) {
+        sessionStorage.setItem(entryKey, entry);
+        history.replaceState(null, "", (platform ? "/plataforma" : "/") + destination(resumed?.target));
+      }
       if (!user.access_token || !user.expires_at || user.expired)
         return invalidate("expired");
-      const api = createClient(base, user.access_token, signal, invalidate);
+      const api = createClient(base, user.access_token, signal, invalidate, entry);
       const session = await api("sesion", (data) => readSession(data, user.profile.sub), {
         signal: AbortSignal.timeout(15_000),
       });
       if (!signal.aborted) {
+        if ((session.tenantId === "0") !== platform) return invalidate("forbidden");
         savedSelection(session);
         render({ session, api });
       }
@@ -67,14 +93,16 @@ export function SessionProvider({ manager, base }: Props) {
     }
   }
 
-  async function redirect(exit: boolean) {
+  async function redirect(exit: boolean, entry?: string, username?: string) {
     forgetSelection();
-    const state = destination(location.hash);
+    const target = destination(location.hash);
+    sessionStorage.removeItem(entryKey);
     reset("loading");
     try {
       await manager.removeUser();
       if (exit) await manager.signoutRedirect();
-      else await manager.signinRedirect({ state, prompt: "login" });
+      else if (entry) await manager.signinRedirect({ state: { entry, target }, login_hint: username, prompt: "login" });
+      else reset("anonymous");
     } catch {
       reset("failed");
     }
@@ -95,10 +123,12 @@ export function SessionProvider({ manager, base }: Props) {
   }, [manager, base]);
 
   if (typeof state === "string") {
-    return <Access status={state} login={() => redirect(false)} retry={restore} />;
+    return <Access status={state} base={base} login={(entry, username) => redirect(false, entry, username)} retry={restore} />;
   }
   return (
-    <Portal {...state} refresh={restore} logout={() => redirect(true)}
-      changeAccount={() => redirect(false)} />
+    <Suspense fallback={<Access status="loading" />}>
+      <Portal {...state} refresh={restore} logout={() => redirect(true)}
+        changeAccount={() => redirect(false)} />
+    </Suspense>
   );
 }

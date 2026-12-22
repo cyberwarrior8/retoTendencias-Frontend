@@ -83,6 +83,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/acceso/institucion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolver un código o nombre exacto de institución activa */
+        post: operations["ResolverInstitucion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sesion": {
         parameters: {
             query?: never;
@@ -1817,6 +1834,9 @@ export interface components {
             grupos: components["schemas"]["DiferenciaGrupo"][];
             origenes: components["schemas"]["DiferenciaOrigen"][];
         };
+        ConsultaAcceso: {
+            institucion: null | string;
+        };
         CortePlan: {
             /** Format: int64 */
             versionId: number | string;
@@ -2836,6 +2856,9 @@ export interface components {
             /** Format: int64 */
             departamentoId: number | string;
         };
+        ResultadoAcceso: {
+            codigo: null | string;
+        };
         ResultadoCatalogo: {
             /** Format: uuid */
             importacionId: string;
@@ -3051,10 +3074,61 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    ConsultarSesion: {
+    ResolverInstitucion: {
         parameters: {
             query?: never;
             header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsultaAcceso"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoAcceso"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    ConsultarSesion: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Pacc-Entrada"?: string;
+            };
             path?: never;
             cookie?: never;
         };

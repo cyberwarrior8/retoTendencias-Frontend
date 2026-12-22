@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-const port = process.env.PACC_AISLAMIENTO === "1" ? 5206 : process.env.PACC_REPORTES_DEMO === "1" ? 5205 :
+const port = process.env.PACC_ENTRADAS === "1" ? 5207 : process.env.PACC_AISLAMIENTO === "1" ? 5206 : process.env.PACC_REPORTES_DEMO === "1" ? 5205 :
   process.env.PACC_CU050 ? 5204 : process.env.PACC_PANEL_DEMO === "1" ? 5203 :
   process.env.PACC_EJECUCION_DEMO === "1" ? 5201 :
   process.env.PACC_COMPRAS_DEMO === "1" ? 5200 : process.env.PACC_VERSIONES_DEMO === "1" ? 5198 :
@@ -7,13 +7,14 @@ const port = process.env.PACC_AISLAMIENTO === "1" ? 5206 : process.env.PACC_REPO
 const baseURL = "http://localhost:" + port;
 export default defineConfig({
   testDir: "tests/oidc",
+  ...(process.env.PACC_ENTRADAS === "1" ? { testMatch: ["**/entries.spec.ts", "**/session.spec.ts"] } : {}),
   workers: 1,
   timeout: 60_000,
   outputDir: process.env.PACC_CU050 === "registro" ? "test-results/cu050-registro" :
     process.env.PACC_CU050 === "lectura" ? "test-results/cu050-lectura" : "test-results/oidc",
   use: { baseURL, trace: "off", video: "off" },
   webServer: {
-    command: "npm run dev -- --host localhost --strictPort --port " + port,
+    command: "npm run dev -- --bypass-lock --host localhost --strictPort --port " + port,
     url: baseURL,
   },
 });

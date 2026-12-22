@@ -1,0 +1,39 @@
+const paths = {
+  bank: "M2 9l10-6 10 6H2zm3 3v6m4.7-6v6m4.6-6v6m4.7-6v6M2 21h20",
+  user: "M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0",
+  arrow: "M4 12h16m-6-6 6 6-6 6",
+  shield: "M12 2 3.5 5v6c0 5 3.5 9 8.5 11 5-2 8.5-6 8.5-11V5L12 2Zm-3.5 10 2.4 2.5 4.8-5",
+  check: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM7.5 12l3 3 6-6",
+  cross: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9l6 6m0-6-6 6",
+  search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6",
+  list: "M8 5h12M8 12h12M8 19h12M3 5h.5M3 12h.5M3 19h.5",
+  edit: "M19 14v6H4V5h6m8-3 4 4-11 11H7v-4L18 2Z",
+  books: "M3 3h5v18H3zm5 0h5v18H8zm6 2 4-1 4 16-4 1z",
+  budget: "M3 6h16v14H3zM4 6l13-4v4m4 5h-7v5h7z",
+  bell: "M3 17h18l-2-4V9A7 7 0 0 0 5 9v4l-2 4Zm7 3a2.4 2.4 0 0 0 4 0",
+  bars: "M3 21V11h4v10zm7 0V3h4v18zm7 0V7h4v14z",
+  calendar: "M3 5h18v16H3zM7 3v4m10-4v4M3 10h18",
+  cart: "M2 3h3l3 13h11l3-10H6m5 14a1 1 0 1 1-2 0 1 1 0 1 1 2 0Zm8 0a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z",
+  folder: "M2 6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v11H2z",
+  layers: "m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5",
+  clock: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2",
+  exit: "M10 4H3v16h7M8 12h13l-5-5m5 5-5 5",
+  swap: "M3 7h18l-5-5m5 15H3l5 5",
+};
+
+export function SymbolIcon({ name }: { name: keyof typeof paths }) {
+  return <svg className="symbol" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
+    fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d={paths[name]} />
+  </svg>;
+}
+
+export function Brand() {
+  return <strong className="brand">
+    <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+      <rect width="36" height="36" rx="10" fill="#065bc7"/>
+      <path d="M7 13 18 7l11 6-11 6z" fill="white"/>
+      <path d="m7 18 11 6 11-6M7 23l11 6 11-6" fill="none" stroke="white" strokeWidth="2.2" strokeLinejoin="round"/>
+    </svg>PACC
+  </strong>;
+}

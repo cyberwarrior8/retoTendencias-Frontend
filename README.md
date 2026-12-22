@@ -1,6 +1,6 @@
 # PACC · Frontend
 
-La aplicación usa Node 24.11.1 y npm 11.6.2. Ejecute `npm ci` desde la raíz. Inicie el backend y Keycloak según SEC-01-01. Use `npm run dev -- --host localhost --strictPort --port 5173` y entre por [localhost](http://localhost:5173). Consulte las guías de [acceso institucional](docs/FE-02-01.md), [gestión de instituciones](docs/FE-02-02.md), [usuarios y roles](docs/FE-02-03.md), [organización](docs/FE-02-04.md), [periodos](docs/FE-02-05.md) y [cabeceras de borrador](docs/FE-04-01.md).
+La aplicación usa Node 24.11.1 y npm 11.6.2. Ejecute `npm ci` desde la raíz. Inicie el gateway, los cuatro servicios y Keycloak con `python infra/dev.py up` en el backend. Use `npm run dev -- --host localhost --strictPort --port 5173` y elija [acceso institucional](http://localhost:5173/institucion) o [administración de plataforma](http://localhost:5173/plataforma). Vea el [recorrido, criterios de diseño y pruebas](docs/ACCESOS-Y-DISENO.md). Consulte las guías de [acceso institucional](docs/FE-02-01.md), [gestión de instituciones](docs/FE-02-02.md), [usuarios y roles](docs/FE-02-03.md), [organización](docs/FE-02-04.md), [periodos](docs/FE-02-05.md) y [cabeceras de borrador](docs/FE-04-01.md).
 
 La [referencia visual FE-01-01](docs/fe-01-01/REACT.md) sigue disponible en desarrollo con `npm run dev -- --mode demo`. Las cuentas, los permisos y las filas de esa demostración son simulados. El HTML independiente en docs/fe-01-01 conserva la primera iteración. Los componentes compartidos se importan desde src/shared/ui.
 

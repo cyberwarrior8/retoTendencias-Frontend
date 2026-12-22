@@ -1,9 +1,20 @@
 import { expect, type Page } from "@playwright/test";
 
-export async function authenticate(page: Page, user: string, key: string, action = "Iniciar sesión") {
+export async function authenticate(page: Page, user: string, key: string, action = "Iniciar sesión",
+  entry = user === "plataforma" ? "plataforma" : user.endsWith("-b") || key === "USER_B" ? "B" : "A") {
   const password = process.env[key];
   if (!password) throw new Error("Falta la cuenta sintética " + key);
-  await page.getByRole("button", { name: action }).click();
+  if (action === "Cambiar cuenta") await page.getByRole("button", { name: action }).click();
+  const platform = entry === "plataforma";
+  if (platform !== (new URL(page.url()).pathname === "/plataforma")) {
+    await page.getByRole("link", { name: platform ? "Acceso de plataforma" : "Acceso institucional" }).click();
+  }
+  if (!platform) {
+    await page.getByLabel("Institución", { exact: true }).fill(entry);
+    await expect(page.getByText("Institución verificada", { exact: true })).toBeVisible();
+  }
+  await page.getByLabel("Usuario o correo electrónico").fill(user);
+  await page.getByRole("button", { name: /Iniciar sesión|Usar otra cuenta/ }).click();
   await page.locator("#password").waitFor({ timeout: 8_000 });
   const authority = process.env.VITE_OIDC_AUTHORITY || "http://127.0.0.1:18080/realms/pacc";
   expect(page.url().startsWith(authority + "/protocol/openid-connect/auth?")).toBe(true);

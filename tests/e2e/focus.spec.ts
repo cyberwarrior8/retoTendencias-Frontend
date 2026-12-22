@@ -22,6 +22,8 @@ test("limpiar sin coincidencias devuelve el foco a la búsqueda", async ({ page 
   const search = page.getByRole("searchbox");
   await search.fill("zzz");
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("combobox", { name: "Filtrar por estado" })).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Limpiar búsqueda" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(search).toHaveValue("");
