@@ -118,24 +118,31 @@ test("al limpiar la búsqueda sin resultados el foco vuelve al campo de borrador
   await expect(page.getByRole("button", { name: "Detalle trimestral" })).toBeVisible();
 });
 
-for (const action of ["cerrar", "denegar"]) {
+for (const action of ["cerrar", "cerrar sin escritura", "denegar"]) {
   test("retira el portal al " + action + " con almacenamiento bloqueado", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", e => errors.push(e.name));
     await page.goto("/institucion/#requerimientos");
     await access(page, "planificador-a", "USER_A");
     await expect(page.getByRole("button", { name: "Actualizar lista" })).toBeEnabled();
-    await page.evaluate(() => {
-      Storage.prototype.removeItem = () => { throw new DOMException("Bloqueado", "SecurityError"); };
-    });
-    if (action === "cerrar") {
+    await page.evaluate(blockWrites => {
+      const deny = () => { throw new DOMException("Bloqueado", "SecurityError"); };
+      Storage.prototype.removeItem = deny;
+      if (blockWrites) Storage.prototype.setItem = deny;
+    }, action === "cerrar sin escritura");
+    if (action.startsWith("cerrar")) {
       await page.getByRole("button", { name: "Cerrar sesión" }).click();
       await expect(page.locator("h1")).toHaveText("No se pudo verificar el acceso");
+      await page.getByRole("button", { name: "Reintentar" }).click();
+      await expect(page.locator("h1")).toHaveText("Acceso institucional");
     } else {
       await page.route("**/api/v1/sesion", route => route.fulfill({ status: 403 }));
       await page.getByText("Actualizar acceso").click();
       await expect(page.locator("h1")).toHaveText("Acceso denegado");
     }
+    await expect(page.locator("header, nav")).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator("form")).toBeVisible();
     await expect(page.locator("header, nav")).toHaveCount(0);
     expect(errors).toEqual([]);
   });

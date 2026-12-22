@@ -22,7 +22,12 @@ function clearTab() {
   try {
     sessionStorage.removeItem(entryKey);
   } catch {
-    // El navegador puede haber deshabilitado el almacenamiento durante la sesión.
+    try {
+      sessionStorage.setItem(entryKey, "");
+    } catch {
+      // Si tampoco se puede sobrescribir, impedir que un reintento restaure la sesión anterior.
+      history.replaceState({ ...history.state, paccClosed: true }, "");
+    }
   }
 }
 
@@ -51,6 +56,11 @@ export function SessionProvider({ manager, base }: Props) {
     active.current = controller;
     const { signal } = controller;
     const callback = location.pathname === "/callback";
+    if (!callback && history.state?.paccClosed) {
+      await manager.removeUser().catch(() => {});
+      if (!signal.aborted) reset("anonymous");
+      return;
+    }
     const href = location.href;
     if (callback) history.replaceState(null, "", "/");
     let user: User | null;

@@ -2,6 +2,16 @@ import { UserManager, WebStorageStateStore } from "oidc-client-ts";
 
 // Mantener solo lo necesario para recuperar esta pestaña hasta el vencimiento.
 class TabSession extends WebStorageStateStore {
+  override async remove(key: string) {
+    try {
+      return await super.remove(key);
+    } catch (error) {
+      // Algunos navegadores rechazan removeItem pero aún permiten sobrescribir la sesión.
+      await super.set(key, "");
+      throw error;
+    }
+  }
+
   override set(key: string, value: string) {
     const { access_token, expires_at, token_type, profile } = JSON.parse(value);
     return super.set(key, JSON.stringify({
