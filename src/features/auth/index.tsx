@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { components } from "../../shared/api/contract/openapi";
 import { Brand, SymbolIcon } from "../../shared/ui/Symbol";
+import { explicitEntry } from "../../shared/auth/entry";
 import "./access.css";
 
 const messages = {
@@ -34,7 +35,7 @@ export function Access({ status, base, login, retry }: {
   login?: (entry: string, username: string) => void;
   retry?: () => void;
 }) {
-  const platform = location.pathname === "/plataforma";
+  const platform = explicitEntry(location.pathname) === "plataforma";
   const title = useRef<HTMLHeadingElement>(null);
   const [term, change] = useState("");
   const [user, identify] = useState("");

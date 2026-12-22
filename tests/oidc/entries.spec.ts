@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { authenticate } from "./support";
+import { access, authenticate } from "./support";
 
 test.skip(process.env.PACC_ENTRADAS !== "1", "Ejecutar tests/fixtures/entradas.py");
 
@@ -83,3 +83,60 @@ test("reflujo, contraste y navegación por teclado en ambas entradas", async ({ 
     }
   }
 });
+
+test("acepta barras finales y descarta una sesión del otro acceso", async ({ page }) => {
+  const institution = page.getByLabel("Institución", { exact: true });
+  await page.goto("/plataforma/?desde=portal#inicio");
+  await expect(page.locator("h1")).toHaveText("Acceso de plataforma");
+  await expect(institution).toHaveCount(0);
+  await access(page, "plataforma", "PLATFORM");
+  await page.goto("/plataforma//#inicio");
+  await expect(page.locator("header")).toContainText("Plataforma PACC");
+  await page.goto("/institucion/#inicio");
+  await expect(institution).toBeVisible();
+  await expect(page.locator("header")).toHaveCount(0);
+  await access(page, "planificador-a", "USER_A");
+  await page.goto("/plataforma/#inicio");
+  await expect(page.locator("h1")).toHaveText("Acceso de plataforma");
+  await expect(institution).toHaveCount(0);
+  await expect(page.locator("header")).toHaveCount(0);
+});
+
+test("al limpiar la búsqueda sin resultados el foco vuelve al campo de borradores", async ({ page }) => {
+  await page.route("**/api/v1/requerimientos", route => route.fulfill({ json: [{
+    requerimientoId: "A-101", ejercicioId: 1001, periodoId: 1, anio: 2026, moneda: "DOP",
+    revision: 1, estado: "borrador", departamentoId: 11, montoAnual: "0.00", numeroLineas: 0,
+    proyectoId: null, fuenteId: null, areaId: null, responsableId: null,
+  }] }));
+  await page.goto("/institucion/#requerimientos");
+  await access(page, "planificador-a", "USER_A");
+  const search = page.getByRole("searchbox", { name: "Buscar borradores" });
+  await search.fill("sin-datos");
+  await page.getByRole("button", { name: "Limpiar búsqueda" }).press("Enter");
+  await expect(search).toHaveValue("");
+  await expect(search).toBeFocused();
+  await expect(page.getByRole("button", { name: "Detalle trimestral" })).toBeVisible();
+});
+
+for (const action of ["cerrar", "denegar"]) {
+  test("retira el portal al " + action + " con almacenamiento bloqueado", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", e => errors.push(e.name));
+    await page.goto("/institucion/#requerimientos");
+    await access(page, "planificador-a", "USER_A");
+    await expect(page.getByRole("button", { name: "Actualizar lista" })).toBeEnabled();
+    await page.evaluate(() => {
+      Storage.prototype.removeItem = () => { throw new DOMException("Bloqueado", "SecurityError"); };
+    });
+    if (action === "cerrar") {
+      await page.getByRole("button", { name: "Cerrar sesión" }).click();
+      await expect(page.locator("h1")).toHaveText("No se pudo verificar el acceso");
+    } else {
+      await page.route("**/api/v1/sesion", route => route.fulfill({ status: 403 }));
+      await page.getByText("Actualizar acceso").click();
+      await expect(page.locator("h1")).toHaveText("Acceso denegado");
+    }
+    await expect(page.locator("header, nav")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+}

@@ -6,7 +6,7 @@ export async function authenticate(page: Page, user: string, key: string, action
   if (!password) throw new Error("Falta la cuenta sintética " + key);
   if (action === "Cambiar cuenta") await page.getByRole("button", { name: action }).click();
   const platform = entry === "plataforma";
-  if (platform !== (new URL(page.url()).pathname === "/plataforma")) {
+  if (platform !== (/^\/plataforma\/*$/.test(new URL(page.url()).pathname))) {
     await page.getByRole("link", { name: platform ? "Acceso de plataforma" : "Acceso institucional" }).click();
   }
   if (!platform) {

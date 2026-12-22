@@ -3,6 +3,7 @@ import type { User, UserManager } from "oidc-client-ts";
 import { createClient, type AccessFailure } from "../../shared/api/client";
 import { readSession } from "../../shared/api/contract/session";
 import type { PortalAccess } from "../../shared/auth/context";
+import { explicitEntry } from "../../shared/auth/entry";
 import { Access } from "../../features/auth";
 import { destination } from "../routes/protected";
 import { forgetSelection, savedSelection } from "../../shared/auth/reportSelection";
@@ -15,6 +16,16 @@ const Portal = lazy(() => import("../layouts/Portal")
   </main> })));
 
 const entryKey = "pacc.entrada";
+
+function clearTab() {
+  forgetSelection();
+  try {
+    sessionStorage.removeItem(entryKey);
+  } catch {
+    // El navegador puede haber deshabilitado el almacenamiento durante la sesión.
+  }
+}
+
 type Status = "loading" | "anonymous" | "failed" | AccessFailure;
 type Props = { manager: UserManager; base: string };
 
@@ -29,10 +40,9 @@ export function SessionProvider({ manager, base }: Props) {
   }
 
   function invalidate(reason: AccessFailure) {
-    forgetSelection();
-    sessionStorage.removeItem(entryKey);
     reset(reason);
-    void manager.removeUser();
+    clearTab();
+    void manager.removeUser().catch(() => { /* El portal ya se desmontó. */ });
   }
 
   async function restore() {
@@ -50,14 +60,17 @@ export function SessionProvider({ manager, base }: Props) {
         : await manager.getUser();
     } catch {
       if (signal.aborted) return;
-      if (callback) void manager.removeUser();
+      if (callback) {
+        clearTab();
+        await manager.removeUser().catch(() => {});
+        if (signal.aborted) return;
+      }
       return reset("failed");
     }
     if (signal.aborted) return;
     try {
       if (!user) {
-        sessionStorage.removeItem(entryKey);
-        forgetSelection();
+        clearTab();
         return reset("anonymous");
       }
       const resumed = user.state as { entry?: unknown; target?: unknown } | undefined;
@@ -65,10 +78,9 @@ export function SessionProvider({ manager, base }: Props) {
       if (typeof entry !== "string" || !/^(plataforma|institucion\.[A-Z0-9_-]+)$/.test(entry))
         return invalidate("forbidden");
       const platform = entry === "plataforma";
-      if (!callback && ((location.pathname === "/plataforma" && !platform) ||
-        (location.pathname === "/institucion" && platform))) {
-        forgetSelection();
-        sessionStorage.removeItem(entryKey);
+      const requested = explicitEntry(location.pathname);
+      if (!callback && requested && (requested === "plataforma") !== platform) {
+        clearTab();
         await manager.removeUser();
         if (!signal.aborted) reset("anonymous");
         return;
@@ -94,10 +106,9 @@ export function SessionProvider({ manager, base }: Props) {
   }
 
   async function redirect(exit: boolean, entry?: string, username?: string) {
-    forgetSelection();
-    const target = destination(location.hash);
-    sessionStorage.removeItem(entryKey);
     reset("loading");
+    clearTab();
+    const target = destination(location.hash);
     try {
       await manager.removeUser();
       if (exit) await manager.signoutRedirect();
