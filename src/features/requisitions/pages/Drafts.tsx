@@ -49,6 +49,7 @@ export function Drafts({ period, refreshAccess, children, warn }: Props) {
   const [selected, view] = useState<{ id: string } | "queue" | { history: Ticket }>();
   const [opened, open] = useState<{ options: Options; row?: Header }>();
   const [rows, show] = useState<Header[]>();
+  const searchInput = useRef<HTMLInputElement>(null);
   const [query, search] = useState("");
   const term = query.trim().toLocaleLowerCase("es");
   const filtered = rows?.filter(row =>
@@ -119,12 +120,12 @@ export function Drafts({ period, refreshAccess, children, warn }: Props) {
       (!rows || busy) && <p aria-live="polite">Consultando datos…</p>}
     {rows?.length === 0 && <p>Aún no hay borradores en tu ámbito.</p>}
     {!!rows?.length && <div className="toolbar draft-search">
-      <input type="search" aria-label="Buscar borradores" placeholder="Buscar por ID, año, departamento o periodo"
+      <input ref={searchInput} type="search" aria-label="Buscar borradores" placeholder="Buscar por ID, año, departamento o periodo"
         value={query} onChange={e => search(e.target.value)} />
       <span aria-live="polite">{filtered?.length} de {rows.length}</span>
     </div>}
     {!!rows?.length && !filtered?.length && <p>Sin coincidencias. <button className="link"
-      onClick={() => search("")}>Limpiar búsqueda</button></p>}
+      onClick={() => { searchInput.current?.focus(); search(""); }}>Limpiar búsqueda</button></p>}
     {filtered?.map(row => <article key={row.requerimientoId}>
       <div><Summary row={row} /></div>
       <div className="draft-buttons">
