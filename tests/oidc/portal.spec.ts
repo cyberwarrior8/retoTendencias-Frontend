@@ -41,6 +41,11 @@ for (const { user, key, expected } of accounts) {
       await expect(page.locator("main h2").first(), id).toBeVisible();
       await expect(page.locator("main").getByText(/^(Consultando|Cargando).*…$/)).toHaveCount(0);
       await expect(page.locator('main [role="alert"]'), id).toHaveCount(0);
+      const emptyHistory = id === "versiones" && user === "admin-a";
+      if (emptyHistory) {
+        await expect(page.getByText("Aún no hay versiones consolidadas.", { exact: true })).toBeVisible();
+        await expect(page.getByRole("combobox", { name: "Periodo del plan" })).toHaveCount(0);
+      }
       if (id === "versiones" && user === "auditor-reportes") {
         await expect(page.locator('.versions-list [aria-current]')).toHaveAccessibleName("Seleccionada");
       }
@@ -57,10 +62,9 @@ for (const { user, key, expected } of accounts) {
           window.scrollTo(0, 0);
         }, width === 320);
         if (width <= 834) await checkActive(link, id, width);
-        if (width === 320 && ["techos", "panel", "reportes", "consolidacion", "versiones"].includes(id)) {
+        if (width === 320 && !emptyHistory && ["techos", "panel", "reportes", "consolidacion", "versiones"].includes(id)) {
           const filters = page.locator("main select:visible");
-          await expect(filters.first()).toBeVisible();
-          await expect.poll(() => filters.evaluateAll(fields => fields.every(field => {
+          await expect.poll(() => filters.evaluateAll(fields => fields.length > 0 && fields.every(field => {
             const label = (field as HTMLSelectElement).selectedOptions[0]?.label;
             const caption = field.nextElementSibling;
             if (!label || !(caption instanceof HTMLElement) || caption.innerText !== label) return false;
