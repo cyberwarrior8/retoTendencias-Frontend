@@ -123,7 +123,7 @@ export function InstitutionForm({ row, editable, close, save }: Props) {
               <small id="logo-help" role={logoError ? "alert" : undefined} className={logoError ? "error" : ""}>
                 {logoError || "PNG de hasta 256 KiB y 1024 × 1024 píxeles."}
               </small>
-              {(form.logoPng || fileError) && <button type="button" className="link" onClick={() => {
+              {(form.logoPng || fileError) && <button type="button" className="danger" onClick={() => {
                 if (file.current) file.current.value = "";
                 if (!fileError) update("logoPng", null);
                 setFileError("");
@@ -141,7 +141,7 @@ export function InstitutionForm({ row, editable, close, save }: Props) {
         </div>
       </fieldset>
       <div className="actions">
-        <button type="button" disabled={busy} onClick={() => close(!!issue?.reload)}>
+        <button type="button" className={issue?.reload ? "danger" : ""} disabled={busy} onClick={() => close(!!issue?.reload)}>
           {issue?.reload ? "Descartar y actualizar" : editable ? "Cancelar" : "Volver"}
         </button>
         {editable && !issue?.reload &&

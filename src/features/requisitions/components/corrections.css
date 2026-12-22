@@ -1,13 +1,13 @@
 .review-file .metric {
   flex-wrap: wrap;
-  margin: 18px 0;
+  margin: 20px 0;
   font-variant-numeric: tabular-nums;
 }
 .review-note {
-  background: var(--bg);
-  border-left: 4px solid var(--accent);
+  background: var(--attention-bg);
+  border-left: 4px solid var(--attention);
   padding: 16px;
-  border-radius: 4px 14px 14px 4px;
+  border-radius: var(--radius-xs) var(--radius-md) var(--radius-md) var(--radius-xs);
 }
 .review-note h3 {
   margin: 0;
@@ -17,7 +17,7 @@
 }
 .review-file .review-action, .review-file .review-lines, .review-file .review-history {
   border-top: 1px solid var(--line);
-  margin-top: 22px;
+  margin-top: 24px;
   padding-top: 12px;
 }
 .review-action textarea {

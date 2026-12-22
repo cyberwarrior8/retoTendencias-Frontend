@@ -6,19 +6,19 @@
 }
 .year-info {
   align-items: center;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 .year-info select {
-  min-width: 160px;
+  min-width: min(160px, 100%);
 }
 .periods form {
   padding: 16px;
   background: var(--bg);
-  border-radius: 14px;
-  margin: 18px 0 24px;
+  border-radius: var(--radius-md);
+  margin: 20px 0 24px;
 }
 .periods h3 {
-  font-size: 1.0625rem;
+  font-size: var(--body);
   margin: 0;
 }
 .period-dates {
@@ -54,10 +54,6 @@
 .period-row .actions {
   margin-top: 0;
 }
-.period-row .badge[data-state="Abierto"] {
-  color: var(--accent);
-  background: var(--tint);
-}
 .period-row .badge[data-state="Cerrado"] {
   color: var(--danger);
 }
@@ -67,7 +63,7 @@
 .capture-window a {
   color: var(--accent);
 }
-@media (max-width: 1140px) {
+@container module (max-width: 52rem) {
   .period-row {
     grid-template-columns: 1fr 1fr;
   }
@@ -76,7 +72,7 @@
     justify-content: start;
   }
 }
-@media (max-width: 620px) {
+@container module (max-width: 36rem) {
   .period-row, .period-dates {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

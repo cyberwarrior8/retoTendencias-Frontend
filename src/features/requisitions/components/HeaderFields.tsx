@@ -1,3 +1,4 @@
+import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import type { Header, Options } from "../api/headers";
 import { choices, editable, fields, fixed, labels, values, type Field, type Values } from "../model/headers";
 
@@ -19,17 +20,14 @@ export function HeaderFields({ source, data, options, errors, change }: Props) {
       const name = "draft-" + field;
       return <div key={field}>
         <label htmlFor={name}>{labels[field]}</label>
-        <div className="draft-control">
-          <select id={name} name={field} required={fixed(field)} value={data[field]}
-            onChange={event => change(field, event.target.value)}
-            aria-invalid={!!message} aria-describedby={message ? name + "-error" : undefined}
-            disabled={!!locked || !list.length && !missing}>
-            <option value="">{fixed(field) ? "Selecciona una opción" : "Sin asignar"}</option>
-            {missing && <option disabled value={data[field]}>{fallback} · No disponible</option>}
-            {list.map(row => <option key={row.id} value={row.id}>{row.label}</option>)}
-          </select>
-          {selected && <span aria-hidden="true">{selected.label}</span>}
-        </div>
+        <WrappedSelect id={name} name={field} required={fixed(field)} value={data[field]}
+          onChange={event => change(field, event.target.value)}
+          aria-invalid={!!message} aria-describedby={message ? name + "-error" : undefined}
+          disabled={!!locked || !list.length && !missing}>
+          <option value="">{fixed(field) ? "Selecciona una opción" : "Sin asignar"}</option>
+          {missing && <option disabled value={data[field]}>{fallback} · No disponible</option>}
+          {list.map(row => <option key={row.id} value={row.id}>{row.label}</option>)}
+        </WrappedSelect>
         {message && <small className="error" id={name + "-error"}>{message}</small>}
       </div>;
     })}

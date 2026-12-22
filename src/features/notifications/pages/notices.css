@@ -26,10 +26,11 @@
   border-block-start: 1px solid var(--line);
 }
 .inbox-items .unread {
-  color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
 }
 .inbox-items h3 {
-  font-size: 1.05rem;
+  font-size: var(--body);
 }
 .inbox-items > li > div:first-child {
   min-width: 0;
@@ -45,7 +46,7 @@
 .inbox .pager {
   flex-wrap: wrap;
 }
-@media (max-width: 42rem) {
+@container module (max-width: 40rem) {
   .inbox-buttons {
     width: 100%;
   }

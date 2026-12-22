@@ -1,4 +1,8 @@
 const paths = {
+  menu: "M3 5h18M3 12h18M3 19h18",
+  close: "M5 5l14 14M5 19 19 5",
+  plus: "M12 4v16M4 12h16",
+  refresh: "M4 10a8 8 0 0 1 14-4l2 3m0-6v6h-6M20 14A8 8 0 0 1 6 18l-2-3m0 6v-6h6",
   bank: "M2 9l10-6 10 6H2zm3 3v6m4.7-6v6m4.6-6v6m4.7-6v6M2 21h20",
   user: "M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0",
   arrow: "M4 12h16m-6-6 6 6-6 6",

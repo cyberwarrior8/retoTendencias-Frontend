@@ -1,21 +1,22 @@
 .execution-totals {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
-  gap: 10px;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
 }
-.execution-totals > div { background: var(--bg); border-radius: 10px; padding: 12px; }
-.execution-totals dd { margin: 4px 0 0; font-size: 1.15rem; font-weight: 700; }
+.execution-totals > div { background: var(--bg); border-radius: var(--radius-sm); padding: 12px; }
+.execution-totals dd { margin: 4px 0 0; text-align: end; font-size: var(--title); font-weight: 600; }
 .execution-totals dt { color: var(--secondary); }
 .execution-history { padding: 0; margin: 0; list-style: none; }
-.execution-history h4 { font-size: 1.05rem; margin: 5px 0; }
-.execution-history summary { font-size: 0.9rem; cursor: pointer; color: var(--secondary); }
-.execution-history details { margin-top: 6px; }
-.execution-balance { border-left: 3px solid var(--line); padding-left: 14px; }
+.execution-history h4 { font-size: var(--body); margin: 4px 0; }
+.execution-history summary { font-size: var(--subhead); cursor: pointer; color: var(--secondary); }
+.execution-history details { margin-top: 8px; }
+.execution-balance { border-left: 3px solid var(--line); padding-left: 16px; }
 .movement-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
-  gap: 14px;
+  gap: 16px;
   margin: 16px 0;
 }
-.movement-fields input { margin-top: 5px; display: block; width: 100%; min-width: 0; }
+.movement-fields input { margin-top: 4px; display: block; width: 100%; min-width: 0; }
 .movement-fields > div { min-width: 0; }

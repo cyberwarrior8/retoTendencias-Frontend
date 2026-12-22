@@ -144,7 +144,7 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
         {editable.filter(field => source.header[field] !== stale.header[field]).map(field =>
           <small key={field}>{labels[field]} · ID anterior {source.header[field] ?? "—"} → actual {stale.header[field] ?? "—"}</small>)}
         <div className="actions">
-          <button onClick={() => editor.resolve(false)}>Descartar propuesta y usar versión actual</button>
+          <button className="danger" onClick={() => editor.resolve(false)}>Descartar propuesta y usar versión actual</button>
           {dirty && sameLines(source.lines, stale.lines) &&
             <button onClick={() => editor.resolve(true)}>Conservar mis cambios</button>}
         </div>
@@ -175,7 +175,7 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
         </fieldset>
         {writer && <div className="actions">
           {catalog && <button disabled={locked} onClick={() => open("replace")}>Cambiar insumo</button>}
-          <button disabled={locked} onClick={() => open("delete")}>Eliminar línea</button>
+          <button className="danger" disabled={locked} onClick={() => open("delete")}>Eliminar línea</button>
         </div>}
       </>}
       <div className="line-total">
@@ -206,7 +206,7 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
       <p>Se quitará la línea {row + 1} · {line.codigoInsumo}. Guarda el detalle para aplicar el cambio.</p>
       <div className="actions">
         <button onClick={cancel}>Cancelar</button>
-        <button onClick={() => { change(lines.filter((_, i) => i !== row), row); cancel(); }}>Quitar línea</button>
+        <button className="danger" onClick={() => { change(lines.filter((_, i) => i !== row), row); cancel(); }}>Quitar línea</button>
       </div>
     </Dialog>}
     {modal === "send" && source && <Dialog title="Enviar a revisión" close={cancel}>
@@ -222,7 +222,7 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
       <p>{warning}</p>
       <div className="actions">
         <button onClick={cancel}>Seguir aquí</button>
-        <button onClick={close}>{correction ? "Descartar y volver" : "Volver a la lista"}</button>
+        <button className="danger" onClick={close}>{correction ? "Descartar y volver" : "Volver a la lista"}</button>
       </div>
     </Dialog>}
   </section>;

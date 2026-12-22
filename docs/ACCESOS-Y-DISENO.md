@@ -23,6 +23,28 @@ Se aplicaron [apple-design de dickwu](https://github.com/dickwu/apple-design-ski
 - La navegación agrupa los módulos por tarea y muestra únicamente las opciones de la sesión. En Mis requerimientos se filtran los borradores recibidos por identificador, año, departamento o periodo. La búsqueda no altera el ámbito de la consulta.
 - La vista de referencia en modo demo permite filtrar por estado y conserva las columnas trimestrales. Sus filas son simuladas. Las reglas de importes, aprobaciones, visibilidad y disponibilidad presupuestaria siguen el SRS de PACC.
 
+## Portal después de iniciar sesión
+
+El portal genera el menú y el acceso principal a partir de las secciones autorizadas. En **Mi acceso** se ven la institución, el perfil, el alcance y, si se eligió, el ejercicio fiscal. El panel institucional conserva la ilustración de la cúpula y el de plataforma muestra las oficinas. Las vistas de trabajo reservan el espacio para los datos.
+
+- En pantallas estrechas, **Mostrar todos los módulos** despliega los grupos. Escape contrae el menú y devuelve el foco al botón. La sección activa sigue visible al cambiar el ancho de la ventana.
+- La lista de borradores separa la referencia, el total anual con moneda y las acciones de cada fila. **Detalle trimestral** conserva el desglose T1–T4. El buscador opera sobre los borradores del ámbito actual.
+- En Organización, **Nuevo nivel** es la acción principal. **Editar** actúa sobre la selección. La inactivación pide confirmación y permite cancelar. En el historial del plan la versión actual indica **Seleccionada** tanto en pantalla como en su nombre accesible.
+- La [hoja compartida](../src/shared/theme/styles.css) define texto base de 17 px en el área de trabajo, subtítulos de 15 px y campos de 16 px a escala normal. Los tamaños de texto se expresan en rem. Los controles de uso frecuente tienen al menos 44 px de alto. Los filtros y las listas se adaptan al espacio del módulo. Las superficies de datos son opacas.
+
+### Comprobación del portal
+
+La [prueba de navegación](../tests/oidc/portal.spec.ts) usa cuentas de ensayo con Keycloak y datos desechables detrás del gateway. Recorre los enlaces de cada perfil con el teclado y comprueba la página activa, el número de acciones principales y el ancho del documento. El conjunto actual abarca 17 secciones en 33 combinaciones de perfil y sección.
+
+| Entorno | Perfiles | Cobertura adicional |
+| --- | --- | --- |
+| [Entradas](../tests/fixtures/entradas.py) | Plataforma, administrador y planificador | Instituciones, usuarios, organigrama, calendario, catálogo, techos, planes y requerimientos |
+| [Interfaz](../tests/fixtures/interfaz.py) | Director, compras y auditor | Aprobaciones, expedientes, versiones publicadas, ejecución, reportes y auditoría. Comprueba los saldos antes y después |
+
+Se prueban anchos de 1440 y 390 px en claro, 834 px en oscuro y 320 px con más contraste y texto al 200 %. Se solicita movimiento reducido. Las tres primeras variantes incluyen un análisis automático de axe con reglas WCAG 2.0 y 2.1 A y AA. La misma suite abre con el teclado los formularios de institución, usuario, nivel organizativo, insumo y requerimiento. Comprueba el reflujo y ejecuta axe a 834 y 320 px. No se simula el uso de un lector de pantalla.
+
+La comprobación de colores sobre los valores de la hoja compartida dio un mínimo de 5,40 a 1 para 69 combinaciones de texto y fondo, y de 3,56 a 1 para 18 combinaciones de contornos de campo y fondo. Se incluyeron el modo oscuro, el contraste aumentado y los estados de éxito, advertencia y error. Son mediciones de la paleta y no certifican por sí solas la accesibilidad de una página.
+
 ## Referencias de compras
 
 La búsqueda en GitHub por PACC y Plan Anual de Compras y Contrataciones no identificó una implementación específica con licencia abierta, amplia adopción y mantenimiento sostenido. Se estudiaron los filtros y las acciones de la [bandeja de solicitudes de cotización de Odoo](https://www.odoo.com/documentation/19.0/applications/inventory_and_mrp/purchase/manage_deals/rfq.html), los estados de la [solicitud de materiales de ERPNext](https://docs.frappe.io/erpnext/material-request) y el flujo de [solicitudes de compra de OCA](https://github.com/OCA/purchase-workflow/tree/18.0/purchase_request). Se conservaron los estados y términos propios del SRS.
@@ -36,7 +58,14 @@ npm run build
 npm test
 npm run test:e2e -- --workers 1
 $env:PACC_GATEWAY = "1"
+# Opcional. Guardar capturas en test-results/portal y test-results/formularios
+$env:PACC_CAPTURAS = "1"
 python -B tests/fixtures/entradas.py ../retoB
+python -B tests/fixtures/interfaz.py ../retoB
+python -B tests/fixtures/cu030.py ../retoB
+python -B tests/fixtures/cu040.py ../retoB
+python -B tests/fixtures/cu050.py ../retoB
+python -B tests/fixtures/panel.py ../retoB
 python -B tests/fixtures/aislamiento.py ../retoB
 ```
 

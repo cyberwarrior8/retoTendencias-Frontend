@@ -8,7 +8,7 @@
 .approval-filters, .approval-overview, .approval-previous, .decision-result {
   background: var(--bg);
   padding: 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   margin: 16px 0;
 }
 .approval-filters input {
@@ -31,11 +31,11 @@
   text-align: right;
 }
 .approval-overview > div:last-child strong {
-  font-size: 1.25rem;
+  font-size: var(--title);
 }
 .approval-body {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
   align-items: start;
   gap: 24px;
   padding-bottom: 16px;
@@ -55,13 +55,13 @@
   overflow: auto;
 }
 .decision-result {
-  background: var(--tint);
+  background: var(--bg);
 }
 .decision-result span {
   display: block;
   margin-top: 8px;
 }
-@media (max-width: 540px) {
+@container module (max-width: 32rem) {
   .approval-list button, .approval-detail button, .approval-filters label {
     width: 100%;
   }

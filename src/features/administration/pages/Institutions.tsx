@@ -1,3 +1,4 @@
+import { SymbolIcon } from "../../../shared/ui/Symbol";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { Badge, Dialog, Notice } from "../../../shared/ui";
@@ -91,7 +92,7 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
         <div className="actions">
           {rows && <button onClick={refresh}>Actualizar</button>}
           {rows && service.platform && service.canManage && !error &&
-            <button className="primary" onClick={() => { setNotice(""); edit({ row: null }); }}>Nueva institución</button>}
+            <button className="primary" onClick={() => { setNotice(""); edit({ row: null }); }}><SymbolIcon name="plus" />Nueva institución</button>}
         </div>
       </div>
       {notice && <p role="status">{notice}</p>}
@@ -117,7 +118,7 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
                 {editable ? "Editar" : "Ver datos"}
               </button>
               {service.canManage && (row.activa || service.platform) &&
-                <button disabled={!!error} onClick={() => { setNotice(""); confirm(row); }}>
+                <button className={row.activa ? "danger" : ""} disabled={!!error} onClick={() => { setNotice(""); confirm(row); }}>
                   {row.activa ? "Desactivar" : "Activar"}
                 </button>}
             </div>

@@ -37,7 +37,9 @@ export function VersionSummary({ view, disabled, open }: Props) {
         </div>
         <strong>{v.total} {v.moneda}</strong>
         <button disabled={disabled || v === selected} onClick={() => open(v.versionId)}
-          aria-label={"Ver versión " + v.versionId}>{v === selected ? "Seleccionada" : "Ver versión"}</button>
+          aria-current={v === selected ? "true" : undefined}>
+          {v === selected ? "Seleccionada" : "Ver versión " + v.versionId}
+        </button>
       </div>)}
     </div>
     <h3>Versión {selected.versionId} · {states[selected.estado]}</h3>

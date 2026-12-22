@@ -99,7 +99,7 @@ export function Results({ data }: { data: PanelData }) {
       Sin datos para esta selección. No hay líneas publicadas ni movimientos que mostrar.
     </p>}
     <dl className="panel-totals">
-      {definitions.map(d => <div key={d.key} className="surface">
+      {definitions.map(d => <div key={d.key}>
         <dt>{d.label}</dt>
         <dd><strong>{value(total, d, period.moneda)}</strong><small>{d.meaning}</small></dd>
       </div>)}

@@ -1,0 +1,54 @@
+.home.surface {
+  padding: 0;
+  overflow: clip;
+  border-radius: var(--radius-xl);
+}
+.home-summary {
+  position: relative;
+  padding: 32px;
+  padding-inline-end: 40%;
+}
+.home-summary::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 38%;
+  background: url("/institution.svg") center 65% / cover;
+  mask-image: linear-gradient(to right, transparent, black 32%);
+}
+.home[data-entry="platform"] .home-summary::after {
+  background-image: url("/platform.svg");
+}
+.home-heading h2 { font-size: 1.75rem; margin-top: 4px; }
+.home dl {
+  margin: 24px 0 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+}
+.home dt {
+  font-size: var(--small);
+  color: var(--secondary);
+}
+.home dd { margin: 4px 0 0; font-weight: 500; }
+.home dd::first-letter { text-transform: uppercase; }
+.home-task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 32px;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+}
+.home-task small { margin-top: 4px; }
+.home-task h3 { margin: 0; }
+@media (prefers-color-scheme: dark) {
+  .home-summary::after { filter: brightness(.74) saturate(.75); }
+}
+@container module (max-width: 44rem) {
+  .home-summary { padding: 20px 20px 12px; }
+  .home-summary::after { display: none; }
+  .home-task { padding: 20px; }
+  .home-task button { width: 100%; }
+}

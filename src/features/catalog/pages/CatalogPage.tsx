@@ -1,3 +1,4 @@
+import { SymbolIcon } from "../../../shared/ui/Symbol";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { ApiError } from "../../../shared/api/client";
@@ -117,7 +118,7 @@ export function CatalogPage() {
         <h2>Insumos</h2>
         {editable ? <div className="actions">
           <button onClick={() => open("import")}>Importar archivo</button>
-          <button className="primary" onClick={() => open("new")}>Nuevo insumo</button>
+          <button className="primary" onClick={() => open("new")}><SymbolIcon name="plus" />Nuevo insumo</button>
         </div> : <span>Solo consulta</span>}
       </div>
       <form className="catalog-filters" onSubmit={event => {
@@ -136,7 +137,7 @@ export function CatalogPage() {
           <option value="">Todos</option><option value="ACTIVO">Activo</option><option value="INACTIVO">Inactivo</option>
         </select></label>
         <div className="actions">
-          <button>Buscar</button><button type="button" className="link" onClick={() => refresh(initial)}>Limpiar filtros</button>
+          <button><SymbolIcon name="search" />Buscar</button><button type="button" className="link" onClick={() => refresh(initial)}>Limpiar filtros</button>
         </div>
       </form>
       <p role="status">{page.total} {page.total === "1" ? "resultado" : "resultados"} · Vigencia al {page.fecha}

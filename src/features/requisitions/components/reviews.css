@@ -9,8 +9,8 @@
 .review-history li {
   position: relative;
   border-left: 2px solid var(--line);
-  padding: 0 0 24px 18px;
-  margin-left: 6px;
+  padding: 0 0 24px 20px;
+  margin-left: 8px;
 }
 .review-history li::before {
   content: "";
@@ -20,7 +20,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--secondary);
 }
 .review-history p, .review-lines p {
   white-space: pre-wrap;

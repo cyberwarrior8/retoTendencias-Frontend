@@ -170,7 +170,7 @@ export function Periods({ selection, update, refreshAccess }: Props) {
       <p>{effects[pending.action]}</p>
       <div className="actions">
         <button disabled={busy} onClick={() => confirm(undefined)}>Cancelar</button>
-        <button disabled={busy} className="primary" onClick={submit}>{busy ? "Confirmando…" : "Confirmar"}</button>
+        <button disabled={busy} className={pending.action === "cerrar" ? "danger" : "primary"} onClick={submit}>{busy ? "Confirmando…" : "Confirmar"}</button>
       </div>
     </Dialog>}
   </section>;
