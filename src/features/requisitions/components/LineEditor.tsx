@@ -1,3 +1,4 @@
+import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { Dialog } from "../../../shared/ui";
@@ -157,11 +158,11 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
       {writer && !catalog && <p>No tienes acceso a la selección de insumos del catálogo.</p>}
       <div className="line-navigation">
         {lines.length > 0 ? <label>Línea seleccionada
-          <select disabled={busy} value={row} onChange={e => editor.select(Number(e.target.value))}>
+          <WrappedSelect disabled={busy} value={row} onChange={e => editor.select(Number(e.target.value))}>
             {lines.map((item, index) => <option key={index} value={index}>
               {index + 1} · {item.codigoInsumo} · {item.nombreInsumo}
             </option>)}
-          </select>
+          </WrappedSelect>
         </label> : <p>El detalle está vacío.</p>}
         {writer && !correction && <button disabled={locked || dirty} onClick={() => showImport(true)}>Importar líneas</button>}
         {catalog && <button disabled={locked || lines.length >= 5000} onClick={() => open("add")}>Agregar línea</button>}

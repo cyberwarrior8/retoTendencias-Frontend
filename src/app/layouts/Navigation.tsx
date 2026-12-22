@@ -19,16 +19,18 @@ export function Navigation({ menu, current }: {
   menu: readonly { id: Route; label: string }[];
   current?: Route;
 }) {
-  const active = useRef<HTMLAnchorElement>(null);
+  const navigation = useRef<HTMLDivElement>(null);
   const [expanded, expand] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => { expand(false); }, [current]);
   useLayoutEffect(() => {
-    const link = active.current;
-    const list = link?.closest<HTMLElement>(".module-links");
-    if (!link || !list) return;
+    const list = navigation.current;
+    if (!list) return;
+    const active = list.querySelector("a[aria-current]");
     const reveal = () => {
       if (expanded && toggle.current?.offsetWidth) return;
+      const link = list.querySelector("a:focus-visible") ?? active;
+      if (!link) return;
       const bounds = list.getBoundingClientRect();
       const rect = link.getBoundingClientRect();
       if (rect.left < bounds.left - 1 || rect.right > bounds.right + 1)
@@ -38,7 +40,7 @@ export function Navigation({ menu, current }: {
     };
     const observer = new ResizeObserver(reveal);
     observer.observe(list);
-    observer.observe(link);
+    if (active) observer.observe(active);
     reveal();
     return () => observer.disconnect();
   }, [current, expanded]);
@@ -54,14 +56,14 @@ export function Navigation({ menu, current }: {
       onClick={() => expand(!expanded)}>
       <SymbolIcon name={expanded ? "close" : "menu"} />
     </button>
-    <div className="module-links" id="module-links">
+    <div className="module-links" id="module-links" ref={navigation}>
       {groups.map((group, n) => {
         const links = menu.filter(item => items[item.id][0] === n);
         if (!links.length) return null;
         return <div key={group}>
           <small>{group}</small>
           {links.map(({ id, label }) =>
-            <a key={id} href={"#" + id} ref={id === current ? active : null}
+            <a key={id} href={"#" + id}
               onClick={() => { if (id === current) expand(false); }} aria-current={id === current ? "page" : undefined}>
               <SymbolIcon name={items[id][1]} />{label}
             </a>)}

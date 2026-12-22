@@ -1,3 +1,4 @@
+import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useState } from "react";
 import { dimensions, type Catalog, type Year } from "../api/budget";
 import { labels, name } from "../model/budget";
@@ -16,10 +17,10 @@ export function Classifiers({ catalog, year }: { catalog: Catalog; year: Year })
     <summary>Clasificadores del ejercicio {year.anio}</summary>
     <div className="budget-filters">
       <label>Tipo de clasificador
-        <select value={kind} onChange={event => { select(event.target.value); change(""); }}>
+        <WrappedSelect value={kind} onChange={event => { select(event.target.value); change(""); }}>
           {[...dimensions, "auxiliar" as const].map(value =>
             <option key={value} value={value}>{labels[value]}</option>)}
-        </select>
+        </WrappedSelect>
       </label>
       <label>Buscar por código o nombre
         <input type="search" value={search} onChange={event => change(event.target.value)} />
