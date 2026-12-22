@@ -1,3 +1,4 @@
+import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useState } from "react";
 import { reviewActions, reviewStates, type ReviewEvent } from "../api/reviews";
 import { quarters, type Line } from "../model/lines";
@@ -34,11 +35,11 @@ export function ReviewLines({ lines, currency }: { lines: Line[]; currency: stri
   return <section className="review-lines">
     <h3>Detalle trimestral</h3>
     <label>Línea consultada
-      <select value={index} onChange={e => select(Number(e.target.value))}>
+      <WrappedSelect value={index} onChange={e => select(Number(e.target.value))}>
         {lines.map((line, i) => <option key={line.lineaId} value={i}>
           {i + 1} · {line.codigoInsumo} · {line.nombreInsumo}
         </option>)}
-      </select>
+      </WrappedSelect>
     </label>
     <strong>{row.codigoInsumo} · {row.nombreInsumo}</strong>
     <small>Rubro {row.rubro ?? "pendiente"} · Insumo en revisión {row.revisionInsumo} · Unidad {row.codigoUnidad}</small>

@@ -1,3 +1,4 @@
+import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { readSession } from "../../../shared/api/contract/session";
@@ -71,17 +72,17 @@ function Scope({ options, service }: { options: Options; service: BudgetService 
   return <>
     <div className="surface budget-filters">
       <label>Ejercicio fiscal
-        <select value={yearId} onChange={event => changeYear(event.target.value)}>
+        <WrappedSelect value={yearId} onChange={event => changeYear(event.target.value)}>
           {years.map(item => <option key={item.ejercicioId} value={item.ejercicioId}>
             {item.anio} · {item.moneda}{item.vigente ? " · Vigente" : ""}
           </option>)}
-        </select>
+        </WrappedSelect>
       </label>
       {department ? <label>Departamento
-        <select value={departmentId} onChange={event => changeDepartment(event.target.value)}>
+        <WrappedSelect value={departmentId} onChange={event => changeDepartment(event.target.value)}>
           {departments.map(item =>
             <option key={item.departamentoId} value={item.departamentoId}>{name(item)}</option>)}
-        </select>
+        </WrappedSelect>
       </label> : <p role="status">No hay departamentos disponibles para consultar saldos.</p>}
     </div>
     <FiscalYear key={yearId} service={service} year={year} department={department} />
@@ -103,19 +104,19 @@ function FiscalYear({ year, department, service }: {
     {department && <>
       <div className="surface budget-filters budget-secondary">
         <label>Proyecto
-          <select value={projectId} onChange={event => {
+          <WrappedSelect value={projectId} onChange={event => {
             changeProject(event.target.value);
             changeSource("");
           }}>
             <option value="">Sin proyecto</option>
             {projects.map(item => <option key={item.id} value={item.id}>{name(item)}</option>)}
-          </select>
+          </WrappedSelect>
         </label>
         <label>Fuente de financiamiento
-          <select value={sourceId} disabled={!project} onChange={event => changeSource(event.target.value)}>
+          <WrappedSelect value={sourceId} disabled={!project} onChange={event => changeSource(event.target.value)}>
             <option value="">{project ? "Sin fuente específica" : "Selecciona un proyecto"}</option>
             {project && sources.map(item => <option key={item.id} value={item.id}>{name(item)}</option>)}
-          </select>
+          </WrappedSelect>
         </label>
       </div>
       <Availability service={service} year={year} department={department} project={project} source={source} />

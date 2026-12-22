@@ -1,3 +1,4 @@
+import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import { usePortal } from "../../../shared/auth/context";
@@ -165,13 +166,13 @@ export function Versions({ refreshAccess, warn }: Props) {
       <h2 ref={heading} tabIndex={-1}>Planes de {session.institucion}</h2>
       <div className="plan-filters">
         {periods.length > 0 && <label>Periodo del plan
-          <select disabled={disabled} value={period?.periodoId ?? ""}
+          <WrappedSelect disabled={disabled} value={period?.periodoId ?? ""}
             onChange={e => void load(periods.find(p => p.periodoId === e.target.value))}>
             {!period && <option value="">Selecciona un periodo</option>}
             {periods.map(p => <option key={p.periodoId} value={p.periodoId}>
               Periodo {p.periodoId} · {p.desde} – {p.hasta}
             </option>)}
-          </select>
+          </WrappedSelect>
         </label>}
         <button disabled={disabled} onClick={() => void load(period, undefined, true)}>Actualizar versiones</button>
       </div>
@@ -202,10 +203,10 @@ export function Versions({ refreshAccess, warn }: Props) {
         {action && <button className="primary" disabled={disabled} onClick={() => ask(action)}>{title(action)}</button>}
         {from && <div className="plan-filters">
           <label>Comparar desde
-            <select disabled={disabled} value={from} onChange={e => { compareFrom(e.target.value); compare(undefined); }}>
+            <WrappedSelect disabled={disabled} value={from} onChange={e => { compareFrom(e.target.value); compare(undefined); }}>
               {view.history.versiones.filter(v => v !== view.selected).map(v => <option key={v.versionId}
                 value={v.versionId}>Versión {v.versionId} · {v.total} {v.moneda}</option>)}
-            </select>
+            </WrappedSelect>
           </label>
           <button disabled={disabled} onClick={differences}>Comparar con la versión {view.selected.versionId}</button>
         </div>}

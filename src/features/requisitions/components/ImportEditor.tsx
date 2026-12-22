@@ -1,3 +1,4 @@
+import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import { Dialog } from "../../../shared/ui";
@@ -170,10 +171,10 @@ export function ImportEditor({ source, service, verify, warn, detailWarning, clo
         <legend>Archivo de requerimientos</legend>
         <div className="draft-fields">
           <label>Formato
-            <select value={format} onChange={e => { choose(e.target.value as Format); select(); }}>
+            <WrappedSelect value={format} onChange={e => { choose(e.target.value as Format); select(); }}>
               <option value="csv">CSV · UTF-8</option>
               <option value="xlsx">XLSX · Lineas</option>
-            </select>
+            </WrappedSelect>
           </label>
           <label>Archivo
             <input type="file" key={format} accept={"." + format}

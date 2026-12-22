@@ -1,3 +1,4 @@
+import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../../shared/ui";
 import { command, quantified, stages, validate, type Command, type Execution, type Fields, type Target } from "../model/execution";
@@ -76,7 +77,7 @@ export function MovementDialog({ data, target, pending, busy, error, close, subm
           {input("proveedor", "Proveedor (opcional)", "Nombre exacto para los reportes. Máximo 120 caracteres.")}
           <div>
             <label htmlFor="movement-partidaId">Partida (opcional)</label>
-            <select id="movement-partidaId" disabled={disabled} value={fields.partidaId ?? ""}
+            <WrappedSelect id="movement-partidaId" disabled={disabled} value={fields.partidaId ?? ""}
               aria-describedby="hint-partida" aria-invalid={issue?.field === "partidaId"} onChange={e => {
                 update({ ...fields, partidaId: e.target.value });
                 setIssue(undefined);
@@ -85,7 +86,7 @@ export function MovementDialog({ data, target, pending, busy, error, close, subm
               {fields.partidaId && !data.partidas.some(p => p.partidaId === fields.partidaId) &&
                 <option value={fields.partidaId} disabled>Partida {fields.partidaId} no disponible</option>}
               {data.partidas.map(p => <option value={p.partidaId} key={p.partidaId}>{p.codigo} · {p.nombre}</option>)}
-            </select>
+            </WrappedSelect>
             <small id="hint-partida" className={issue?.field === "partidaId" ? "error" : ""}>
               {issue?.field === "partidaId" ? issue.message : "Partida presupuestaria del ejercicio " + data.year}
             </small>

@@ -1,3 +1,4 @@
+import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { Pager } from "../../../shared/ui";
 import { pageSize, stages, type Criteria, type Dimensions, type Report, type Stage } from "../model/orders";
 
@@ -6,27 +7,27 @@ export function DimensionFilters({ value, choices, change, busy }: {
 }) {
   return <>
     <label>Proyecto
-      <select disabled={busy || !choices} value={value.proyectoId ?? ""}
+      <WrappedSelect disabled={busy || !choices} value={value.proyectoId ?? ""}
         onChange={e => change({ ...value, proyectoId: e.target.value || null })}>
         <option value="">Todos los proyectos</option>
         {choices?.projects.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
-      </select>
+      </WrappedSelect>
     </label>
     <label>Proveedor
-      <select disabled={busy || !choices} value={value.proveedor ?? ""}
+      <WrappedSelect disabled={busy || !choices} value={value.proveedor ?? ""}
         onChange={e => change({ ...value, proveedor: e.target.value || null })}>
         <option value="">Todos los proveedores</option>
         {value.proveedor && choices && !choices.suppliers.includes(value.proveedor) &&
           <option value={value.proveedor}>{value.proveedor} · Sin órdenes al corte</option>}
         {choices?.suppliers.map(s => <option key={s} value={s}>{s}</option>)}
-      </select>
+      </WrappedSelect>
     </label>
     <label>Partida
-      <select disabled={busy || !choices} value={value.partidaId ?? ""}
+      <WrappedSelect disabled={busy || !choices} value={value.partidaId ?? ""}
         onChange={e => change({ ...value, partidaId: e.target.value || null })}>
         <option value="">Todas las partidas</option>
         {choices?.accounts.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
-      </select>
+      </WrappedSelect>
     </label>
   </>;
 }

@@ -137,7 +137,7 @@ label,
 small,
 footer,
 main > p,
-.toolbar span,
+.toolbar > span,
 caption {
   font-size: var(--small);
   color: var(--secondary);

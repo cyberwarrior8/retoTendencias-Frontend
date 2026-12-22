@@ -1,3 +1,4 @@
+import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { readSession } from "../../../shared/api/contract/session";
 import { usePortal } from "../../../shared/auth/context";
@@ -131,11 +132,11 @@ export function Periods({ selection, update, refreshAccess }: Props) {
     {!year ? <p>No hay ejercicios disponibles en tu institución.</p> : <>
       <div className="year-info">
         <label>Ejercicio fiscal
-          <select disabled={busy} value={year.ejercicioId} onChange={event => refresh({ id: event.target.value })}>
+          <WrappedSelect disabled={busy} value={year.ejercicioId} onChange={event => refresh({ id: event.target.value })}>
             {schedule.years.map(item => <option value={item.ejercicioId} key={item.ejercicioId}>
               {item.anio} · {item.moneda}
             </option>)}
-          </select>
+          </WrappedSelect>
         </label>
         <small>Zona fiscal · America/Santo_Domingo</small>
       </div>

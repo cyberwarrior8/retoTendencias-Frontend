@@ -1,3 +1,4 @@
+import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useRef, useState } from "react";
 import { Dialog } from "../../../shared/ui";
 import { openPurchase, requestPurchase, type Intent, type Line, type Method, type PurchaseRecord } from "../model/purchases";
@@ -24,11 +25,11 @@ export function PurchaseDialog({ choice, methods, send, close }: {
       {"line" in choice ? <>
         <p>{choice.line.rubro} · Departamento {choice.line.departamentoId} · T{choice.line.trimestre}</p>
         <label>Modalidad de contratación
-          <select ref={input} value={selected} aria-required="true" aria-invalid={!!error}
+          <WrappedSelect ref={input} value={selected} aria-required="true" aria-invalid={!!error}
             aria-describedby="method-info" onChange={e => { pick(e.target.value); fail(""); }}>
             <option value="">Selecciona una modalidad</option>
             {methods.map(m => <option key={m.codigo} value={m.codigo}>{m.codigo} · {m.nombre}</option>)}
-          </select>
+          </WrappedSelect>
         </label>
         <small id="method-info" className={error ? "error" : ""}>{error || (method ?
           method.nombre + " · Desde " + method.desde + (method.hasta ? " hasta " + method.hasta : " · Sin fecha de fin")

@@ -1,3 +1,4 @@
+import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { instant, type Filters, type Options } from "../model/panel";
 import type { ReactNode } from "react";
 
@@ -19,28 +20,28 @@ export function PanelFilters({ options, filters, change, apply, busy, scoped, la
     if (!invalid && !busy) apply();
   }}>
     <label>Periodo y moneda
-      <select value={filters.periodoId} disabled={busy}
+      <WrappedSelect value={filters.periodoId} disabled={busy}
         onChange={e => change({ ...filters, periodoId: e.target.value })}>
         {options.periodos.map(p => <option key={p.periodoId} value={p.periodoId}>
           {p.anio} · {p.moneda} · Periodo {p.periodoId}
         </option>)}
-      </select>
+      </WrappedSelect>
     </label>
     <label>Departamento
-      <select value={filters.departamentoId ?? ""} disabled={busy || scoped}
+      <WrappedSelect value={filters.departamentoId ?? ""} disabled={busy || scoped}
         onChange={e => change({ ...filters, departamentoId: e.target.value || null })}>
         {!scoped && <option value="">Toda la institución</option>}
         {options.departamentos.map(d => <option value={d.departamentoId} key={d.departamentoId}>
           {d.nombre} · {d.departamentoId}
         </option>)}
-      </select>
+      </WrappedSelect>
     </label>
     <label>Trimestre
-      <select value={filters.trimestre ?? ""} disabled={busy}
+      <WrappedSelect value={filters.trimestre ?? ""} disabled={busy}
         onChange={e => change({ ...filters, trimestre: e.target.value ? Number(e.target.value) : null })}>
         <option value="">Todos los trimestres</option>
         {[1, 2, 3, 4].map(n => <option value={n} key={n}>T{n}</option>)}
-      </select>
+      </WrappedSelect>
     </label>
     {dimensions}
     <div className="panel-cut">

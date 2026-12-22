@@ -1,3 +1,4 @@
+import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import { usePortal } from "../../../shared/auth/context";
@@ -144,11 +145,11 @@ export function DecisionPanel({ entry, service, verify, warn, close }: Props) {
         {!locked && (choices.length ? <div className="approval-decision">
           <h3>Decisión</h3>
           <label>Acción
-            <select value={action} disabled={!!busy || !!pending}
+            <WrappedSelect value={action} disabled={!!busy || !!pending}
               onChange={e => { choose(e.target.value as Decision | ""); invalid(""); }}>
               <option value="">Selecciona una acción</option>
               {choices.map(choice => <option key={choice} value={choice}>{rules[choice].title}</option>)}
-            </select>
+            </WrappedSelect>
           </label>
           {action && <>
             <p>{rules[action].effect}</p>

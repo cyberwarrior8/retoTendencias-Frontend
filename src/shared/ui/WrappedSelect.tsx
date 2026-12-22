@@ -1,12 +1,13 @@
-import { useLayoutEffect, useRef, type ComponentPropsWithoutRef } from "react";
+import { useImperativeHandle, useLayoutEffect, useRef, type ComponentPropsWithRef } from "react";
 
-type Props = Omit<ComponentPropsWithoutRef<"select">, "multiple" | "size">;
+type Props = Omit<ComponentPropsWithRef<"select">, "multiple" | "size">;
 
 // El control nativo conserva el foco, el valor del formulario y el menú del sistema.
 // La copia visual permite que los nombres largos ocupen varias líneas.
-export function WrappedSelect({ onChange, ...props }: Props) {
+export function WrappedSelect({ ref, onChange, ...props }: Props) {
   const select = useRef<HTMLSelectElement>(null);
   const text = useRef<HTMLSpanElement>(null);
+  useImperativeHandle(ref, () => select.current!, []);
   function updateLabel() {
     if (text.current) text.current.textContent = select.current?.selectedOptions[0]?.label ?? "";
   }

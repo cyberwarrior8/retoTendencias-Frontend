@@ -1,3 +1,4 @@
+import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import { usePortal } from "../../../shared/auth/context";
@@ -138,17 +139,17 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
       <p>{session.institucion} · Se incluyen todos los requerimientos con aprobación presupuestaria al corte.</p>
       <div className="plan-filters">
         <label>Ejercicio fiscal
-          <select disabled={!!busy || pending} value={year} onChange={e => void choose(e.target.value)}>
+          <WrappedSelect disabled={!!busy || pending} value={year} onChange={e => void choose(e.target.value)}>
             {!year && <option value="">Sin selección</option>}
             {years.map(y => <option key={y.ejercicioId} value={y.ejercicioId}>{y.anio} · {y.moneda}</option>)}
-          </select>
+          </WrappedSelect>
         </label>
         <label>Periodo
-          <select disabled={!!busy || pending || !periods.length} value={period}
+          <WrappedSelect disabled={!!busy || pending || !periods.length} value={period}
             onChange={e => void choose(year, e.target.value)}>
             {!period && <option value="">Sin selección</option>}
             {periods.map(p => <option key={p.periodoId} value={p.periodoId}>{p.desde} – {p.hasta}</option>)}
-          </select>
+          </WrappedSelect>
         </label>
         <button disabled={!!busy || pending} onClick={() => void choose(year || undefined, period || undefined)}>
           Actualizar elegibilidad

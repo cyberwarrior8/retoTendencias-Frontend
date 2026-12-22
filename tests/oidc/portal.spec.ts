@@ -57,6 +57,21 @@ for (const { user, key, expected } of accounts) {
           window.scrollTo(0, 0);
         }, width === 320);
         if (width <= 834) await checkActive(link, id, width);
+        if (width === 320 && ["techos", "panel", "reportes", "consolidacion", "versiones"].includes(id)) {
+          const filters = page.locator("main select:visible");
+          await expect(filters.first()).toBeVisible();
+          await expect.poll(() => filters.evaluateAll(fields => fields.every(field => {
+            const label = (field as HTMLSelectElement).selectedOptions[0]?.label;
+            const caption = field.nextElementSibling;
+            if (!label || !(caption instanceof HTMLElement) || caption.innerText !== label) return false;
+            const control = field.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(caption);
+            const text = range.getBoundingClientRect();
+            return text.width > 0 && text.left >= control.left && text.right <= control.right &&
+              text.top >= control.top && text.bottom <= control.bottom;
+          })), { message: "Valores completos en " + id }).toBe(true);
+        }
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         expect.soft(overflow, id + " a " + width).toBeLessThanOrEqual(0);
         if (process.env.PACC_CAPTURAS === "1") await page.screenshot({
@@ -78,6 +93,19 @@ for (const { user, key, expected } of accounts) {
     await page.keyboard.press("Escape");
     await expect(toggle).toBeFocused();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    // Al navegar con Tab, el enlace enfocado puede ser distinto de la página abierta.
+    await page.keyboard.press("Tab");
+    await expect(links[0]).toBeFocused();
+    await expect(links[0]).not.toHaveAttribute("aria-current", "page");
+    for (const width of [320, 834]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.evaluate(async () => {
+        document.documentElement.style.fontSize = "200%";
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
+      await expect(links[0]).toBeFocused();
+      await checkActive(links[0], "Foco en el menú", width);
+    }
   });
 }
 

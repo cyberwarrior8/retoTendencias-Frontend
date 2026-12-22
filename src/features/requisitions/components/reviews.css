@@ -26,7 +26,7 @@
   white-space: pre-wrap;
   margin: 8px 0;
 }
-.review-lines select {
+.review-lines .wrapped-select {
   width: 100%;
   margin-bottom: 16px;
 }

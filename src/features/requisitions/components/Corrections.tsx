@@ -1,3 +1,4 @@
+import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { corrections, type Ticket } from "../api/corrections";
@@ -55,12 +56,12 @@ export function Corrections({ returnToQueue, lifetime, verify, warn, close }: Pr
     <p>Departamento {session.departamentoId} · Consulta las observaciones, las respuestas y los rechazos.</p>
     <div className="toolbar">
       <label>Estado de la solicitud
-        <select value={filter} onChange={e => choose(e.target.value)}>
+        <WrappedSelect value={filter} onChange={e => choose(e.target.value)}>
           <option value="">Todos los estados</option>
           <option value="observado">Observado</option>
           <option value="corregido">Corregido</option>
           <option value="rechazado">Rechazado</option>
-        </select>
+        </WrappedSelect>
       </label>
       <button disabled={!failure && !rows} onClick={reload}>Actualizar correcciones</button>
     </div>
