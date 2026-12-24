@@ -43,11 +43,12 @@ test.describe("FE-07-01 · ESC-043", () => {
     const stamp = await page.locator("time").innerText();
     await page.getByRole("button", { name: "Fijar último corte consultado" }).click();
     await expect(cut(page)).toHaveValue(stamp);
+    // La flecha abre el menú nativo en macOS. La búsqueda por texto selecciona T3 desde el teclado.
     await quarter(page).focus();
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("ArrowDown");
+    await expect(quarter(page)).toBeFocused();
+    await page.keyboard.type("T3");
     await expect(quarter(page)).toHaveValue("3");
+    await expect(quarter(page).locator("option:checked")).toHaveText("T3");
     await expect(results(page)).toHaveCount(0);
     await page.keyboard.press("Tab");
     await expect(cut(page)).toBeFocused();
