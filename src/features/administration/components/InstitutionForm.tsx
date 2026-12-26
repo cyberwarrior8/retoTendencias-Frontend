@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useUnsavedChanges } from "../../../shared/auth/context";
 import type { Input, Institution } from "../api/institutions";
 import { draft, failure, validate, type Draft, type Failure } from "../model/institutions";
 
@@ -10,10 +11,13 @@ type Props = {
 };
 
 export function InstitutionForm({ row, editable, close, save }: Props) {
-  const [form, setForm] = useState(() => draft(row));
+  const [initialForm] = useState(() => draft(row));
+  const [form, setForm] = useState(initialForm);
   const [busy, setBusy] = useState(false);
   const [issue, setIssue] = useState<Failure>();
   const [fileError, setFileError] = useState("");
+  const confirmExit = useUnsavedChanges(editable && (busy || !!fileError ||
+    (Object.keys(initialForm) as (keyof Draft)[]).some(key => initialForm[key] !== form[key])));
   const focusError = useRef(false);
   const title = useRef<HTMLHeadingElement>(null);
   const panel = useRef<HTMLFormElement>(null);
@@ -141,7 +145,9 @@ export function InstitutionForm({ row, editable, close, save }: Props) {
         </div>
       </fieldset>
       <div className="actions">
-        <button type="button" className={issue?.reload ? "danger" : ""} disabled={busy} onClick={() => close(!!issue?.reload)}>
+        <button type="button" className={issue?.reload ? "danger" : ""} disabled={busy} onClick={() => {
+          if (issue?.reload || confirmExit()) close(!!issue?.reload);
+        }}>
           {issue?.reload ? "Descartar y actualizar" : editable ? "Cancelar" : "Volver"}
         </button>
         {editable && !issue?.reload &&

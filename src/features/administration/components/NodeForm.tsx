@@ -1,5 +1,6 @@
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useUnsavedChanges } from "../../../shared/auth/context";
 import { kinds, type Data, type Kind, type OrgNode } from "../api/organization";
 import { conflict, draft, labels, parentType, validate, type Directory, type Issue } from "../model/organization";
 
@@ -11,9 +12,13 @@ type Props = Editor & {
 };
 
 export function NodeForm({ tree, node, parent, cancel, save }: Props) {
-  const [data, setData] = useState(() => draft(node, parent));
+  const [initialData] = useState(() => draft(node, parent));
+  const [data, setData] = useState(initialData);
   const [issue, setIssue] = useState<Issue>();
   const [busy, setBusy] = useState(false);
+  const confirmExit = useUnsavedChanges(busy || data.tipo !== initialData.tipo || data.codigo !== initialData.codigo ||
+    data.nombre !== initialData.nombre || data.padreId !== initialData.padreId ||
+    data.responsableId !== initialData.responsableId);
   const form = useRef<HTMLFormElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const parents = tree.parents(data.tipo);
@@ -106,7 +111,7 @@ export function NodeForm({ tree, node, parent, cancel, save }: Props) {
       {node && (node.padreId !== data.padreId || node.nombre !== data.nombre.trim()) &&
         <small>Cambiar el nombre o el nivel superior crea una nueva versión. La anterior seguirá disponible en el historial.</small>}
       <div className="actions">
-        <button type="button" onClick={() => cancel(false)}>Cancelar</button>
+        <button type="button" onClick={() => { if (confirmExit()) cancel(false); }}>Cancelar</button>
         {issue && <button className="danger" type="button" onClick={() => cancel(true)}>Descartar y actualizar</button>}
         <button className="primary" disabled={issue?.reload}>{busy ? "Guardando…" : "Guardar cambios"}</button>
       </div>

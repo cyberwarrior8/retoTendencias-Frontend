@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { access } from "./support";
+import { access, answerExit } from "./support";
 
 async function inspect(page: Page, info: TestInfo, label: string) {
   await page.screenshot({ path: info.outputPath(label + ".png"), fullPage: true });
@@ -53,6 +53,8 @@ test("RF-004 · responsable, rechazo del traslado, nueva versión e historial", 
   await create(code, "Unidad de compras");
   await expect(parent).toHaveValue("11");
   await expect(parent.getByRole("option", { name: /Departamento B/ })).toHaveCount(0);
+  await answerExit(page, () => button("Cancelar").click());
+  await expect(page.getByLabel("Nombre")).toHaveValue("Unidad de compras");
   const original = await save("Unidad de compras");
   await button("Editar").click();
   await expect(page.getByLabel("Código")).toHaveAttribute("readonly", "");
@@ -88,7 +90,7 @@ test("RF-004 · responsable, rechazo del traslado, nueva versión e historial", 
   await expect(parent).toHaveValue("12");
   await expect(page.getByLabel("Nombre")).toHaveValue("Unidad trasladada");
   await inspect(page, info, "traslado");
-  await button("Cancelar").click();
+  await answerExit(page, () => button("Cancelar").click(), true);
   await byId(child);
   await button("Editar").click();
   await owner.selectOption("");

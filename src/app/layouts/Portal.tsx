@@ -72,7 +72,7 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
   useEffect(() => { heading.current?.focus(); }, [hash]);
 
   return (
-    <PortalContext.Provider value={{ session, api }}>
+    <PortalContext.Provider value={{ session, api, warnBeforeExit: warn }}>
       <a href="#contenido" className="skip" onClick={(event) => {
         event.preventDefault();
         heading.current?.focus();

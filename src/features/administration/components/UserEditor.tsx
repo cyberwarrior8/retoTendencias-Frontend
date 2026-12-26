@@ -1,5 +1,6 @@
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useUnsavedChanges } from "../../../shared/auth/context";
 import type { Account, Grant, Profile, Snapshot } from "../api/users";
 import { display, toggle, type Problem } from "../model/users";
 
@@ -16,13 +17,21 @@ type Props = {
 export function UserEditor({ edit, data, issue, busy, cancel, save }: Props) {
   const { user } = edit;
   const roles = data.roles.filter(item => item.rol !== "sin_rol");
-  const [profile, setProfile] = useState({
+  const initialProfile = {
     nombre: user?.nombre ?? "", correo: user?.correo ?? "",
     departamentoId: user?.departamentoId ?? (data.departments.length === 1 ? data.departments[0].id : ""),
-  });
-  const [grant, setGrant] = useState({
+  };
+  const [profile, setProfile] = useState(initialProfile);
+  const initialGrant = {
     rol: user && user.rol !== "sin_rol" ? user.rol : "", permisos: user?.permisos ?? [],
-  });
+  };
+  const [grant, setGrant] = useState(initialGrant);
+  const dirty = edit.kind === "grant"
+    ? grant.rol !== initialGrant.rol || grant.permisos.length !== initialGrant.permisos.length ||
+        grant.permisos.some(permission => !initialGrant.permisos.includes(permission))
+    : profile.nombre !== initialProfile.nombre || profile.correo !== initialProfile.correo ||
+        profile.departamentoId !== initialProfile.departamentoId;
+  const confirmExit = useUnsavedChanges(dirty || busy);
   const role = roles.find(item => item.rol === grant.rol);
   const [local, invalid] = useState<Problem>();
   const failure = local ?? issue;
@@ -108,7 +117,7 @@ export function UserEditor({ edit, data, issue, busy, cancel, save }: Props) {
         {!user && <small>El proveedor enviará un enlace al correo indicado. Podrás asignar el rol después del primer acceso.</small>}
       </>}
       <div className="actions">
-        <button type="button" onClick={() => cancel(false)}>Cancelar</button>
+        <button type="button" onClick={() => { if (confirmExit()) cancel(false); }}>Cancelar</button>
         {issue && <button className="danger" type="button" onClick={() => cancel(true)}>Descartar y actualizar</button>}
         <button className="primary" disabled={issue?.reload}>{busy ? "Guardando…" :
           edit.kind === "grant" ? "Guardar permisos" : user ? "Guardar perfil" : "Enviar invitación"}</button>

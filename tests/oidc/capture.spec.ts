@@ -1,7 +1,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { access } from "./support";
+import { access, answerExit } from "./support";
 
 const folder = process.env.PACC_CAPTURE_DIR!;
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -204,6 +204,19 @@ test("QA-02-01 · CU-020 del formulario y la plantilla al saldo y al cierre", as
   page.setDefaultTimeout(10_000);
   await page.goto("/#requerimientos");
   await access(page, "planificador-a", "USER_A");
+  const newDraft = button(page, "Nuevo requerimiento");
+  await newDraft.click();
+  const project = page.getByRole("combobox", { name: "Proyecto", exact: true });
+  await project.selectOption({ index: 1 });
+  const proposed = await project.inputValue();
+  const back = button(page, "Volver a borradores");
+  await answerExit(page, () => back.click());
+  await expect(project).toHaveValue(proposed);
+  await answerExit(page, () => page.getByRole("link", { name: "Mi acceso", exact: true }).click());
+  await expect(page).toHaveURL(/#requerimientos$/);
+  await expect(project).toHaveValue(proposed);
+  await answerExit(page, () => back.click(), true);
+  await expect(newDraft).toBeVisible();
   const id = await create(page);
   await manual(page);
   const snapshots = { manual: await reopen(page, id, "manual") };

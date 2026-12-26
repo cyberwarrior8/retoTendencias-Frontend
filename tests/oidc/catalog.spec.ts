@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { access } from "./support";
+import { access, answerExit } from "./support";
 
 const header = "version_plantilla,codigo_insumo,nombre_insumo,descripcion_tecnica,codigo_unspsc,"
   + "codigo_auxiliar,codigo_unidad,precio_referencia,estado,vigente_desde\n";
@@ -43,6 +43,9 @@ test.describe("Cambios de catálogo en base desechable", () => {
     await button("Nuevo insumo").click();
     await page.getByLabel("Código del insumo").fill("PAPEL-DEMO");
     await page.getByLabel("Nombre del insumo").fill("Hojas de prueba");
+    await answerExit(page, () => page.getByRole("link", { name: "Mi acceso", exact: true }).click());
+    await expect(page).toHaveURL(/#catalogo$/);
+    await expect(page.getByLabel("Nombre del insumo")).toHaveValue("Hojas de prueba");
     await page.getByLabel("UNSPSC").selectOption("14111507");
     await page.getByLabel("Auxiliar presupuestario").selectOption("211101");
     await page.getByLabel("Unidad de medida").selectOption("RES");

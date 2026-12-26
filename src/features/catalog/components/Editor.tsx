@@ -1,5 +1,6 @@
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { useUnsavedChanges } from "../../../shared/auth/context";
 import { change, upload, type References, type Item, type Request } from "../api/catalog";
 
 export type Mode = "new" | "import" | Item;
@@ -22,10 +23,23 @@ function Options({ list, label, field, code }: {
   </label>;
 }
 
+function formValues(form: HTMLFormElement) {
+  return JSON.stringify(Array.from(new FormData(form), ([key, value]) => [
+    key, typeof value === "string" ? value : value.name,
+  ]));
+}
+
 export function Editor({ mode, refs, date, locked, cancel, send }: Props) {
   const item = typeof mode === "object" ? mode : undefined;
   const [message, setMessage] = useState("");
-  return <form onSubmit={event => {
+  const form = useRef<HTMLFormElement>(null);
+  const initialValues = useRef("");
+  const [dirty, markDirty] = useState(false);
+  useLayoutEffect(() => { initialValues.current = formValues(form.current!); }, []);
+  const confirmExit = useUnsavedChanges(dirty || locked);
+  return <form ref={form} onChange={event => {
+    markDirty(formValues(event.currentTarget) !== initialValues.current);
+  }} onSubmit={event => {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     const value = (key: string) => String(fields.get(key) ?? "");
@@ -78,7 +92,7 @@ export function Editor({ mode, refs, date, locked, cancel, send }: Props) {
       </div>}
       {message && <p role="alert" className="error">{message}</p>}
       <div className="actions">
-        <button type="button" onClick={cancel}>Cancelar</button>
+        <button type="button" onClick={() => { if (confirmExit()) cancel(); }}>Cancelar</button>
         <button className="primary">{mode === "import" ? "Validar e importar" : "Guardar insumo"}</button>
       </div>
     </fieldset>

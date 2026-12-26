@@ -14,7 +14,8 @@ type Pending = { request: Attempt; missing?: boolean; saved?: Header };
 export function HeaderEditor({ service, options, opened, period, close, showDetail, warn, verify }: Props) {
   const [refs, replace] = useState(options);
   const [source, edit] = useState(opened);
-  const [draft, setDraft] = useState(() => opened ? values(opened) : initial(options, period));
+  const [startingDraft] = useState(() => initial(options, period));
+  const [draft, setDraft] = useState(() => opened ? values(opened) : startingDraft);
   const [busy, wait] = useState(false);
   const [issue, fail] = useState<Failure>();
   const [notice, report] = useState("");
@@ -27,7 +28,8 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
   const feedback = useRef<HTMLParagraphElement>(null);
   const unavailable = source && !refs.periodos.some(p => p.id === source.periodoId && p.parent === source.ejercicioId);
   const correction = opened && opened.estado !== "borrador";
-  const dirty = source && fields.some(f => values(source)[f] !== draft[f]);
+  const saved = source ? values(source) : startingDraft;
+  const dirty = fields.some(field => saved[field] !== draft[field]);
   const warning = pending || busy ? "Falta verificar una operación de cabecera. ¿Quieres salir?" :
     dirty ? "Se perderán los cambios de cabecera sin guardar. ¿Quieres salir?" : null;
   useLayoutEffect(() => {
@@ -148,7 +150,7 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
         {correction ? "Cabecera de la solicitud" : source ? "Cabecera del borrador" : "Nuevo requerimiento"}
       </h2>
       <button type="button" disabled={busy} onClick={() => {
-        if (!correction || !warning || window.confirm(warning)) close();
+        if (!warning || window.confirm(warning)) close();
       }}>{correction ? "Volver al expediente" : "Volver a borradores"}</button>
     </div>
     {source && <Summary row={source} />}

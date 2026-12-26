@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { access } from "./support";
+import { access, answerExit } from "./support";
 
 const endpoint = "**/api/v1/requerimientos";
 const options = endpoint + "/opciones";
@@ -198,7 +198,7 @@ test.describe("Cabeceras en una base desechable", () => {
       await ui.button("Actualizar opciones").click();
       await expect(ui.save).toBeDisabled();
       await expect(ui.select("Proyecto")).toHaveValue(project);
-      await ui.button("Volver a borradores").click();
+      await answerExit(page, () => ui.button("Volver a borradores").click(), true);
       await expect(ui.notice).toContainText("El periodo está cerrado");
       await expect(ui.button("Actualizar lista")).toBeEnabled();
       await expect(page.getByRole("article")).toHaveCount(total);

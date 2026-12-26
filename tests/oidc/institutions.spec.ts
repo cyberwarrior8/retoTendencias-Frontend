@@ -1,6 +1,6 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { access } from "./support";
+import { access, answerExit } from "./support";
 
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
 const parameters = { region: "Norte", activo: true, lista: [1, "dos"], detalle: { limite: null } };
@@ -23,6 +23,8 @@ test("RF-001 · alta, edición, logo, conflictos y estado confirmado", async ({ 
   await page.getByRole("button", { name: "Nueva institución" }).click();
   await page.getByLabel("Código").fill(key);
   await page.getByLabel("Nombre").fill(name);
+  await answerExit(page, () => page.getByRole("button", { name: "Cancelar" }).click());
+  await expect(page.getByLabel("Nombre")).toHaveValue(name);
   await page.getByLabel("Dominio").fill("a.example.invalid");
   await page.getByLabel("Ejercicio fiscal").fill("2026");
   await page.getByLabel("Parámetros").fill(JSON.stringify(parameters, null, 2));
