@@ -203,11 +203,31 @@ test("CU-050 · lectura histórica tras recuperar el plan y separación entre in
   await download(page, first, contents(sc, "P-1"));
   await download(page, second, contents(sc, "P-1 y P-2"));
   await page.screenshot({ path: info.outputPath("lectura.png"), fullPage: true });
+  // Las dos instituciones operan en el año en curso. Simular un ejercicio distinto
+  // al cambiar de cuenta permite detectar si se reutiliza el año de la primera.
+  const lists = /\/api\/v1\/compras\/(lineas|procesos)$/;
+  const alternate = Number(process.env.PACC_YEAR) + 1;
+  await page.route(lists, async route => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    const rows = await response.json();
+    for (const row of rows) {
+      const source = row.proceso ?? row;
+      expect(String(source.anio)).toBe(process.env.PACC_OTHER_YEAR);
+      source.anio = alternate;
+    }
+    await route.fulfill({ response, json: rows });
+  });
   await access(page, "planificador-b", "USER_B", "Cambiar cuenta");
+  await expect(page.getByRole("article")).toContainText("Ejercicio " + alternate);
   await button(page, "Expedientes (1)").click();
   const own = button(page, "Ver expediente " + process.env.PACC_OTHER_FOLDER);
-  await expect(page.getByRole("article").filter({ has: own })).toContainText("Ejercicio " + process.env.PACC_OTHER_YEAR);
+  await expect(page.getByRole("article").filter({ has: own })).toContainText("Ejercicio " + alternate);
   await own.click();
+  await expect(folder(page)).toContainText("Ejercicio " + alternate);
+  await expect(folder(page)).not.toContainText(fiscalYear);
+  await page.unroute(lists);
+  await button(page, "Actualizar compras").click();
   await expect(folder(page)).toContainText("Ejercicio " + process.env.PACC_OTHER_YEAR);
   await expect(button(page, "Ver expediente " + process.env.PACC_FOLDER)).toHaveCount(0);
   await expect(page.getByText(/Constancia 1|Constancia 2/)).toHaveCount(0);
