@@ -40,6 +40,7 @@ test.describe("FE-06-01 · CU-050", () => {
 
   test("UX-20 · cancelar la creación y ver un expediente no escribe datos", async ({ page }) => {
     await login(page, "compras-a", "BUYER");
+    await expect(page.getByText("Crea un expediente y genera su solicitud de compra.", { exact: true })).toBeVisible();
     const writes: string[] = [];
     page.on("request", request => {
       if (!["GET", "OPTIONS", "HEAD"].includes(request.method()) &&
