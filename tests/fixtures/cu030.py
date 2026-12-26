@@ -159,6 +159,8 @@ class Revision(EscenarioAprobacion):
                          "MOTIVO_REQUERIDO")
         self.reconcile(3)
 
+        self.portal("area")
+        self.reconcile(3)
         self.portal(1)
         self.assertEqual(self.request(A, 409, path, "POST", send(4))["code"], "TRANSICION_NO_DISPONIBLE")
         self.assertEqual(self.request(A, 422, path, "POST", decide("Corregir", 4))["code"], "MOTIVO_REQUERIDO")
@@ -166,6 +168,8 @@ class Revision(EscenarioAprobacion):
         self.reconcile(4)
 
         self.portal(2)
+        self.reconcile(8)
+        self.portal("presupuesto")
         self.reconcile(8)
         self.portal(3)
         self.notification()

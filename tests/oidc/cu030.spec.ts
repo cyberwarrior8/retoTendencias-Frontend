@@ -43,6 +43,51 @@ async function result(page: Page, id: string, state: string) {
 test.describe("CU-030 · cadena de revisión", () => {
   test.skip(!rid || !rejected, "Ejecutar tests/fixtures/cu030.py con una base temporal");
 
+  for (const [stage, account, key, approval] of [
+    ["area", "director-a", "CU030_AREA", "AprobarArea"],
+    ["presupuesto", "presupuesto-a", "CU030_BUDGET", "AprobarPresupuesto"],
+  ]) {
+    test("paso " + stage + " · UX-04 · motivos independientes y cancelación", async ({ page }) => {
+      await login(page, account, key);
+      await review(page).click();
+      const posts: string[] = [];
+      page.on("request", request => {
+        if (request.method() === "POST" && request.url().endsWith("/acciones")) posts.push(request.url());
+      });
+      const action = page.getByRole("combobox", { name: "Acción", exact: true });
+      const reason = page.getByRole("textbox", { name: "Motivo obligatorio" });
+      await choose(page, approval, "Conforme con el monto");
+      for (const [choice, note] of [["Observar", "Revisar cantidades"], ["Rechazar", "Fuera del plan"]]) {
+        await action.selectOption(choice);
+        await expect(reason).toHaveValue("");
+        await button(page, "Revisar decisión").click();
+        await expect(reason).toBeFocused();
+        await expect(reason).toHaveAttribute("aria-invalid", "true");
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        await reason.fill(note);
+        await button(page, "Revisar decisión").click();
+        const summary = page.getByRole("dialog", { name: choice, exact: true });
+        await expect(summary.locator(".approval-reason")).toHaveText(note);
+        await expect(summary).not.toContainText("Conforme con el monto");
+        if (choice === "Rechazar") await expect(summary).not.toContainText("Revisar cantidades");
+        await summary.getByRole("button", { name: "Cancelar" }).click();
+        await expect(reason).toHaveValue(note);
+      }
+      page.once("dialog", dialog => dialog.accept());
+      await button(page, "Volver a la bandeja").click();
+      await expect(review(page)).toBeEnabled();
+      if (stage === "area") {
+        await review(page, rejected).click();
+        await action.selectOption("Rechazar");
+        await expect(reason).toHaveValue("");
+        await button(page, "Revisar decisión").click();
+        await expect(reason).toHaveAttribute("aria-invalid", "true");
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+      }
+      expect(posts).toEqual([]);
+    });
+  }
+
   test("paso 1 · ámbito del director, devolución y rechazo separado", async ({ page, browser, baseURL }) => {
     const foreign = await browser.newPage({ baseURL });
     try {
