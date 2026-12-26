@@ -130,7 +130,7 @@ export function Purchases({ warn, refreshAccess }: Props) {
     <div className="purchase-heading">
       <div>
         <h2>{session.institucion}</h2>
-        <small>{enabled ? "Abre un expediente y genera su solicitud de compra." : "Solo consulta de líneas y expedientes."}</small>
+        <small>{enabled ? "Crea un expediente y genera su solicitud de compra." : "Solo consulta de líneas y expedientes."}</small>
       </div>
       <button disabled={disabled} onClick={() => refresh()}>Actualizar compras</button>
     </div>
