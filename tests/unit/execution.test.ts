@@ -28,6 +28,10 @@ const form = { numero: "r-2", importe: "3.51", cantidad: "0.75", fecha: "2026-02
 
 afterEach(() => vi.unstubAllGlobals());
 
+test("UX-03 · el historial vacío también debe coincidir con el ejercicio del expediente", () => {
+  expect(() => readExecution({ ...header, anio: 2027 }, record)).toThrow();
+});
+
 test("proveedor y partida forman parte de la orden, del recibo y de la recuperación", () => {
   const order: Target = { tipo: "orden", origenId: null };
   const partidas = [{ partidaId: max, codigo: "PT", nombre: "Oficina" }];

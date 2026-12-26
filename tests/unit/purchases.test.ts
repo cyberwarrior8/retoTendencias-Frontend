@@ -10,7 +10,7 @@ const max = "9223372036854775807";
 const scope = { tenantId: "101", institucion: "A", sujeto: "demo", departamentoId: null, rol: "compras",
   permisos: ["sesion.consultar", "compras.consultar", "compras.iniciar", "compras.adjuntar"] };
 const when = "2026-12-15T18:05:12.412315Z";
-const origin = { ejercicioId: "2026", periodoId: "5", versionId: "28", grupoId: max,
+const origin = { ejercicioId: "1001", anio: 2026, periodoId: "5", versionId: "28", grupoId: max,
   moneda: "DOP", importe: "9007199254740991.99" };
 const published = { ...origin, revisionPublicada: 3, corte: when, departamentoId: 11, trimestre: 2,
   codigoUnspsc: "14111507", rubro: "Oficina", codigoUnidad: "RES", codigoAuxiliar: "211101",
@@ -53,6 +53,18 @@ test("el ámbito y permisos delimitan el acceso a compras sin fijar el número d
   expect(await service().verify()).toBe(false);
 });
 
+test("UX-03 · el año fiscal es independiente del ID y pertenece a la línea y al expediente", () => {
+  expect([line.ejercicioId, line.anio, pending.proceso.anio]).toEqual(["1001", "2026", "2026"]);
+  for (const anio of [undefined, null, 0, -1, 2026.5, 10000]) {
+    expect(() => readLines([{ ...published, anio }])).toThrow();
+    expect(() => readPurchase({ ...process, anio })).toThrow();
+  }
+  const other = readPurchase({ ...process, anio: 2027 });
+  expect(other.anio).toBe("2027");
+  expect(consistent(files.lines, [{ ...confirmed, proceso: other }])).toBe(false);
+  expect(consistent([{ ...files.lines[0], versionId: "29" }], [{ ...confirmed, proceso: other }])).toBe(false);
+});
+
 test("solo la publicación válida y una modalidad disponible pueden abrir un expediente", () => {
   expect(line.grupoId).toBe(max);
   expect(line.importe).toBe(origin.importe);
@@ -75,7 +87,7 @@ test("las dos escrituras requieren recibos coherentes con su propia intención",
   expect(request.data).toEqual({ revisionEsperada: "1", referenciaOperacion: expect.any(String) });
   expect(() => readRecords([pending, confirmed])).toThrow();
   expect(() => readPurchase({ ...process, numero: "PC-1" })).toThrow();
-  for (const patch of [{ grupoId: "2" }, { ejercicioId: "1" }, { periodoId: "2" }, { versionId: "9" },
+  for (const patch of [{ grupoId: "2" }, { ejercicioId: "1" }, { anio: "2027" }, { periodoId: "2" }, { versionId: "9" },
     { moneda: "USD" }, { importe: "9007199254740991.98" }, { modalidad: "B" }, { referenciaOperacion: crypto.randomUUID() }]) {
     const other = { ...confirmed, proceso: { ...confirmed.proceso, ...patch } };
     expect(matches(other, opening)).toBe(false);
