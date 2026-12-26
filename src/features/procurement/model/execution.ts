@@ -2,7 +2,7 @@ import type { components } from "../../../shared/api/contract/openapi";
 import { id } from "../../../shared/api/contract/id";
 import { numberLiteral } from "../../../shared/api/contract/numbers";
 import { validSupplier } from "../../../shared/api/contract/supplier";
-import { check, type PurchaseRecord } from "./purchases";
+import { check, fiscalYear, type PurchaseRecord } from "./purchases";
 
 type Schema = components["schemas"];
 export const stages = {
@@ -87,8 +87,8 @@ export function readExecution(value: unknown, record: PurchaseRecord) {
     row.moneda === p.moneda && row.importe === p.importe && money.test(row.importe) &&
     typeof row.codigoUnidad === "string" && row.codigoUnidad.trim() &&
     typeof row.cantidad === "string" && /^(?:0|[1-9]\d{0,25})\.\d{4}$/.test(row.cantidad) && Array.isArray(row.registros));
-  const year = key(row.anio).padStart(4, "0");
-  check(year.length === 4);
+  const year = fiscalYear(row.anio);
+  check(year === p.anio);
   const header = { year, solicitudId: record.solicitud.solicitudId, expedienteId: p.expedienteId,
     moneda: row.moneda, unit: row.codigoUnidad, quantity: row.cantidad };
   const balances = new Map<string | null, Balance>([[null, balance(null, row.importe, row.cantidad)]]);

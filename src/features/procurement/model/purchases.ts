@@ -42,10 +42,16 @@ export function readMethods(value: unknown) {
   return methods;
 }
 
+export function fiscalYear(value: unknown) {
+  const year = key(value).padStart(4, "0");
+  check(year.length === 4);
+  return year;
+}
+
 function origin(item: Schema["ProcesoCompra"] | Schema["LineaCompra"]) {
   check(label(item?.moneda) && /^[A-Z]{3}$/.test(item.moneda) &&
     label(item.importe) && /^\d{1,16}\.\d{2}$/.test(item.importe));
-  return { ejercicioId: key(item.ejercicioId), periodoId: key(item.periodoId), versionId: key(item.versionId),
+  return { ejercicioId: key(item.ejercicioId), anio: fiscalYear(item.anio), periodoId: key(item.periodoId), versionId: key(item.versionId),
     grupoId: key(item.grupoId), moneda: item.moneda, importe: item.importe };
 }
 
@@ -99,7 +105,7 @@ export function readRecords(value: unknown) {
 export const lineId = (r: Line | Purchase) => r.versionId + "/" + r.grupoId;
 export function sameLine(row: Purchase, line: Line) {
   return lineId(row) === lineId(line) && row.ejercicioId === line.ejercicioId && row.periodoId === line.periodoId &&
-    row.moneda === line.moneda && row.importe === line.importe;
+    row.anio === line.anio && row.moneda === line.moneda && row.importe === line.importe;
 }
 
 export function readLines(value: unknown) {
@@ -119,7 +125,7 @@ export function consistent(lines: Line[], records: PurchaseRecord[]) {
       line.procesosActivos.every(id => {
         const p = byProcess.get(id);
         return !!p && p.periodoId === line.periodoId && p.ejercicioId === line.ejercicioId && p.moneda === line.moneda &&
-          (p.versionId !== line.versionId || sameLine(p, line));
+          p.anio === line.anio && (p.versionId !== line.versionId || sameLine(p, line));
       });
   });
 }

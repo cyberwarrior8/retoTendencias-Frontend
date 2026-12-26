@@ -17,7 +17,7 @@ export function PurchaseFile({ record, children }: Props) {
       <div>
         <strong>Proceso {p.numero}</strong>
         <small>Iniciado · Revisión {p.revision} · Modalidad {p.modalidad}</small>
-        <small>Ejercicio {p.ejercicioId} · Periodo {p.periodoId}</small>
+        <small>Ejercicio {p.anio} · Periodo {p.periodoId}</small>
         <small>Versión de origen {p.versionId} · Grupo {p.grupoId}</small>
       </div>
       <div>

@@ -2431,6 +2431,8 @@ export interface components {
             /** Format: int32 */
             origenes: number | string;
             procesosActivos: (number | string)[];
+            /** Format: int32 */
+            anio: number | string;
         };
         ModalidadCompra: {
             codigo: string;
@@ -2663,6 +2665,8 @@ export interface components {
             referenciaOperacion: string;
             /** Format: date-time */
             creado: string;
+            /** Format: int32 */
+            anio: number | string;
         };
         ProyectoCaptura: {
             /** Format: int64 */

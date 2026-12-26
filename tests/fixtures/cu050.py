@@ -28,6 +28,8 @@ class Cu050(PortalCompras, DosInstituciones):
         line = self.oficina(self.lineas())
         self.assertEqual((version["total"], line["importe"], line["origenes"]), ("50.06", "7.51", 2))
         before = balances(db)
+        self.assertNotEqual(line["ejercicioId"], line["anio"])
+        self.assertEqual(line["anio"], self.draft["anio"])
         self.abrir_en_paralelo(db, line)
         [file] = self.request(COMPRAS, 200, PROCESOS)
         process, request = file["proceso"], file["solicitud"]
@@ -35,11 +37,12 @@ class Cu050(PortalCompras, DosInstituciones):
         self.assertEqual(self.proceso(process), process)
         self.assertEqual(process["estado"], "iniciado")
         self.assertIn(process["modalidad"], ("DEMO-A", "DEMO-B"))
-        for key in ("versionId", "grupoId", "ejercicioId", "periodoId", "moneda", "importe"):
+        for key in ("versionId", "grupoId", "ejercicioId", "anio", "periodoId", "moneda", "importe"):
             self.assertEqual(process[key], line[key])
         self.assertEqual(self.oficina(self.lineas())["procesosActivos"], [process["procesoId"]])
         self.documents = f"/api/v1/expedientes/{process['expedienteId']}/documentos"
         cab = self.historial(request)
+        self.assertEqual(cab["anio"], line["anio"])
         self.ejecucion(cab, process)
         actual, old = self.request(COMPRAS, 200, self.documents)["documentos"]
         self.adjuntos(actual, old, request)
@@ -55,7 +58,8 @@ class Cu050(PortalCompras, DosInstituciones):
         self.aislamiento(cab, other, actual, old)
         self.browser("cu050.spec.ts", PACC_CU050="lectura", PACC_VERSION=restored["versionId"],
                      PACC_GROUP=restored["grupoId"], PACC_PREVIOUS=line["versionId"],
-                     PACC_FOLDER=process["expedienteId"], PACC_SC=request["numero"])
+                     PACC_FOLDER=process["expedienteId"], PACC_SC=request["numero"],
+                     PACC_YEAR=line["anio"], PACC_OTHER_YEAR=other["anio"], PACC_OTHER_FOLDER=other["expedienteId"])
         self.assertEqual(self.request(COMPRAS, 200, PROCESOS), [file])
         self.assertEqual(self.historial(request), cab)
         self.assertEqual(self.request(PRESUPUESTO, 200, self.documents)["documentos"], [actual, old])

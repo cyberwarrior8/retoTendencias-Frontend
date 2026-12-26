@@ -9,6 +9,7 @@ const line = (page: Page) => article(page, "Versión " + version + " · Grupo " 
 const entry = (page: Page, name: string) => page.getByRole("listitem", { name, exact: true });
 const folder = (page: Page) => page.getByRole("region", { name: /^Expediente / });
 const post = (page: Page, end: string) => page.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith(end));
+const fiscalYear = "Ejercicio " + process.env.PACC_YEAR;
 const first = "Constancia 1.txt · Versión 1";
 const second = "Constancia 2.txt · Versión 2";
 const contents = (sc: string, detail: string) => Buffer.from(sc + " / OC-1 / FAC-1 / " + detail + "\n");
@@ -16,6 +17,7 @@ const contents = (sc: string, detail: string) => Buffer.from(sc + " / OC-1 / FAC
 async function choose(page: Page, secondBuyer: boolean) {
   await page.goto("/#compras");
   await access(page, secondBuyer ? "segundo-compras-a" : "compras-a", secondBuyer ? "SECOND" : "BUYER");
+  await expect(line(page)).toContainText(fiscalYear);
   await expect(line(page)).toContainText("2 orígenes");
   await expect(line(page)).toContainText("7.51 DOP");
   await line(page).getByRole("button", { name: "Abrir expediente" }).click();
@@ -183,11 +185,14 @@ test("CU-050 · lectura histórica tras recuperar el plan y separación entre in
   await access(page, "presupuesto-a", "READER");
   await expect(line(page)).toContainText("Origen compartido con la versión " + process.env.PACC_PREVIOUS);
   await expect(line(page)).toContainText("Proceso activo");
+  await expect(line(page)).toContainText(fiscalYear);
   await line(page).getByRole("button", { name: "Ver expediente " + process.env.PACC_FOLDER }).click();
+  await expect(folder(page)).toContainText(fiscalYear);
   await expect(folder(page)).toContainText("Versión de origen " + process.env.PACC_PREVIOUS);
   const sc = process.env.PACC_SC!;
   await expect(folder(page)).toContainText("Solicitud " + sc);
   await button(page, "Ver ejecución").click();
+  await expect(page.getByRole("region", { name: "Historial confirmado" })).toContainText(fiscalYear);
   await expect(page.getByText("Pendiente de pago · 1.00 DOP")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Registrar / })).toHaveCount(0);
   await button(page, "Volver a compras").click();
@@ -199,7 +204,11 @@ test("CU-050 · lectura histórica tras recuperar el plan y separación entre in
   await download(page, second, contents(sc, "P-1 y P-2"));
   await page.screenshot({ path: info.outputPath("lectura.png"), fullPage: true });
   await access(page, "planificador-b", "USER_B", "Cambiar cuenta");
-  await expect(button(page, "Expedientes (1)")).toBeVisible();
+  await button(page, "Expedientes (1)").click();
+  const own = button(page, "Ver expediente " + process.env.PACC_OTHER_FOLDER);
+  await expect(page.getByRole("article").filter({ has: own })).toContainText("Ejercicio " + process.env.PACC_OTHER_YEAR);
+  await own.click();
+  await expect(folder(page)).toContainText("Ejercicio " + process.env.PACC_OTHER_YEAR);
   await expect(button(page, "Ver expediente " + process.env.PACC_FOLDER)).toHaveCount(0);
   await expect(page.getByText(/Constancia 1|Constancia 2/)).toHaveCount(0);
 });

@@ -15,9 +15,9 @@ export function PurchaseLists({ data, enabled, disabled, select, start }: Props)
   const filter = (values: (string | number | undefined)[]) =>
     values.join(" ").toLowerCase().includes(query.trim().toLowerCase());
   const groups = data.lines.filter(l => filter([l.rubro, l.codigoUnspsc, l.codigoUnidad, l.codigoAuxiliar,
-    l.versionId, l.grupoId, l.periodoId, l.departamentoId, "T" + l.trimestre]));
+    l.anio, l.versionId, l.grupoId, l.periodoId, l.departamentoId, "T" + l.trimestre]));
   const records = data.records.filter(({ proceso: p, solicitud: s }) => filter([p.numero, p.expedienteId,
-    p.versionId, p.grupoId, p.modalidad, s?.numero ?? "pendiente"]));
+    p.anio, p.versionId, p.grupoId, p.modalidad, s?.numero ?? "pendiente"]));
   const index = new Map(data.records.map(r => [r.proceso.procesoId, r]));
   const rows = files ? records.length : groups.length;
   const total = Math.max(1, Math.ceil(rows / size));
@@ -46,7 +46,7 @@ export function PurchaseLists({ data, enabled, disabled, select, start }: Props)
       <article key={r.proceso.procesoId} className="purchase-row">
         <div>
           <strong>Expediente {r.proceso.expedienteId} · {r.proceso.numero}</strong>
-          <small>Versión {r.proceso.versionId} · Grupo {r.proceso.grupoId} · Modalidad {r.proceso.modalidad}</small>
+          <small>Ejercicio {r.proceso.anio} · Versión {r.proceso.versionId} · Grupo {r.proceso.grupoId} · Modalidad {r.proceso.modalidad}</small>
           <small>{r.solicitud ? "Solicitud " + r.solicitud.numero : "Pendiente de solicitud"}</small>
         </div>
         <strong>{r.proceso.importe} {r.proceso.moneda}</strong>
@@ -56,7 +56,7 @@ export function PurchaseLists({ data, enabled, disabled, select, start }: Props)
       <article key={lineId(l)} className="purchase-row" aria-label={"Versión " + l.versionId + " · Grupo " + l.grupoId}>
         <div>
           <strong>{l.rubro} · Departamento {l.departamentoId} · T{l.trimestre}</strong>
-          <small>Ejercicio {l.ejercicioId} · Periodo {l.periodoId} · Versión {l.versionId} · Grupo {l.grupoId}</small>
+          <small>Ejercicio {l.anio} · Periodo {l.periodoId} · Versión {l.versionId} · Grupo {l.grupoId}</small>
           <small>UNSPSC {l.codigoUnspsc} · Unidad {l.codigoUnidad} · Auxiliar {l.codigoAuxiliar}</small>
           <small>Corte {l.corte} · {l.origenes} {l.origenes === 1 ? "origen" : "orígenes"}</small>
         </div>
