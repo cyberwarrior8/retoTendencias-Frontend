@@ -146,7 +146,14 @@ export function DecisionPanel({ entry, service, verify, warn, close }: Props) {
           <h3>Decisión</h3>
           <label>Acción
             <WrappedSelect value={action} disabled={!!busy || !!pending}
-              onChange={e => { choose(e.target.value as Decision | ""); invalid(""); }}>
+              onChange={e => {
+                const next = e.target.value as Decision | "";
+                if (next !== action) {
+                  choose(next);
+                  write("");
+                  invalid("");
+                }
+              }}>
               <option value="">Selecciona una acción</option>
               {choices.map(choice => <option key={choice} value={choice}>{rules[choice].title}</option>)}
             </WrappedSelect>
