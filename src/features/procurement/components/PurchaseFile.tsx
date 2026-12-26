@@ -22,7 +22,7 @@ export function PurchaseFile({ record, children }: Props) {
       </div>
       <div>
         <strong>{p.importe} {p.moneda}</strong>
-        <small>Apertura {p.creado}</small>
+        <small>Creación del expediente {p.creado}</small>
         <small>Referencia {p.referenciaOperacion}</small>
       </div>
     </div>

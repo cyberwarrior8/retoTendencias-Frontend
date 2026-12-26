@@ -20,7 +20,7 @@ async function choose(page: Page, secondBuyer: boolean) {
   await expect(line(page)).toContainText(fiscalYear);
   await expect(line(page)).toContainText("2 orígenes");
   await expect(line(page)).toContainText("7.51 DOP");
-  await line(page).getByRole("button", { name: "Abrir expediente" }).click();
+  await line(page).getByRole("button", { name: "Crear expediente", exact: true }).click();
   await page.getByRole("combobox", { name: "Modalidad de contratación" }).selectOption(secondBuyer ? "DEMO-B" : "DEMO-A");
 }
 
@@ -153,9 +153,13 @@ test("CU-050 · dos compradores, solicitud recuperada, pagos y dos versiones", a
   const context = await browser.newContext({ baseURL });
   const other = await context.newPage();
   try {
+    const attempts = [0, 0];
+    [page, other].forEach((current, index) => current.on("request", req => {
+      if (req.method() === "POST" && req.url().endsWith("/compras/procesos")) attempts[index]++;
+    }));
     await Promise.all([choose(page, false), choose(other, true)]);
     const both = Promise.all([post(page, "/procesos"), post(other, "/procesos")]);
-    await Promise.all([button(page, "Confirmar apertura").click(), button(other, "Confirmar apertura").click()]);
+    await Promise.all([button(page, "Confirmar creación").click(), button(other, "Confirmar creación").click()]);
     const [a, b] = await both;
     expect(a.request().postDataJSON().referenciaOperacion).not.toBe(b.request().postDataJSON().referenciaOperacion);
     expect([a.status(), b.status()].sort()).toEqual([200, 409]);
@@ -170,6 +174,7 @@ test("CU-050 · dos compradores, solicitud recuperada, pagos y dos versiones", a
       await expect(folder(current)).toContainText(process.referenciaOperacion);
       await expect(folder(current)).toContainText("Pendiente de solicitud");
     }
+    expect(attempts).toEqual([1, 1]);
     await concurrent.screenshot({ path: info.outputPath("conflicto.png"), fullPage: true });
     const sc = await request(buyer);
     await execute(buyer, concurrent);
