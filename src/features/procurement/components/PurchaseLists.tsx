@@ -40,7 +40,7 @@ export function PurchaseLists({ data, enabled, disabled, select, start }: Props)
         <input type="search" value={query} disabled={disabled} onChange={e => { search(e.target.value); go(1); }} />
       </label>
     </div>
-    {!files && !!data.lines.length && !data.methods.length && <p>No hay modalidades vigentes para abrir un expediente.</p>}
+    {!files && !!data.lines.length && !data.methods.length && <p>No hay modalidades vigentes para crear un expediente.</p>}
     {!rows && <p>{query.trim() ? "Sin coincidencias." : files ? "Aún no hay expedientes." : "Aún no hay líneas publicadas."}</p>}
     {files ? records.slice(offset, offset + size).map(r =>
       <article key={r.proceso.procesoId} className="purchase-row">
@@ -65,7 +65,7 @@ export function PurchaseLists({ data, enabled, disabled, select, start }: Props)
         </div>
         <div>
           {l.elegible && enabled && <button disabled={disabled || !data.methods.length} onClick={() => start(l)}>
-            Abrir expediente
+            Crear expediente
           </button>}
           {l.procesosActivos.map(id => {
             const record = index.get(id)!;

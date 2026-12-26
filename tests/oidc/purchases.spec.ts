@@ -18,9 +18,12 @@ async function login(page: Page, name: string, secret: string) {
   await expect(page.getByRole("heading", { name: "Plan publicado" })).toBeVisible();
 }
 async function choose(page: Page, method: string) {
-  await line(page).getByRole("button", { name: "Abrir expediente" }).click();
-  const selector = page.getByRole("combobox", { name: "Modalidad de contratación" });
-  await button(page, "Confirmar apertura").click();
+  await line(page).getByRole("button", { name: "Crear expediente", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Crear expediente", exact: true });
+  await expect(dialog).toContainText("todos los orígenes de esta línea");
+  await expect(dialog).toContainText("Después podrás generar su solicitud");
+  const selector = dialog.getByRole("combobox", { name: "Modalidad de contratación" });
+  await button(page, "Confirmar creación").click();
   await expect(selector).toBeFocused();
   await expect(selector).toHaveAccessibleDescription("Selecciona una modalidad vigente.");
   await selector.selectOption(method);
@@ -34,6 +37,26 @@ async function check(page: Page, info: TestInfo, name: string) {
 
 test.describe("FE-06-01 · CU-050", () => {
   test.describe.configure({ mode: "serial" });
+
+  test("UX-20 · cancelar la creación y ver un expediente no escribe datos", async ({ page }) => {
+    await login(page, "compras-a", "BUYER");
+    const writes: string[] = [];
+    page.on("request", request => {
+      if (!["GET", "OPTIONS", "HEAD"].includes(request.method()) &&
+        /\/api\/v1\/(compras|expedientes)\//.test(request.url())) writes.push(request.url());
+    });
+    await choose(page, "DEMO-A");
+    await button(page, "Cancelar").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(line(page)).toContainText("Disponible");
+    await expect(line(page).getByRole("button", { name: "Crear expediente", exact: true })).toBeEnabled();
+    await button(page, "Expedientes (1)").click();
+    await button(page, "Ver expediente " + process.env.PACC_FILE).click();
+    await expect(file(page)).toContainText("Pendiente de solicitud");
+    await expect(file(page)).toContainText("15.02 DOP");
+    await expect(button(page, "Generar solicitud")).toBeEnabled();
+    expect(writes).toEqual([]);
+  });
 
   test("ESC-031 · dos compradores llegan a un único expediente y una sola solicitud", async ({ page, browser, baseURL }, info) => {
     const context = await browser.newContext({ baseURL });
@@ -54,8 +77,9 @@ test.describe("FE-06-01 · CU-050", () => {
         expect((await route.fetch()).status()).toBe(200);
         await route.abort();
       });
-      await button(page, "Confirmar apertura").click();
+      await button(page, "Confirmar creación").click();
       await expect(page.getByRole("alert")).toContainText("Aún no consta");
+      await expect(page.getByRole("heading", { name: "Por verificar · Creación de expediente" })).toBeVisible();
       await expect(button(page, "Actualizar compras")).toBeDisabled();
       page.once("dialog", async dialog => { expect(dialog.message()).toContain("sin verificar"); await dialog.dismiss(); });
       await page.getByRole("link", { name: "Mi acceso" }).click();
@@ -67,7 +91,7 @@ test.describe("FE-06-01 · CU-050", () => {
       expect(bodies).toEqual([bodies[0], bodies[0]]);
       await expect(line(page)).toContainText("Proceso activo");
       const conflict = other.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith("/procesos"));
-      await button(other, "Confirmar apertura").click();
+      await button(other, "Confirmar creación").click();
       expect((await conflict).status()).toBe(409);
       await expect(other.getByRole("alert")).toContainText("Otro proceso");
       await expect(file(other)).toContainText("Modalidad DEMO-A");
@@ -108,7 +132,7 @@ test.describe("FE-06-01 · CU-050", () => {
     const blocked = line(page, process.env.PACC_BLOCKED);
     await expect(blocked).toContainText("30.04 DOP");
     await expect(blocked).toContainText("Origen compartido con la versión " + process.env.PACC_PREVIOUS);
-    await expect(blocked.getByRole("button", { name: "Abrir expediente" })).toHaveCount(0);
+    await expect(blocked.getByRole("button", { name: "Crear expediente", exact: true })).toHaveCount(0);
     await button(page, "Expedientes (2)").click();
     await page.getByRole("searchbox").fill("pendiente");
     await button(page, "Ver expediente " + process.env.PACC_FILE).click();
@@ -133,7 +157,7 @@ test.describe("FE-06-01 · CU-050", () => {
   test("acceso de consulta, otra institución y administrador sin acceso a Compras", async ({ page }) => {
     await login(page, "presupuesto-a", "READER");
     await expect(page.getByText(/Solo consulta de líneas/)).toBeVisible();
-    await expect(button(page, "Abrir expediente")).toHaveCount(0);
+    await expect(button(page, "Crear expediente")).toHaveCount(0);
     await line(page).getByRole("button", { name: /^Ver expediente/ }).click();
     await expect(file(page)).toContainText("Solicitud generada");
     await expect(button(page, "Generar solicitud")).toHaveCount(0);
