@@ -36,10 +36,9 @@ export function DecisionPanel({ entry, service, verify, warn, close }: Props) {
   useLayoutEffect(() => { warn(warning); return () => warn(null); }, [warn, warning]);
   useEffect(() => {
     if (busy) return;
-    if (field) input.current?.focus();
-    else if (issue) feedback.current?.focus();
+    if (issue) feedback.current?.focus();
     else title.current?.focus();
-  }, [busy, issue, field]);
+  }, [busy, issue]);
 
   useEffect(() => {
     let active = true;
