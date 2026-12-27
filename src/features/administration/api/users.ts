@@ -8,7 +8,7 @@ import { numberLiteral, parseExact } from "./parameters";
 type Schema = components["schemas"];
 export type Role = Schema["RolDelegable"];
 export type Profile = Schema["AltaUsuario"] & { departamentoId: string };
-export type Grant = Omit<Schema["AsignacionRol"], "revisionEsperada">;
+export type Grant = Omit<Schema["AsignacionRol"], "revisionEsperada"> & { ambitoEsperado?: string };
 const actions = ["invitar", "recuperar", "bloquear", "desbloquear", "desactivar"] as const;
 export type Action = (typeof actions)[number] | "reintentar";
 const states = ["invitado", "activo", "bloqueado", "desactivado"] as const;
@@ -103,7 +103,7 @@ export function usersService(api: ApiClient, session: Session, lifetime: AbortSi
   }
 
   function write(user: Account | null, path: string, method: "POST" | "PUT",
-    input: Schema["AltaUsuario"] | Schema["EdicionUsuario"] | Schema["AccionUsuario"] | Schema["AsignacionRol"]) {
+    input: Schema["AltaUsuario"] | Schema["EdicionUsuario"] | Schema["AccionUsuario"] | Schema["AsignacionRol"] | Schema["EdicionAccesoInicial"]) {
     return api(path, value => {
       const saved = read(value);
       if (user && (saved.id !== user.id || BigInt(saved.revision) <= BigInt(user.revision)))
@@ -120,8 +120,10 @@ export function usersService(api: ApiClient, session: Session, lifetime: AbortSi
         : write(null, route, "POST", { nombre, correo, departamentoId, accesoInicial }),
     action: (user: Account, accion: Action) =>
       write(user, resource(user) + "/acciones", "POST", { accion, revisionEsperada: user.revision }),
-    assign: (user: Account, { rol, permisos }: Grant) =>
-      write(user, resource(user) + (user.estado === "invitado" ? "/acceso-inicial" : "/permisos"), "PUT",
-        { rol, permisos, revisionEsperada: user.revision }),
+    assign: (user: Account, { rol, permisos, ambitoEsperado }: Grant) =>
+      user.estado === "invitado"
+        ? write(user, resource(user) + "/acceso-inicial", "PUT",
+          { rol, permisos, revisionEsperada: user.revision, ambitoEsperado: ambitoEsperado ?? null })
+        : write(user, resource(user) + "/permisos", "PUT", { rol, permisos, revisionEsperada: user.revision }),
   };
 }
