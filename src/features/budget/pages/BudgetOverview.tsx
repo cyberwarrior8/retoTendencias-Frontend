@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { readSession } from "../../../shared/api/contract/session";
 import { budget, type BudgetService, type Department, type Filters, type Options, type Year } from "../api/budget";
+import { ClassificationEditor } from "../components/ClassificationEditor";
 import { Classifiers } from "../components/Classifiers";
 import { Limits } from "../components/Limits";
 import { name } from "../model/budget";
@@ -93,6 +94,7 @@ function FiscalYear({ year, department, service }: {
   year: Year; department?: Department; service: BudgetService;
 }) {
   const catalog = useQuery(useCallback((signal: AbortSignal) => service.catalog(year, signal), [service, year]));
+  const [notice, report] = useState("");
   const [projectId, changeProject] = useState("");
   const [sourceId, changeSource] = useState("");
   if (!catalog.data) return <Pending {...catalog} resource="los clasificadores" />;
@@ -121,6 +123,9 @@ function FiscalYear({ year, department, service }: {
       </div>
       <Availability service={service} year={year} department={department} project={project} source={source} />
     </>}
+    {notice && <p role="status">{notice}</p>}
+    <ClassificationEditor service={service} catalog={catalog.data} year={year}
+      done={message => { report(message); catalog.retry(); }} />
     <Classifiers catalog={catalog.data} year={year} />
   </>;
 }

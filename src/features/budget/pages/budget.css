@@ -107,3 +107,15 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.budget-editor {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.budget-editor label { display: grid; min-width: 0; gap: 4px; }
+.budget-editor input { width: 100%; }
+.budget-editor .actions { margin-top: 8px; }
+.budget dialog { max-height: 90dvh; overflow: auto; }
