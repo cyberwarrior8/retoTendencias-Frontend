@@ -184,7 +184,8 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
         <fieldset disabled={locked} ref={fields}>
           <legend>Línea {row + 1} de {lines.length}</legend>
           <LineFields line={line} currency={source.header.moneda} dirty={dirty}
-            issue={issue?.row === row ? issue : undefined} editable={writer}
+            issue={!busy && issue?.row === row ? issue : undefined} editable={writer}
+            previewIssue={totals.issue?.row === row ? totals.issue : undefined}
             update={(field, value) => update({ ...line, [field]: value })} />
         </fieldset>
         {writer && <div className="actions">
@@ -197,7 +198,7 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
           <strong>{dirty ? "Vista previa · Cambios sin guardar" : "Importes confirmados"}</strong>
           <strong aria-live="polite">Total anual · {dirty ? totals.annual ?? "—" : source.header.montoAnual} {currency}</strong>
         </div>
-        {totals.issue ? <small className="error">Línea {totals.issue.row + 1} · {totals.issue.message}</small> :
+        {totals.issue ? <small id="line-preview-error" className="error">Línea {totals.issue.row + 1} · {totals.issue.message}</small> :
           <dl className="line-codes">{quarters.map(q => <div key={q}>
             <dt>Total T{q}</dt><dd>{totals.parts[q - 1]}</dd>
           </div>)}</dl>}
