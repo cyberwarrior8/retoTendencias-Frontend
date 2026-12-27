@@ -2353,6 +2353,8 @@ export interface components {
             pendientePago: null | string;
             cumplimiento: null | string;
             tiempoMedioDias: null | string;
+            /** Format: int32 */
+            lineasPendientesInicio: null | number | string;
         };
         IniciarCompra: {
             /** Format: int64 */

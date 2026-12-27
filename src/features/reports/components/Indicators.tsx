@@ -1,6 +1,6 @@
 import { cents, type Breakdown, type Indicators, type Metric, type PanelData } from "../model/panel";
 
-type Definition = { key: Metric; label: string; unit: "money" | "%" | "días"; meaning: string };
+type Definition = { key: Metric; label: string; unit: "" | "money" | "%" | "días"; meaning: string };
 const definitions: Definition[] = [
   { key: "planificado", label: "Planificado", unit: "money",
     meaning: "Suma de las líneas de la versión publicada, según el trimestre del plan." },
@@ -10,6 +10,8 @@ const definitions: Definition[] = [
     meaning: "Importe ejecutado menos importe planificado." },
   { key: "pendientePago", label: "Pendiente de pago", unit: "money",
     meaning: "Facturas del trimestre menos todos sus pagos al corte, incluso los de otros trimestres." },
+  { key: "lineasPendientesInicio", label: "Líneas pendientes de iniciar", unit: "",
+    meaning: "Líneas publicadas sin proceso iniciado al corte. Se excluye la línea si algún origen ya se vinculó, incluso en otra versión." },
   { key: "porcentajeEjecucion", label: "Ejecución", unit: "%",
     meaning: "Pagos divididos entre el plan, en porcentaje. Requiere un plan mayor que cero." },
   { key: "variacion", label: "Variación", unit: "%",
