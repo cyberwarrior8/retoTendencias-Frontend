@@ -279,6 +279,15 @@ test("tema por cuenta, actualización del sistema y regreso desde ambas entradas
   await access(page, "plataforma", "PLATFORM");
   await expect(picker).toHaveValue("light");
   await expect(root).toHaveCSS("color-scheme", "light");
+  // La plataforma todavía no eligió tema. Ambas entradas deben conservar la última elección explícita.
+  await page.getByRole("button", { name: "Cambiar cuenta" }).click();
+  await expect(page.locator('main[data-entry="platform"]')).toBeVisible();
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await page.getByRole("link", { name: "Acceso institucional" }).click();
+  await expect(page.locator("#institution")).toBeVisible();
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await access(page, "plataforma", "PLATFORM");
+  await expect(picker).toHaveValue("light");
   await picker.selectOption("system");
   await page.reload();
   await expect(picker).toHaveValue("system");
