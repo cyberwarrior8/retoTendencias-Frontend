@@ -99,7 +99,7 @@ test.describe("Cabeceras en una base desechable", () => {
     await expect(owner).toHaveValue(responsible);
     await expect(fund).toHaveValue(selectedFund);
     await expect(project).toHaveValue(selectedProject);
-    await page.emulateMedia({ colorScheme: "dark" });
+    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
     await inspect(page, info, "edicion-movil");
 
     const context = await browser.newContext();

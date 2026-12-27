@@ -90,7 +90,7 @@ test.describe("FE-07-01 · ESC-043", () => {
     await expect(values(page)).toHaveText(["20.03 DOP", "1.00 DOP", "-19.03 DOP", "3.00 DOP", "0",
       "4.99 %", "-95.01 %", "0.00 %", "7.00 días"]);
     await page.setViewportSize({ width: 320, height: 740 });
-    await page.emulateMedia({ colorScheme: "dark" });
+    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
     const mobile = page.getByRole("region", { name: "Desglose por trimestre", exact: true });
     await mobile.locator("summary").first().focus();
     await page.keyboard.press("Enter");

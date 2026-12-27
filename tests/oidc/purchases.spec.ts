@@ -139,8 +139,8 @@ test.describe("FE-06-01 · CU-050", () => {
 
   test("ESC-033 · continuar el expediente original tras interrupción y nueva publicación", async ({ page }, info) => {
     await page.setViewportSize({ width: 320, height: 760 });
-    await page.emulateMedia({ colorScheme: "dark" });
     await login(page, "compras-a", "BUYER");
+    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
     const blocked = line(page, process.env.PACC_BLOCKED);
     await expect(blocked).toContainText("30.04 DOP");
     await expect(blocked).toContainText("Origen compartido con la versión " + process.env.PACC_PREVIOUS);

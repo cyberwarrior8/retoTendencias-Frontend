@@ -107,7 +107,7 @@ test("RF-002 y RF-003 · la invitación guarda el acceso inicial sin concederlo 
   await page.evaluate(() => window.scrollTo(0, 0));
   await inspect(page, info, "invitacion-con-permisos");
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.emulateMedia({ colorScheme: "dark" });
+  await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
   await inspect(page, info, "invitacion-movil");
   const result = page.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith("/usuarios"));
   await button("Enviar invitación").click();
@@ -160,7 +160,7 @@ test("asigna, edita y retira el acceso de una invitación existente sin otro env
   await expect(detail).toContainText("Requerimientos · consultar");
   await inspect(page, info, "invitado-con-acceso");
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.emulateMedia({ colorScheme: "dark" });
+  await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
   await button("Editar rol y permisos").click();
   await expect(role).toHaveValue("planificador");
   await inspect(page, info, "editar-acceso-inicial-movil");
@@ -270,7 +270,7 @@ test("RF-003 · cambiar rol, leer como consultor, retirar permisos y bloquear", 
   await page.getByRole("checkbox", { name: /editar/ }).check();
   await expect(page.getByRole("checkbox", { name: /Requerimientos · consultar/ })).toBeChecked();
   await page.setViewportSize({ width: 320, height: 720 });
-  await page.emulateMedia({ colorScheme: "dark" });
+  await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
   await inspect(page, info, "permisos-movil");
   for (const check of await page.getByRole("checkbox").all()) await check.check();
   await button("Guardar permisos").click();

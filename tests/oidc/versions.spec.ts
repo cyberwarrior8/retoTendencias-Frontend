@@ -121,7 +121,7 @@ test.describe("FE-05-04 · vigencia del plan", () => {
       await expect(record(other)).toContainText("Aprobada por autoridad · Revisión 2");
       await expect(button(other, "Aprobar versión")).toHaveCount(0);
       await page.setViewportSize({ width: 320, height: 760 });
-      await page.emulateMedia({ colorScheme: "dark" });
+      await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
       await button(page, "Publicar internamente").click();
       await page.getByRole("textbox", { name: "Comentario opcional" }).fill("\u0085");
       await expect(page.getByRole("dialog")).toContainText("No se enviarán archivos");

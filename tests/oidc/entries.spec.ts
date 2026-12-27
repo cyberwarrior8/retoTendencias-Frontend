@@ -65,6 +65,7 @@ for (const [account, password, entry] of [
 }
 
 test("reflujo, contraste y navegación por teclado en ambas entradas", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("pacc.tema", "system"));
   for (const path of ["/plataforma", "/institucion"]) {
     await page.goto(path);
     await expect(page.locator("main[data-portal]")).toHaveAttribute("data-entry", path === "/plataforma" ? "platform" : "institution");
@@ -83,6 +84,7 @@ test("reflujo, contraste y navegación por teclado en ambas entradas", async ({ 
       await page.setViewportSize({ width, height: 860 });
       await page.emulateMedia({ colorScheme: width === 834 ? "dark" : "light",
         contrast: width === 390 ? "more" : "no-preference", reducedMotion: "reduce" });
+      await expect(page.locator("html")).toHaveCSS("color-scheme", width === 834 ? "dark" : "light");
       await page.evaluate(zoom => document.documentElement.style.fontSize = zoom, width === 320 ? "200%" : "100%");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       if (width === 834 || width === 1440)
@@ -211,6 +213,7 @@ test("al cambiar la institución durante la comprobación final se cancela el en
 });
 
 test("un error de contraseña conserva la entrada institucional y el destino", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("pacc.tema", "dark"));
   await page.goto("/institucion#requerimientos");
   await page.getByLabel("Institución", { exact: true }).fill("A");
   await page.locator("#verified").waitFor();
@@ -218,6 +221,7 @@ test("un error de contraseña conserva la entrada institucional y el destino", a
   await page.locator("#password").fill("muestra-invalida");
   await page.locator("#kc-login").click();
   await expect(page.getByRole("alert")).toContainText("No se pudo iniciar sesión");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
   await expect(page.locator("#password")).toHaveValue("");
   await expect(page.locator("#institution")).toBeVisible();
   await access(page, "planificador-a", "USER_A");
@@ -237,4 +241,68 @@ test("la plataforma conserva su entrada al cambiar de cuenta y al salir desde la
   await page.locator("#kc-logout").click();
   await expect(portal).toHaveAttribute("data-entry", "platform");
   await expect(page.locator("#institution")).toHaveCount(0);
+});
+
+test("tema por cuenta, actualización del sistema y regreso desde ambas entradas", async ({ page }) => {
+  const root = page.locator("html");
+  const picker = page.getByRole("combobox", { name: "Tema", exact: true });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/institucion#usuarios");
+  await expect(page.locator("#kc-form-login")).toBeVisible();
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await access(page, "admin-a", "ADMIN_A");
+  await expect(picker).toHaveValue("light");
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await page.getByRole("button", { name: "Invitar usuario" }).click();
+  const name = page.getByLabel("Nombre", { exact: true });
+  await name.fill("Edición sin guardar");
+  await picker.focus();
+  await picker.press("ArrowDown");
+  await expect(picker).toHaveValue("dark");
+  await expect(picker).toBeFocused();
+  await page.emulateMedia({ colorScheme: "light", contrast: "more" });
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await expect(root).toHaveCSS("--accent", "#b2dcff");
+  await expect(name).toHaveValue("Edición sin guardar");
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  await page.reload();
+  await expect(picker).toHaveValue("dark");
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await page.emulateMedia({ contrast: "no-preference" });
+  await expect(page.locator("main h1")).toHaveText("Usuarios y roles");
+  await page.screenshot({ path: "test-results/tema-oscuro.png" });
+  await page.goto("/#inicio");
+  await expect(picker).toHaveValue("dark");
+  await page.getByRole("button", { name: "Cambiar cuenta" }).click();
+  await expect(page.locator("#kc-form-login")).toBeVisible();
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await access(page, "plataforma", "PLATFORM");
+  await expect(picker).toHaveValue("light");
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await picker.selectOption("system");
+  await page.reload();
+  await expect(picker).toHaveValue("system");
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await page.setViewportSize({ width: 320, height: 820 });
+  await expect(page.locator("main h1")).toHaveText("Mi acceso");
+  await page.screenshot({ path: "test-results/tema-sistema.png" });
+  await page.getByRole("button", { name: "Cambiar cuenta" }).click();
+  await expect(page.locator("#kc-form-login")).toBeVisible();
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await access(page, "admin-a", "ADMIN_A");
+  await expect(picker).toHaveValue("dark");
+  await picker.selectOption("light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await expect(picker).toHaveValue("light");
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await page.setViewportSize({ width: 1340, height: 860 });
+  await page.goto("/#usuarios");
+  await expect(page.locator("main h1")).toHaveText("Usuarios y roles");
+  await expect(page.getByRole("button", { name: "Invitar usuario" })).toBeVisible();
+  await page.screenshot({ path: "test-results/tema-claro.png" });
 });

@@ -97,7 +97,7 @@ test.describe("Detalle y envío en base desechable", () => {
     await expect(page.locator(".line-total")).toContainText("20.03 DOP");
     await inspect(page, info, "detalle");
     await page.setViewportSize({ width: 320, height: 720 });
-    await page.emulateMedia({ colorScheme: "dark" });
+    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
     await price.fill("10.02");
     await save.click();
     await expect(page.getByRole("status")).toContainText("Revisión 3");

@@ -1,3 +1,4 @@
+import { ThemePicker } from "../../shared/theme/ThemePicker";
 import { Brand } from "../../shared/ui/Symbol";
 import { Navigation } from "./Navigation";
 import { useEffect, useRef, useState } from "react";
@@ -89,6 +90,7 @@ export function Workspace({
       </a>
       <header className="demo-header">
         <Brand />
+        <ThemePicker />
         {(Object.keys(choices) as (keyof Scope)[]).map((key) => (
           <label key={key}>
             {captions[key]}

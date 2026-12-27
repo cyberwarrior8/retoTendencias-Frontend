@@ -107,8 +107,8 @@ test("paso 1 · confirmar sin repetir el PUT y recuperar dos versiones", async (
 
 test("paso 2 · ausencia de la versión histórica y acceso denegado", async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 760 });
-  await page.emulateMedia({ colorScheme: "dark" });
   await login(page, true);
+  await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
   await expect(item(page, first)).toContainText("Objeto ausente");
   await expect(item(page, first).getByRole("button")).toHaveCount(0);
   await download(page, second, updated);

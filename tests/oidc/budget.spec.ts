@@ -79,7 +79,7 @@ test("ESC-019 · los niveles del servidor separan agotado, cero y falta de confi
   await expect(row("Departamento")).toContainText("Techo en cero");
   await expect(row("Departamento").getByText("DOP 0.00")).toHaveCount(2);
   await page.setViewportSize({ width: 320, height: 820 });
-  await page.emulateMedia({ colorScheme: "dark" });
+  await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
   await inspect(page, info, "limites-movil");
   await field("Ejercicio fiscal").selectOption("1002");
   await expect(field("Departamento")).toHaveValue("12");
