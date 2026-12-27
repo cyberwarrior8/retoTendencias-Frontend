@@ -142,3 +142,36 @@ it("distingue la selección futura de los permisos efectivos y solo la envía al
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual(input);
   expect(JSON.parse(fetch.mock.calls[1][1].body)).not.toHaveProperty("accesoInicial");
 });
+
+it("limita la edición de invitaciones enviadas a quien puede gestionar y delegar", () => {
+  const invited: Account = { ...planner, estado: "invitado", rol: "sin_rol", permisos: [] };
+  expect(controls(admin, invited).assign).toBe(true);
+  const selected = { ...invited, accesoInicial: { rol: planner.rol, permisos: planner.permisos } };
+  expect(controls(admin, selected).actions).toContain("retirarInicial");
+  expect(controls(admin, { ...selected, pendiente: "invitar" }).assign).toBe(false);
+  for (const session of [{ ...admin, permisos: ["usuarios.administrar"] },
+    { ...admin, permisos: ["roles.administrar"] }, { ...admin, departamentoId: "11" },
+    { ...admin, tenantId: "202" }]) {
+    const access = controls(session, selected);
+    expect(access.assign).toBe(false);
+    expect(access.actions).not.toContain("retirarInicial");
+  }
+});
+
+it("escribe el acceso inicial por separado y conserva la revisión al asignar y retirar", async () => {
+  const invited: Account = { ...planner, estado: "invitado", rol: "sin_rol", permisos: [] };
+  const access = { rol: "consultor", permisos: ["usuarios.consultar"] };
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(Response.json({ ...invited, revision: "6", accesoInicial: access }))
+    .mockResolvedValueOnce(Response.json({ ...invited, revision: "7" }))
+    .mockResolvedValueOnce(Response.json({ ...planner, ...access, revision: "6" }));
+  vi.stubGlobal("fetch", fetch);
+  const endpoint = service();
+  const revised = await endpoint.assign(invited, access);
+  await endpoint.assign(revised, { rol: "sin_rol", permisos: [] });
+  await endpoint.assign(planner, access);
+  expect(fetch.mock.calls.map(([url]) => url.pathname.split("/").pop()))
+    .toEqual(["acceso-inicial", "acceso-inicial", "permisos"]);
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ ...access, revisionEsperada: "5" });
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ rol: "sin_rol", permisos: [], revisionEsperada: "6" });
+});

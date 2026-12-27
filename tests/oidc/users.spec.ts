@@ -54,7 +54,7 @@ test("RF-002 · alta real, duplicado, cambio de departamento y desactivación", 
   await invite(email);
   await expect(detail).toContainText("Invitación enviada");
   await expect(detail).toContainText("Invitado");
-  await expect(button("Asignar rol y permisos")).toHaveCount(0);
+  await expect(button("Asignar rol y permisos")).toBeEnabled();
   await button("Volver a usuarios").click();
   await inspect(page, info, "usuarios");
   await invite(email);
@@ -117,12 +117,66 @@ test("RF-002 y RF-003 · la invitación guarda el acceso inicial sin concederlo 
   expect(await response.json()).toMatchObject({ estado: "invitado", rol: "sin_rol", permisos: [], accesoInicial: expected });
   await expect(detail).toContainText("Rol al activar");
   await expect(detail).toContainText("Requerimientos · editar");
-  await expect(button("Asignar rol y permisos")).toHaveCount(0);
+  await expect(button("Editar rol y permisos")).toBeEnabled();
   await confirm("Reenviar invitación");
   await expect(detail).toContainText("Permisos al activar");
   await confirm("Desactivar");
   await expect(detail).toContainText("Desactivado");
   await expect(detail).not.toContainText("al activar");
+});
+
+test("asigna, edita y retira el acceso de una invitación existente sin otro envío", async ({ page }, info) => {
+  test.skip(mode !== "online", "Solo en el entorno desechable con Mailpit");
+  const { button, invite, detail, confirm } = await open(page);
+  await invite("invitado-" + Date.now() + "@example.invalid");
+  await expect(detail).toContainText("Invitación enviada");
+  const writes: string[] = [];
+  page.on("request", request => {
+    const url = new URL(request.url());
+    if (url.pathname.includes("/api/v1/usuarios") && ["POST", "PUT"].includes(request.method()))
+      writes.push(request.method() + " " + url.pathname.split("/").pop());
+  });
+  await button("Asignar rol y permisos").click();
+  const role = page.getByRole("combobox", { name: "Rol", exact: true });
+  await expect(role).toHaveValue("");
+  await role.selectOption("consultor");
+  await page.getByRole("checkbox", { name: "Usuarios · consultar" }).check();
+  await button("Guardar acceso inicial").click();
+  await expect(detail).toContainText("Acceso inicial asignado");
+  await expect(detail).toContainText("Consultor");
+  await expect(detail).toContainText("Invitado");
+  await button("Editar rol y permisos").click();
+  await expect(role).toHaveValue("consultor");
+  await expect(page.getByRole("checkbox", { name: "Usuarios · consultar" })).toBeChecked();
+  await role.selectOption("planificador");
+  await expect(page.locator(".permission-set input:checked")).toHaveCount(0);
+  await page.getByRole("checkbox", { name: "Requerimientos · editar" }).check();
+  await inspect(page, info, "editar-acceso-inicial");
+  await button("Guardar acceso inicial").click();
+  await expect(detail).toContainText("Acceso inicial actualizado");
+  await expect(detail).toContainText("Planificador");
+  await expect(detail).not.toContainText("Usuarios · consultar");
+  await expect(detail).toContainText("Requerimientos · consultar");
+  await inspect(page, info, "invitado-con-acceso");
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await button("Editar rol y permisos").click();
+  await expect(role).toHaveValue("planificador");
+  await inspect(page, info, "editar-acceso-inicial-movil");
+  await page.route("**/api/v1/usuarios/*/acceso-inicial", route =>
+    route.fulfill({ status: 409, json: { code: "REVISION_OBSOLETA" } }), { times: 1 });
+  await button("Guardar acceso inicial").click();
+  await expect(page.getByRole("alert")).toContainText("Otra persona");
+  await expect(button("Guardar acceso inicial")).toBeDisabled();
+  await button("Descartar y actualizar").click();
+  await confirm("Retirar acceso inicial");
+  await expect(detail).toContainText("Acceso inicial retirado");
+  await expect(detail).toContainText("Invitado");
+  await expect(detail).toContainText("Sin rol");
+  await expect(button("Asignar rol y permisos")).toBeEnabled();
+  await expect(button("Retirar acceso inicial")).toHaveCount(0);
+  expect(writes).toEqual(Array(4).fill("PUT acceso-inicial"));
+  await confirm("Desactivar");
 });
 
 test("al corregir el acceso inicial se retira solo el error de permisos", async ({ page }) => {
@@ -216,6 +270,7 @@ test("sin proveedor · 202, detalle, reintento y retirada con recuperación pend
   expect((await read).status()).toBe(200);
   await expect(detail).toContainText("no está configurado");
   await expect(page.locator(".pending")).toContainText("invitación");
+  await expect(button("Asignar rol y permisos")).toHaveCount(0);
   await expect(button("Reenviar invitación")).toHaveCount(0);
   const revision = await detail.locator("dd").nth(4).innerText();
   const action = page.waitForResponse(response => response.url().endsWith("/acciones"));

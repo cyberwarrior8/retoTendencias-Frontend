@@ -2,11 +2,11 @@ import { ApiError } from "../../../shared/api/client";
 import type { Session } from "../../../shared/api/contract/session";
 import type { Account, Action, Role } from "../api/users";
 
-export type Decision = Action | "revocar";
+export type Decision = Action | "revocar" | "retirarInicial";
 export const actionLabels: Record<Decision, string> = {
   invitar: "Reenviar invitación", recuperar: "Restablecer contraseña", bloquear: "Bloquear",
   desbloquear: "Desbloquear", desactivar: "Desactivar", reintentar: "Reintentar acción",
-  revocar: "Retirar permisos",
+  revocar: "Retirar permisos", retirarInicial: "Retirar acceso inicial",
 };
 export const consequences: Record<Decision, string> = {
   invitar: "Se enviará otro enlace de invitación al correo registrado.",
@@ -15,10 +15,13 @@ export const consequences: Record<Decision, string> = {
   desbloquear: "La cuenta podrá volver a iniciar sesión cuando el proveedor confirme el desbloqueo.",
   desactivar: "Se cerrará el acceso de forma definitiva. No se podrá reactivar esta cuenta.",
   reintentar: "Se volverá a solicitar la acción pendiente al proveedor. Si implica un envío, podría llegar otro correo.",
+  retirarInicial: "Se quitarán el rol y los permisos previstos. La invitación seguirá vigente y la cuenta se activará sin rol.",
   revocar: "Se retirarán el rol y todos sus permisos. Se mantendrán el estado y cualquier acción pendiente.",
 };
 
 const outcomes = new Map(Object.entries({
+  ACCESO_PREVISTO: "Acceso inicial asignado", ACCESO_ACTUALIZADO: "Acceso inicial actualizado",
+  ACCESO_RETIRADO: "Acceso inicial retirado",
   INVITACION_ENVIADA: "Invitación enviada", RECUPERACION_ENVIADA: "Enlace de recuperación enviado",
   CUENTA_BLOQUEADA: "Cuenta bloqueada", CUENTA_DESBLOQUEADA: "Cuenta desbloqueada",
   CUENTA_DESACTIVADA: "Cuenta desactivada", ACCESO_ACTIVADO: "Acceso activado",
@@ -56,7 +59,9 @@ export function controls(session: Session, user: Account) {
   const manage = inside && canManage(session);
   const delegate = inside && canDelegate(session);
   const { estado, pendiente } = user;
+  const initial = delegate && manage && estado === "invitado" && !pendiente;
   const actions: Decision[] = [];
+  if (initial && user.accesoInicial) actions.push("retirarInicial");
   if (manage) {
     if (pendiente) actions.push("reintentar");
     if (estado === "invitado" && !pendiente) actions.push("invitar");
@@ -70,8 +75,12 @@ export function controls(session: Session, user: Account) {
     actions.push("revocar");
   return {
     actions, edit: manage && !pendiente && estado !== "desactivado",
-    assign: delegate && estado === "activo" && !pendiente,
+    assign: initial || (delegate && estado === "activo" && !pendiente),
   };
+}
+
+export function grantLabel(user: Account) {
+  return user.accesoInicial ? "Editar rol y permisos" : "Asignar rol y permisos";
 }
 
 export function toggle(role: Role, selected: string[], permission: string) {

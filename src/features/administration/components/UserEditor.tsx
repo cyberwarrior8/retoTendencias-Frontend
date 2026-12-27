@@ -1,7 +1,7 @@
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Account, Grant, Profile, Snapshot } from "../api/users";
-import { display, toggle, type Problem } from "../model/users";
+import { display, grantLabel, toggle, type Problem } from "../model/users";
 
 export type Editor = { kind: "profile"; user: Account | null } | { kind: "grant"; user: Account };
 type Props = {
@@ -23,8 +23,10 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
     nombre: user?.nombre ?? "", correo: user?.correo ?? "",
     departamentoId: user?.departamentoId ?? (data.departments.length === 1 ? data.departments[0].id : ""),
   });
-  const [grant, setGrant] = useState({
-    rol: user && user.rol !== "sin_rol" ? user.rol : "", permisos: user?.permisos ?? [],
+  const editingInvitation = edit.kind === "grant" && edit.user.estado === "invitado";
+  const current = editingInvitation ? edit.user.accesoInicial : user;
+  const [grant, setGrant] = useState<Grant>({
+    rol: current && current.rol !== "sin_rol" ? current.rol : "", permisos: current?.permisos ?? [],
   });
   const role = roles.find(item => item.rol === grant.rol);
   const [local, invalid] = useState<Problem>();
@@ -73,7 +75,7 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
   }
 
   return <form className="user-editor surface" noValidate onSubmit={submit} ref={form}>
-    <h2 tabIndex={-1} ref={title}>{edit.kind === "grant" ? "Asignar rol y permisos"
+    <h2 tabIndex={-1} ref={title}>{edit.kind === "grant" ? grantLabel(edit.user)
       : user ? "Editar perfil" : "Invitar usuario"}</h2>
     {user && <p>{user.nombre} · {user.correo}</p>}
     {failure && <p className="error" role="alert" id="user-error" tabIndex={-1}>{failure.message}</p>}
@@ -99,7 +101,9 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
         </label>
         {!user && !inviting && <small>La persona recibirá un enlace para activar su cuenta.</small>}
       </>}
-      {edit.kind === "grant" && <p>Se sustituirá la asignación actual. Para retirar todos los permisos usa «Retirar permisos» en la cuenta.</p>}
+      {edit.kind === "grant" && <p>{editingInvitation
+        ? "Los permisos se aplicarán al activar la cuenta. Se conservará el enlace y no se enviará otro correo."
+        : "Se sustituirá la asignación actual. Para retirar todos los permisos usa «Retirar permisos» en la cuenta."}</p>}
       {(edit.kind === "grant" || inviting) && <>
         <label>Rol
           <WrappedSelect {...field("rol")} value={grant.rol} required={!inviting}
@@ -128,7 +132,7 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
         <button type="button" onClick={() => cancel(false)}>Cancelar</button>
         {issue && <button className="danger" type="button" onClick={() => cancel(true)}>Descartar y actualizar</button>}
         <button className="primary" disabled={issue?.reload}>{busy ? "Guardando…" :
-          edit.kind === "grant" ? "Guardar permisos" : user ? "Guardar perfil" : "Enviar invitación"}</button>
+          editingInvitation ? "Guardar acceso inicial" : edit.kind === "grant" ? "Guardar permisos" : user ? "Guardar perfil" : "Enviar invitación"}</button>
       </div>
     </fieldset>
   </form>;
