@@ -112,6 +112,8 @@ export type Problem = { message: string; field?: string; reload?: boolean };
 export function problem(error: unknown): Problem {
   if (error instanceof ApiError) {
     const body = error.problem as { code?: string; errors?: Record<string, unknown> } | null;
+    if (body?.code === "VISTA_CADUCADA")
+      return { message: "La vista previa caducó. Genera otra contraseña." };
     if (error.status === 404 || body?.code === "REVISION_OBSOLETA" || body?.code === "CONFLICTO_CONCURRENTE")
       return { message: "Otra persona cambió la cuenta o su ámbito. Actualiza la lista antes de continuar.", reload: true };
     if (body?.code === "RESPONSABLE_ASIGNADO")

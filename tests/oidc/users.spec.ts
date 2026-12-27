@@ -390,3 +390,41 @@ test("una respuesta incierta conserva la edición sin reenviarla", async ({ page
   expect((await refreshed).status()).toBe(200);
   await expect(page.getByRole("heading", { name: "Planificador A" })).toBeVisible();
 });
+
+test("12 · vista vencida conserva el alta y un fallo posterior retira la confirmación anterior", async ({ page }) => {
+  test.skip(mode !== "online", "Requiere el proveedor de ensayo");
+  const { button, issue, reset, detail } = await open(page);
+  await button("Crear usuario").click();
+  await page.getByLabel("Nombre").fill("Prueba de expiración");
+  const correo = "expira-" + Date.now() + "@example.invalid";
+  await page.getByLabel("Correo electrónico").fill(correo);
+  await page.getByLabel("Departamento").selectOption("11");
+  const role = page.getByRole("combobox", { name: "Rol", exact: true });
+  await role.selectOption("consultor");
+  const permission = page.getByRole("checkbox", { name: "Usuarios · consultar" });
+  await permission.check();
+  await button("Generar contraseña temporal").click();
+  await page.route("**/api/v1/usuarios", route =>
+    route.fulfill({ status: 409, json: { code: "VISTA_CADUCADA" } }), { times: 1 });
+  await page.getByLabel("He guardado la contraseña temporal").check();
+  await button("Confirmar creación").click();
+  await expect(page.getByRole("alert")).toContainText("caducó");
+  await expect(page.getByLabel("Correo electrónico")).toHaveValue(correo);
+  await expect(role).toHaveValue("consultor");
+  await expect(permission).toBeChecked();
+  await button("Generar contraseña temporal").click();
+  await issue();
+  await expect(detail).toContainText("Pendiente de activación");
+  await reset();
+  const success = page.getByText("Contraseña temporal restablecida.", { exact: true });
+  await expect(success).toBeVisible();
+  await page.route("**/api/v1/usuarios/*/restablecer", route =>
+    route.fulfill({ status: 503, json: {} }), { times: 1 });
+  await reset();
+  await expect(page.getByRole("alert")).toContainText("No se pudo confirmar");
+  await expect(success).toHaveCount(0);
+  await expect(page.locator(".temporary")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("article").filter({ hasText: correo })).toBeVisible();
+  await expect(page.locator(".temporary")).toHaveCount(0);
+});
