@@ -60,7 +60,9 @@ test("se conserva int64 y se rechazan páginas repetidas, fuera de orden o con c
 test("la gestión separa las solicitudes sin asignar de los correos y rechaza totales inválidos", () => {
   const counts = { sinAsignar: 1, pendientes: 2, fallidos: 0 };
   expect(readDelivery(counts)).toEqual(counts);
-  for (const n of [-1, 1.5, null, undefined, "1"]) {
+  expect(readDelivery({ sinAsignar: "1", pendientes: "2", fallidos: "0" })).toEqual(counts);
+  expect(readInbox({ avisos: [], siguiente: null, noLeidos: "1" }).noLeidos).toBe(1);
+  for (const n of [-1, 1.5, null, undefined, "01", "-1", "2147483648", 2147483648]) {
     expect(() => readDelivery({ ...counts, pendientes: n })).toThrow();
     expect(() => readInbox({ avisos: [], siguiente: null, noLeidos: n })).toThrow();
   }

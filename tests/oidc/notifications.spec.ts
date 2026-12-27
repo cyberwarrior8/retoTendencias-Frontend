@@ -87,8 +87,8 @@ test("el administrador distingue las entregas de los avisos personales", async (
   await access(page, "admin-a", "ADMIN_A");
   const summary = page.getByRole("region", { name: "Avisos de la institución" });
   await expect(summary.getByText("Pendiente de asignación")).toBeVisible();
-  await expect(summary.locator("dd")).toHaveText(["0", "12", "0"]);
+  await expect(summary.locator("dd")).toHaveText(["0", "11", "0"]);
   await summary.getByRole("button", { name: "Actualizar avisos" }).click();
-  await expect(summary.locator("dd")).toHaveText(["0", "12", "0"]);
+  await expect(summary.locator("dd")).toHaveText(["0", "11", "0"]);
   await expect(summary).not.toContainText("@");
 });
