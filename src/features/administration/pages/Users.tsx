@@ -87,7 +87,7 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
         <button onClick={() => refresh()}>Reintentar consulta</button></section>
     : <p role="status">Consultando cuentas y permisos…</p>;
   if (editor) return <UserEditor allowInitial={canManage(session) && canDelegate(session)}
-    data={data} edit={editor} issue={issue} busy={busy} save={save}
+    data={data} edit={editor} issue={issue} busy={busy} save={save} clearIssue={() => setIssue(undefined)}
     cancel={discard => {
       if (discard || issue?.reload) refresh();
       else { edit(undefined); view(selection); }

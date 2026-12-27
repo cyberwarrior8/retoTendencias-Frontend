@@ -9,12 +9,13 @@ type Props = {
   allowInitial: boolean;
   data: Snapshot;
   issue?: Problem;
+  clearIssue: () => void;
   busy: boolean;
   cancel: (reload: boolean) => void;
   save: (input: Profile | Grant) => void;
 };
 
-export function UserEditor({ edit, allowInitial, data, issue, busy, cancel, save }: Props) {
+export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, cancel, save }: Props) {
   const { user } = edit;
   const inviting = !user && allowInitial;
   const roles = data.roles.filter(item => item.rol !== "sin_rol");
@@ -46,6 +47,7 @@ export function UserEditor({ edit, allowInitial, data, issue, busy, cancel, save
   }
   function selectAccess(next: Grant) {
     if (local?.field === "permisos" || local?.field === "rol") invalid(undefined);
+    if (!issue?.reload && (issue?.field === "permisos" || issue?.field === "rol")) clearIssue();
     setGrant(next);
   }
   function submit(event: FormEvent) {
