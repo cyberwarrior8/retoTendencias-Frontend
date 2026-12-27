@@ -1,8 +1,10 @@
+import { LimitEditor } from "./LimitEditor";
 import { Badge } from "../../../shared/ui";
 import type { Balance, Filters } from "../api/budget";
 import { caption, money, states } from "../model/budget";
 
-export function Limits({ rows, filters, institution }: { rows: Balance[]; filters: Filters; institution: string }) {
+export function Limits({ rows, filters, institution, refresh }: {
+  refresh: () => void; rows: Balance[]; filters: Filters; institution: string }) {
   return <>
     <p role="status">Consulta de {rows.length} niveles. Cada límite se evalúa por separado.</p>
     {rows.map(row => {
@@ -19,6 +21,7 @@ export function Limits({ rows, filters, institution }: { rows: Balance[]; filter
             <div><dt>Techo</dt><dd>{row.moneda} {money(row.monto)}</dd></div>
             <div><dt>Disponible</dt><dd><strong>{row.moneda} {money(row.disponible)}</strong></dd></div>
           </dl>}
+        <LimitEditor row={row} filters={filters} refresh={refresh} />
       </article>;
     })}
   </>;

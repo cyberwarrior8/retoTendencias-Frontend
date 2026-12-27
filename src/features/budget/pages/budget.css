@@ -119,3 +119,4 @@
 .budget-editor input { width: 100%; }
 .budget-editor .actions { margin-top: 8px; }
 .budget dialog { max-height: 90dvh; overflow: auto; }
+.budget-limit > button { grid-column: 1 / -1; justify-self: end; }

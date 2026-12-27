@@ -141,7 +141,7 @@ function Availability({ service, year, department, project, source }: Filters & 
       <button disabled={query.loading} onClick={query.retry}>Actualizar saldos</button>
     </div>
     {query.data
-      ? <Limits rows={query.data} filters={filters} institution={session.institucion} />
+      ? <Limits refresh={query.retry} rows={query.data} filters={filters} institution={session.institucion} />
       : <Pending {...query} resource="los saldos" />}
   </section>;
 }
