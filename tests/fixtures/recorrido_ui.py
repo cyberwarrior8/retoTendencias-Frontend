@@ -60,8 +60,28 @@ def node(page, kind, parent=None, owner=None):
     return page.locator("dd").first.inner_text()
 
 
-def invite(page, role, email, department):
-    button(page, "Invitar usuario").click()
+def preview(page):
+    button(page, "Generar contraseña temporal").click()
+    button(page, "Mostrar").click()
+    temporary = page.locator(".temporary code").inner_text()
+    button(page, "Ocultar").click()
+    field(page, "He guardado la contraseña temporal").check()
+    return temporary
+
+
+def first_admin(page, email):
+    row = page.get_by_role("article", name="Institución de ensayo GAP08")
+    button(row, "Crear primer administrador").click()
+    field(page, "Nombre completo").fill("Administración de ensayo")
+    field(page, "Correo electrónico").fill(email)
+    temporary = preview(page)
+    button(page, "Crear administrador").click()
+    expect(row).to_contain_text("Pendiente de activación")
+    return temporary
+
+
+def create_user(page, role, email, department):
+    button(page, "Crear usuario").click()
     field(page, "Nombre").fill("Persona " + role)
     field(page, "Correo electrónico").fill(email)
     combo(page, "Departamento").select_option(department)
@@ -70,15 +90,16 @@ def invite(page, role, email, department):
     boxes.first.wait_for()
     for i in range(boxes.count()):
         boxes.nth(i).check()
+    temporary = preview(page)
     with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/usuarios")) as saved:
-        button(page, "Enviar invitación").click()
-    expect(page.locator("dl")).to_contain_text("Invitación enviada")
+        button(page, "Confirmar creación").click()
+    expect(page.locator("dl")).to_contain_text("Pendiente de cambio de contraseña")
     invited = saved.value.json()
     if invited["rol"] != "sin_rol" or invited["permisos"] or invited["accesoInicial"]["rol"] != role:
-        raise AssertionError("La invitación no separa el acceso inicial del efectivo")
+        raise AssertionError("El alta no separa el acceso inicial del efectivo")
     expect(page.locator("dl")).to_contain_text("Permisos al activar")
     button(page, "Volver a usuarios").click()
-    return invited["id"]
+    return invited["id"], temporary
 
 
 def catalog(page):

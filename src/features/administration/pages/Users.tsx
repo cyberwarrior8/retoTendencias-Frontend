@@ -17,6 +17,7 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
   const [lifetime] = useState(() => new AbortController());
   const service = useMemo(() => usersService(api, session, lifetime.signal), [api, session, lifetime]);
   const [request, reload] = useState<{ changed?: Account; created?: boolean }>({});
+  const [completed, note] = useState(false);
   const [preview, show] = useState<{ value: Preview; user: Account | null; correo: string }>();
   const [data, setData] = useState<Snapshot>();
   const [selection, select] = useState("");
@@ -51,6 +52,7 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
   }, [data, editor, moveFocus]);
 
   function view(id: string) {
+    note(false);
     setIssue(undefined);
     select(id);
     focus(true);
@@ -60,10 +62,12 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
     edit(undefined);
     view(changed?.id ?? id);
     setData(undefined);
+    note(!!changed);
     reload({ changed, created });
   }
   async function apply(send: () => Promise<Account>, created = false) {
     if (busy) return;
+    note(false);
     setBusy(true);
     setIssue(undefined);
     try {
@@ -77,6 +81,7 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
   }
   async function prepare(person: Profile | Account) {
     if (busy || preview) return;
+    note(false);
     setBusy(true);
     setIssue(undefined);
     try {
@@ -156,7 +161,7 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
     </div>
     {user && capabilities ? <>
       <p>{user.correo}</p>
-      {changed?.id === user.id && <p role="status">{changed.revision !== user.revision
+      {completed && !issue && !busy && !preview && !decision && changed?.id === user.id && <p role="status">{changed.revision !== user.revision
         ? "La cuenta volvió a cambiar. Se muestra la revisión más reciente."
         : changed.pendiente ? "Cambio registrado. Hay una acción pendiente del proveedor."
         : changed.resultado === "CAMBIO_REQUERIDO" ? (request.created
@@ -185,7 +190,7 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
         {capabilities.actions.map(action =>
           <button key={action} disabled={busy || issue?.reload}
             className={destructive(action) ? "danger" : ""}
-            onClick={() => confirm(action)}>{actionLabels[action]}</button>)}
+            onClick={() => { note(false); confirm(action); }}>{actionLabels[action]}</button>)}
       </div>
       {decision && <Dialog title={actionLabels[decision]} close={() => { if (!busy) confirm(undefined); }}>
         <p><strong>{user.nombre}</strong> · {user.correo}</p>

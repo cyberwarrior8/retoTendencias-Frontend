@@ -23,7 +23,7 @@ from test_cabeceras import OPTIONS, ROOT, ROUTE, operation
 from test_envio import send
 from test_lineas import PAPER, save
 from test_oidc import dev, keycloak, server, sign_in, sync_playwright
-from test_usuarios import change_password, mailpit
+from test_usuarios import mailpit, read
 import recorrido_ui as ui
 
 ORIGIN = "http://localhost:5210"
@@ -80,39 +80,40 @@ class Recorrido(EscenarioEjecucion):
                           "ConnectionStrings__Pacc": db.connection_string, "Oidc__MembershipsPath": str(grants),
                           "Planes__PublicacionInterna": "true", "NO_PROXY": "localhost,127.0.0.1"}
                 with server("Development", config) as self.base, frontend(self.base, issuer):
-                    self.setup(db, browser, issuer, mailbox, keys, directory, grants)
+                    self.setup(browser, issuer, mailbox, keys)
                     self.check(db)
                     ui.panel(ui.login(browser, ORIGIN, issuer, "panel", *self.authority))
                 browser.close()
 
-    def setup(self, db, browser, issuer, mailbox, keys, directory, grants):
+    def setup(self, browser, issuer, mailbox, keys):
         year = str(datetime.now(timezone(timedelta(hours=-4))).year)
         platform = ui.login(browser, ORIGIN, issuer, "instituciones", "plataforma", keys["PLATFORM"])
         self.tenant = ui.institution(platform, year)
+        address = "administracion-gap08@example.invalid"
+        temporary = ui.first_admin(platform, address)
         platform.close()
         self.assertNotIn(self.tenant, (101, 202))
         print("Institución", self.tenant, "ejercicio", year)
-        admin = next(m for m in directory["miembros"] if m["rol"] == "administrador")
-        admin.update(tenantId=self.tenant, institucion="Institución de ensayo GAP08")
-        grants.write_text(json.dumps(directory))
-        page = ui.login(browser, ORIGIN, issuer, "organizacion", ADMIN, keys["ADMIN_A"])
-        self.tokens = {ADMIN: sign_in(browser, issuer, ADMIN, keys["ADMIN_A"])["access_token"]}
+        personal = secrets.token_hex(24)
+        self.tokens = {ADMIN: sign_in(browser, issuer, address, temporary, new_password=personal)["access_token"]}
+        self.session(ADMIN, "administrador")
+        page = ui.login(browser, ORIGIN, issuer, "organizacion", address, personal)
         direction = ui.node(page, "direccion")
         department = ui.node(page, "departamento", direction)
         unit = ui.node(page, "unidad", department)
         print("Estructura", direction, department, unit)
         page.goto(ORIGIN + "/#usuarios")
         self.users = {}
-        for index, (actor, role) in enumerate(ROLES.items(), 1):
+        for actor, role in ROLES.items():
             email = role + "@example.invalid"
-            self.users[actor] = ui.invite(page, role, email, department)
+            self.users[actor], temporary = ui.create_user(page, role, email, department)
             password = secrets.token_hex(24)
-            change_password(browser, issuer, email, mailbox, index, password)
-            self.tokens[actor] = sign_in(browser, issuer, email, password)["access_token"]
+            self.tokens[actor] = sign_in(browser, issuer, email, temporary, new_password=password)["access_token"]
             self.session(actor, role)
             if actor == OTRO:
                 self.authority = (email, password)
             print("Alta y permisos", role)
+        self.assertEqual(read(mailbox + "/api/v1/messages")["total"], 0)
         page.goto(ORIGIN + "/#organizacion")
         self.area = ui.node(page, "area", unit, self.users[DIRECTOR])
         self.department = int(department)
