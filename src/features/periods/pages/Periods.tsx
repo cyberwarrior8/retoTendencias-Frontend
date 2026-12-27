@@ -93,7 +93,7 @@ export function Periods({ selection, update, refreshAccess }: Props) {
 
   useFiscalRefresh(() => {
     if (!schedule || unavailable) return;
-    if (pending) setBusy(true);
+    setBusy(true);
     reload({ id: year?.ejercicioId, previous: schedule.rows });
   }, busy);
 

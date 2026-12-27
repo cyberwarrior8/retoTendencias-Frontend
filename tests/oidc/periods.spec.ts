@@ -192,3 +192,28 @@ test("la medianoche fiscal y el regreso a primer plano actualizan el estado sin 
   await expect(ui.button("Suspender")).toHaveCount(0);
   await expect(ui.from).toHaveValue(fiscal + "-06-01");
 });
+
+test("una lectura de primer plano pendiente impide altas simultáneas y mantiene la propuesta", async ({ page }) => {
+  const ui = await calendar(page);
+  await ui.from.fill(fiscal + "-09-01");
+  await ui.to.fill(fiscal + "-09-30");
+  let release!: () => void;
+  const hold = new Promise<void>(resolve => { release = resolve; });
+  const query = "**/api/v1/periodos?ejercicioId=" + exercise;
+  await page.route(query, async route => {
+    await hold;
+    await route.continue();
+  }, { times: 1 });
+  const arrived = page.waitForRequest(query);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await arrived;
+  try {
+    await expect(ui.button("Crear periodo")).toBeDisabled();
+    await expect(ui.from).toBeDisabled();
+  } finally {
+    release();
+  }
+  await expect(ui.button("Crear periodo")).toBeEnabled();
+  await expect(ui.from).toHaveValue(fiscal + "-09-01");
+  await expect(ui.to).toHaveValue(fiscal + "-09-30");
+});
