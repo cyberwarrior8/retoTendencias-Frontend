@@ -1,19 +1,20 @@
 import { amount, calculate, quarters, type Field, type Issue, type Line } from "../model/lines";
 
 type Props = {
-  line: Line; currency: string; editable: boolean; dirty: boolean; issue?: Issue;
+  line: Line; currency: string; editable: boolean; dirty: boolean; issue?: Issue; previewIssue?: Issue;
   update: (field: Field, value: string) => void;
 };
 
-export function LineFields({ line, currency, editable, dirty, issue, update }: Props) {
+export function LineFields({ line, currency, editable, dirty, issue, previewIssue, update }: Props) {
   const result = dirty ? calculate(line) : null;
   const annual = !result ? line.importeAnual : result.field ? "—" : amount(result.annual);
   function field(name: Field) {
-    const invalid = issue?.field === name;
+    const error = issue?.field === name ? "line-feedback"
+      : previewIssue?.field === name ? "line-preview-error" : undefined;
     const hint = "line-hint-" + (name.startsWith("cantidad") ? "quantity" : name);
-    const description = [invalid && "line-feedback", editable && hint].filter(Boolean).join(" ");
+    const description = [error, editable && hint].filter(Boolean).join(" ");
     return {
-      name, value: line[name] ?? "", readOnly: !editable, "aria-invalid": invalid,
+      name, value: line[name] ?? "", readOnly: !editable, "aria-invalid": !!error,
       "aria-describedby": description || undefined,
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => update(name, e.target.value),
     };

@@ -45,7 +45,15 @@ async function add(page: Page, code = "PAPEL") {
   const search = page.getByRole("textbox", { name: "Nombre o código", exact: true });
   await expect(search).toHaveAccessibleDescription("Ej. papel A4 o INS-0002");
   await expect(search).toHaveValue("");
+  if (code === "CAMBIO") {
+    await search.fill("x".repeat(201));
+    await button(page, "Buscar").click();
+    await expect(search).toBeFocused();
+    await expect(search).toHaveAccessibleDescription(/200 caracteres.*INS-0002/);
+    await expect(search).toHaveAttribute("aria-invalid", "true");
+  }
   await search.fill(code);
+  await expect(search).toHaveAttribute("aria-invalid", "false");
   await button(page, "Buscar").click();
   await page.getByRole("button", { name: new RegExp("^" + code) }).click();
   if (code === "PAPEL") {
@@ -89,11 +97,18 @@ test.describe("Detalle y envío en base desechable", () => {
     await expect(page.getByText("RES", { exact: true })).toBeVisible();
     await expect(button(page, "Enviar a revisión")).toBeDisabled();
     await price.fill("10.015");
+    await expect(price).toHaveAttribute("aria-invalid", "true");
+    await expect(price).toHaveAccessibleDescription(/dos decimales.*1250.50/);
     await save.click();
     await expect(price).toBeFocused();
     await expect(price).toHaveAccessibleDescription(/dos decimales.*1250.50/);
+    await expect(price).toHaveAttribute("aria-describedby", "line-feedback line-hint-precioUnitario");
+    await price.fill("10.014");
+    await expect(price).toHaveAttribute("aria-describedby", "line-preview-error line-hint-precioUnitario");
     await price.fill("10.01");
+    await expect(price).toHaveAttribute("aria-invalid", "false");
     await page.getByLabel("Cantidad T4").fill("0.00001");
+    await expect(page.getByLabel("Cantidad T4")).toHaveAccessibleDescription(/cuatro decimales.*Escribe 0/);
     await save.click();
     await expect(page.getByLabel("Cantidad T4")).toBeFocused();
     await expect(page.getByLabel("Cantidad T4")).toHaveAccessibleDescription(/cuatro decimales.*Escribe 0/);

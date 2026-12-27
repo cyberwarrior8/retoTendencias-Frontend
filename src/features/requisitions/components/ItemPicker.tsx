@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../../shared/ui";
 import type { CatalogItem } from "../../catalog";
 import type { Details } from "../api/lines";
@@ -12,6 +12,8 @@ export function ItemPicker({ service, verify, close, choose }: Props) {
   const [text, input] = useState("");
   const [query, search] = useState({ text: "", page: 1 });
   const [data, display] = useState<Awaited<ReturnType<Details["catalog"]>>>();
+  const field = useRef<HTMLInputElement>(null);
+  const [problem, explain] = useState("");
   const [error, fail] = useState(false);
   useEffect(() => {
     const request = new AbortController();
@@ -25,6 +27,11 @@ export function ItemPicker({ service, verify, close, choose }: Props) {
   }, [query, service, verify]);
 
   function find(page: number, text = query.text) {
+    if ([...text].length > 200 || /\p{Cc}/u.test(text)) {
+      explain("Usa hasta 200 caracteres sin caracteres de control.");
+      field.current?.focus();
+      return;
+    }
     display(undefined);
     fail(false);
     search({ page, text });
@@ -32,14 +39,19 @@ export function ItemPicker({ service, verify, close, choose }: Props) {
 
   return <Dialog title="Insumos vigentes" close={close}>
     <form onSubmit={e => { e.preventDefault(); find(1, text.trim()); }}>
-      <label>Nombre o código<input aria-describedby="item-search-hint" value={text} onChange={e => input(e.target.value)} /></label>
+      <label>Nombre o código
+        <input ref={field} aria-invalid={!!problem} value={text}
+          aria-describedby={problem ? "item-search-error item-search-hint" : "item-search-hint"}
+          onChange={e => { input(e.target.value); explain(""); }} />
+      </label>
+      {problem && <small className="error" role="alert" id="item-search-error">{problem}</small>}
       <small className="draft-hint" id="item-search-hint">Ej. papel A4 o INS-0002</small>
       <div className="actions">
         <button type="button" onClick={close}>Cancelar</button>
         <button className="primary">Buscar</button>
       </div>
     </form>
-    {error ? <p role="alert" className="error">No se pudo consultar el catálogo. Vuelve a buscar.</p> :
+    {problem ? null : error ? <p role="alert" className="error">No se pudo consultar el catálogo. Vuelve a buscar.</p> :
       !data ? <p role="status">Consultando…</p> : <>
         <p role="status">{data.total === "1" ? "1 resultado" : data.total + " resultados"} · Página {query.page} · {data.fecha}</p>
         {data.items.map(item => <button className="line-choice" type="button" key={item.codigo}
