@@ -33,7 +33,7 @@ export function identity(authority: string, clientId: string) {
     automaticSilentRenew: false,
     loadUserInfo: false,
     requestTimeoutInSeconds: 15,
-    stateStore: new WebStorageStateStore({ store: sessionStorage }),
+    stateStore: new WebStorageStateStore({ store: sessionStorage, prefix: "pacc.oidc.state." }),
     userStore: new TabSession({ store: sessionStorage }),
   });
 }

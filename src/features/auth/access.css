@@ -31,34 +31,7 @@
 }
 .access-panel h1 { margin: 0; font-size: 2rem; }
 .access-panel > p { color: var(--secondary); margin: 10px 0 32px; }
-.access-panel label { margin-bottom: 8px; color: var(--ink); font-weight: 600; }
-.entry-field {
-  display: flex;
-  align-items: center;
-  padding: 0 14px;
-  gap: 10px;
-  border: 1px solid var(--edge);
-  border-radius: 14px;
-  color: var(--secondary);
-}
-.entry-field:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
-.entry-field:has([aria-invalid="true"]) { border-color: var(--danger); }
-.entry-field input {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  min-height: 50px;
-  padding-inline: 0;
-  border-radius: 0;
-  border: 0;
-  background: transparent;
-  font-size: 1rem;
-  outline: none;
-}
-.entry-field span { display: flex; }
-.lookup { font-size: .875rem; margin: 4px 0 12px; min-height: 1.375rem; }
-.lookup button { margin-left: 6px; }
-.access-panel form > button {
+.access-actions > button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -68,13 +41,6 @@
   width: 100%;
   border-radius: 14px;
   margin-top: 12px;
-}
-.access-panel form > .primary { margin-top: 28px; }
-.access-panel button.primary:disabled {
-  background: #dce8fb;
-  color: #39577f;
-  border-color: transparent;
-  cursor: not-allowed;
 }
 .entry-switch {
   display: flex;
@@ -93,11 +59,9 @@
   .access-scene { background-color: #1c3455; background-blend-mode: luminosity; color: #fff; }
   .access-scene::before { content: ""; position: absolute; inset: 0; background: #08192f99; z-index: -1; }
   .access-scene { isolation: isolate; position: relative; }
-  .access-panel button.primary:disabled { background: #243950; color: #bacfe6; }
 }
 @media (prefers-contrast: more) {
   .access-scene :is(p, .brand) { background: var(--surface); color: var(--ink); }
-  .access-panel button.primary:disabled { border-color: var(--edge); }
 }
 @media (max-width: 800px) {
   .access { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
@@ -114,7 +78,6 @@
 }
 @media (max-width: 359px) {
   .access-body { padding: 24px 16px; }
-  .entry-field { gap: 6px; padding-inline: 10px; }
 }
 @media (min-aspect-ratio: 8/5) {
   .access-scene { background-position: center 35%; }

@@ -100,6 +100,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/acceso/seleccion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Comprobar la selección temporal contra la membresía autenticada */
+        post: operations["RecuperarSeleccion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sesion": {
         parameters: {
             query?: never;
@@ -1862,6 +1879,9 @@ export interface components {
         };
         ConsultaAcceso: {
             institucion: null | string;
+            /** Format: uuid */
+            referencia?: null | string;
+            codigoEsperado?: null | string;
         };
         CortePlan: {
             /** Format: int64 */
@@ -2760,6 +2780,10 @@ export interface components {
             filas: number | string;
             error: null | components["schemas"]["DiagnosticoDgcp"];
         };
+        RecuperarSeleccion: {
+            /** Format: uuid */
+            referencia: string;
+        };
         RecuperarVersion: {
             /** Format: int64 */
             versionActualId: number | string;
@@ -3151,6 +3175,57 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    RecuperarSeleccion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecuperarSeleccion"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoAcceso"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiProblem"];
+                };
             };
             /** @description Service Unavailable */
             503: {

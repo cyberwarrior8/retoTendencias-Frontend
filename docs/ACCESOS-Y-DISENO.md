@@ -6,20 +6,20 @@ Desde el backend, ejecute `python infra/dev.py up` para aplicar la migración 03
 
 | Ruta | Prueba | Resultado |
 | --- | --- | --- |
-| [Institución](http://localhost:5173/institucion) o `/` | A o Institución A, usuario planificador-a | Marca verde junto a la institución. El botón se habilita cuando se completa el usuario o correo. |
-| [Institución](http://localhost:5173/institucion) | Institución inexistente, inactiva o nombre ambiguo | Cruz roja y mensaje de texto. Se bloquean el botón y el envío con Intro. |
+| [Institución](http://localhost:5173/institucion) o `/` | A o Institución A, usuario planificador-a | Marca verde junto a la institución. El botón se habilita al completar también el usuario y la contraseña. |
+| [Institución](http://localhost:5173/institucion) | Institución inexistente, inactiva o nombre ambiguo | Cruz roja en el campo. Se bloquean el botón y el envío con Intro. |
 | [Plataforma](http://localhost:5173/plataforma) | Usuario plataforma | Acceso al registro de instituciones con la cuenta de administración global. |
 
 El campo de institución acepta la sigla registrada o el nombre completo, sin distinguir mayúsculas y omitiendo espacios exteriores. Al escribir se cancela la consulta anterior y se espera 320 ms. La búsqueda en PostgreSQL devuelve solo el código de una coincidencia activa y única. Un fallo de red conserva el texto, permite reintentar y mantiene deshabilitado el envío. La institución se verifica de nuevo al continuar.
 
-El portal pasa el usuario o correo como sugerencia a Keycloak, donde se introduce la contraseña y, cuando corresponde, el segundo factor. Cada pestaña conserva su selección. En el retorno y al recargar, el servicio de identidad comprueba la entrada y la membresía de la cuenta autenticada. Si la cuenta pertenece a B y se eligió A, o se cruza una cuenta institucional con la entrada de plataforma, se deniega el acceso. La selección de una institución por sí sola no concede permisos.
+La ruta abre directamente el tema PACC de Keycloak. El usuario o correo y la contraseña se introducen una sola vez en el mismo formulario. Keycloak recibe las credenciales y solicita el segundo factor cuando corresponde. Si hay una sesión previa, el enlace «Usar otra cuenta» permite cambiar de usuario. Cada pestaña conserva su selección. En el retorno y al recargar, el servicio de identidad comprueba la entrada y la membresía de la cuenta autenticada. Si la cuenta pertenece a B y se eligió A, o se cruza una cuenta institucional con la entrada de plataforma, se deniega el acceso. La selección de una institución por sí sola no concede permisos.
 
 ## Criterios de interfaz
 
 Se aplicaron [apple-design de dickwu](https://github.com/dickwu/apple-design-skill/tree/eb3fb3a0dccdd957c53a48a28c258cd9163d942b) y [apple de KanishkRanjan](https://github.com/KanishkRanjan/apple-design-skill/tree/2758a68abb13766b6e6904c8686a57c8973f3b8e) al portal administrativo en español.
 
 - Las entradas comparten tipografía, espaciado, campos y una acción principal. Las ilustraciones propias distinguen el edificio institucional de las torres de plataforma. En móvil, la escena ocupa una franja superior.
-- El estado se comunica con texto, símbolo y color. Los controles conservan el foco visible. La interfaz contempla apariencia oscura, mayor contraste y movimiento reducido.
+- La verificación institucional se muestra dentro del campo, sin una línea de texto debajo. Los iconos distinguen búsqueda, coincidencia, ausencia y reintento. El lector de pantalla anuncia el resultado. Los controles conservan el foco visible. La interfaz contempla apariencia oscura, mayor contraste y movimiento reducido.
 - La navegación agrupa los módulos por tarea y muestra únicamente las opciones de la sesión. En Mis requerimientos se filtran los borradores recibidos por identificador, año, departamento o periodo. La búsqueda no altera el ámbito de la consulta.
 - La vista de referencia en modo demo permite filtrar por estado y conserva las columnas trimestrales. Sus filas son simuladas. Las reglas de importes, aprobaciones, visibilidad y disponibilidad presupuestaria siguen el SRS de PACC.
 
