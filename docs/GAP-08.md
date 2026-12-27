@@ -23,6 +23,8 @@ En el portal se registran UNSPSC 14111507, auxiliar 211101, unidad RES e insumo 
 | CU-050 · Compras | Orden y factura por 25.00, pago parcial 10.00 | Recepción completa, deuda 15.00, reintentos sin duplicación |
 | Panel de autoridad | Plan 100.00, pagado 10.00, desviación −90.00, deuda 15.00, tres líneas sin iniciar | Coinciden API y portal. Publicación y reserva sin cambios |
 
+La prueba compara la línea guardada (ID, revisión aprobada, proyecto, fuente, cantidades, precio e importes trimestrales) con cada origen y compara los cuatro grupos publicados con las líneas que recibe Compras.
+
 Para esta prueba se invocan automáticamente por API la captura, el envío, ambas aprobaciones, la consolidación, la publicación, el proceso, la solicitud y los documentos de ejecución. Se consulta el panel también en el navegador. El catálogo de modalidades de la institución nueva requiere precarga SQL de CM. Las otras consultas SQL comprueban los saldos. No se requieren llamadas manuales durante la prueba. El piloto v1 usa sus propias cuentas, datos y reglas de preparación.
 
 ## Reproducción
@@ -34,9 +36,9 @@ $env:PACC_TEST_RELEASE = '1'
 $env:PACC_GATEWAY = '1'
 $env:PACC_BROWSER = 'msedge'
 $env:NO_PROXY = 'localhost,127.0.0.1'
-New-Item -ItemType Directory -Force test-results | Out-Null
+New-Item -ItemType Directory -Force -Path test-results, ../retoB/.local | Out-Null
 python -B ../reto-skill/orchestration/ensayo/conciliar.py --backend ../retoB --evidencia "test-results/piloto-$([guid]::NewGuid()).json"
 python -B tests/fixtures/recorrido.py ../retoB
 ```
 
-El primer comando requiere la revisión indicada de la skill. El segundo crea su propio entorno temporal. En otros sistemas elegir un canal de Chromium instalado. Las pruebas son locales y sintéticas. Siguen pendientes UAT con usuarios, interoperabilidad operativa, disponibilidad institucional y la definición de DEC-10. La aceptación académica corresponde a Raimond.
+El piloto requiere la revisión indicada de la skill. El recorrido adicional crea su propio entorno temporal. En otros sistemas elegir un canal de Chromium instalado. Las pruebas son locales y sintéticas. Siguen pendientes UAT con usuarios, interoperabilidad operativa, disponibilidad institucional y la definición de DEC-10. La aceptación académica corresponde a Raimond.

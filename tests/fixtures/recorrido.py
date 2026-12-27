@@ -159,14 +159,16 @@ class Recorrido(EscenarioEjecucion):
                            "cantidadT2": "2", "cantidadT3": "3", "cantidadT4": "1"}
             saved = self.request(A, 200, path + "/lineas", "PUT", save(1, row))
             self.assertEqual(saved["montoAnual"], total)
-            return path
+            [detail] = saved["lineas"]
+            return path, detail
 
         before = balances()
-        excluded = capture("3", "112.50")
+        excluded, rejected_line = capture("3", "112.50")
         denied = self.request(A, 409, excluded + "/acciones", "POST", send(2))
         self.assertEqual(denied["code"], "PRESUPUESTO_INSUFICIENTE")
         self.assertEqual(balances(), before)
-        accepted = capture("2", "100.00")
+        accepted, detail = capture("2", "100.00")
+        self.assertNotEqual(detail["lineaId"], rejected_line["lineaId"])
         self.request(A, 200, accepted + "/acciones", "POST", send(2))
         self.request(DIRECTOR, 200, accepted + "/acciones", "POST", approve())
         self.aprobar_presupuesto(accepted.split("/")[-1])
@@ -185,8 +187,15 @@ class Recorrido(EscenarioEjecucion):
         self.assertEqual(sum(Decimal(g["importe"]) for g in version["grupos"]), Decimal(version["total"]))
         for group in version["grupos"]:
             [origin] = group["origenes"]
-            self.assertEqual((origin["requerimientoId"], origin["importe"], origin["trimestre"]),
-                             (accepted.split("/")[-1], group["importe"], group["trimestre"]))
+            quarter = group["trimestre"]
+            self.assertEqual((origin["requerimientoId"], origin["lineaId"], origin["revision"], origin["trimestre"]),
+                             (accepted.split("/")[-1], detail["lineaId"], 5, quarter))
+            self.assertEqual((origin["codigoInsumo"], origin["proyectoId"], origin["fuenteId"]),
+                             ("PAPEL", self.draft["proyectoId"], self.draft["fuenteId"]))
+            self.assertEqual(Decimal(origin["cantidad"]), Decimal(detail[f"cantidadT{quarter}"]))
+            self.assertEqual(Decimal(origin["precioUnitario"]), Decimal(detail["precioUnitario"]))
+            self.assertEqual(origin["importe"], detail[f"importeT{quarter}"])
+            self.assertEqual(group["importe"], origin["importe"])
         published = self.publicar_version(version["versionId"])
         self.assertEqual(published["total"], "100.00")
         print("Lote", batch["referenciaOperacion"], "versión", version["versionId"], "100.00 DOP",
@@ -195,8 +204,17 @@ class Recorrido(EscenarioEjecucion):
         # Solo el catálogo sintético de modalidades requiere precarga en esta institución nueva.
         db.sql(f"""INSERT INTO pacc.modalidad_compra(tenant_id,codigo,nombre,desde)
             VALUES ({self.tenant},'CM','Compra Menor',DATE '2000-01-01')""")
-        line = self.oficina(self.lineas(), departamento=self.department)
+        rows = self.lineas()
+        fields = ("grupoId", "departamentoId", "trimestre", "codigoUnspsc", "rubro",
+                  "codigoUnidad", "codigoAuxiliar", "moneda", "importe")
+        self.assertCountEqual([tuple(row[key] for key in fields) for row in rows],
+                              [tuple(group[key] for key in fields) for group in version["grupos"]])
+        for row in rows:
+            self.assertEqual((row["versionId"], row["periodoId"], row["origenes"], row["elegible"]),
+                             (version["versionId"], period["periodoId"], 1, True))
+        line = self.oficina(rows, departamento=self.department)
         p = self.iniciar(compra(line, "CM"))
+        print("Línea", detail["lineaId"], "grupos de compras", sorted(r["grupoId"] for r in rows))
         receipt = self.request(COMPRAS, 200, f"{PROCESOS}/{p['procesoId']}/solicitud",
                                "POST", operation({"revisionEsperada": p["revision"]}))
         cab = self.request(COMPRAS, 200, ruta(receipt["solicitud"]["solicitudId"]))
