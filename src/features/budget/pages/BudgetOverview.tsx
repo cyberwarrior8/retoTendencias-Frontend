@@ -5,6 +5,7 @@ import { readSession } from "../../../shared/api/contract/session";
 import { budget, type BudgetService, type Department, type Filters, type Options, type Year } from "../api/budget";
 import { ClassificationEditor } from "../components/ClassificationEditor";
 import { Classifiers } from "../components/Classifiers";
+import { Allocation } from "../components/Allocation";
 import { Limits } from "../components/Limits";
 import { name } from "../model/budget";
 import "./budget.css";
@@ -86,27 +87,33 @@ function Scope({ options, service }: { options: Options; service: BudgetService 
         </WrappedSelect>
       </label> : <p role="status">No hay departamentos disponibles para consultar saldos.</p>}
     </div>
-    <FiscalYear key={yearId} service={service} year={year} department={department} />
+    <FiscalYear key={yearId} departments={departments} service={service} year={year} department={department} />
   </>;
 }
 
-function FiscalYear({ year, department, service }: {
-  year: Year; department?: Department; service: BudgetService;
+function FiscalYear({ year, department, departments, service }: {
+  year: Year; departments: Department[]; department?: Department; service: BudgetService;
 }) {
+  const { session } = usePortal();
+  const plan = useQuery(useCallback((signal: AbortSignal) => service.allocation(year, signal), [service, year]));
   const catalog = useQuery(useCallback((signal: AbortSignal) => service.catalog(year, signal), [service, year]));
   const [notice, report] = useState("");
   const [projectId, changeProject] = useState("");
   const [sourceId, changeSource] = useState("");
   if (!catalog.data) return <Pending {...catalog} resource="los clasificadores" />;
-  const projects = catalog.data.items.filter(item => item.tipo === "proyecto");
+  if (!plan.data) return <Pending {...plan} resource="el reparto presupuestario" />;
+  const participating = new Set(plan.data.filter(row =>
+    row.nivel === "PARTICIPACION" && row.monto !== "0.00").map(row => row.proyectoId));
+  const projects = catalog.data.items.filter(item => item.tipo === "proyecto" &&
+    (session.departamentoId === null || participating.has(item.id)));
   const sources = catalog.data.items.filter(item => item.tipo === "fuente");
   const project = projects.find(item => item.id === projectId);
-  const source = sources.find(item => item.id === sourceId);
+  const source = project && sources.find(item => item.id === sourceId);
   return <>
     {department && <>
       <div className="surface budget-filters budget-secondary">
         <label>Proyecto
-          <WrappedSelect value={projectId} onChange={event => {
+          <WrappedSelect value={project?.id ?? ""} onChange={event => {
             changeProject(event.target.value);
             changeSource("");
           }}>
@@ -115,14 +122,18 @@ function FiscalYear({ year, department, service }: {
           </WrappedSelect>
         </label>
         <label>Fuente de financiamiento
-          <WrappedSelect value={sourceId} disabled={!project} onChange={event => changeSource(event.target.value)}>
+          <WrappedSelect value={source?.id ?? ""} disabled={!project} onChange={event => changeSource(event.target.value)}>
             <option value="">{project ? "Sin fuente específica" : "Selecciona un proyecto"}</option>
             {project && sources.map(item => <option key={item.id} value={item.id}>{name(item)}</option>)}
           </WrappedSelect>
         </label>
       </div>
-      <Availability service={service} year={year} department={department} project={project} source={source} />
     </>}
+    {session.departamentoId === null && session.permisos.includes("techos.administrar") &&
+      <Allocation year={year} department={department} departments={departments} project={project}
+        projects={projects} rows={plan.data} refresh={plan.retry} institution={session.institucion} />}
+    {department && <Availability service={service} year={year} department={department} project={project}
+      source={source} refresh={plan.retry} />}
     {notice && <p role="status">{notice}</p>}
     <ClassificationEditor service={service} catalog={catalog.data} year={year}
       done={message => { report(message); catalog.retry(); }} />
@@ -130,7 +141,7 @@ function FiscalYear({ year, department, service }: {
   </>;
 }
 
-function Availability({ service, year, department, project, source }: Filters & { service: BudgetService }) {
+function Availability({ service, year, department, project, source, refresh }: Filters & { service: BudgetService; refresh: () => void }) {
   const { session } = usePortal();
   const filters = useMemo(() => ({ year, department, project, source }), [year, department, project, source]);
   const query = useQuery(useCallback((signal: AbortSignal) =>
@@ -138,10 +149,10 @@ function Availability({ service, year, department, project, source }: Filters & 
   return <section className="surface budget-results" aria-label="Saldos por ámbito">
     <div className="toolbar">
       <h2>Disponibilidad · {year.anio} · {year.moneda}</h2>
-      <button disabled={query.loading} onClick={query.retry}>Actualizar saldos</button>
+      <button disabled={query.loading} onClick={refresh}>Actualizar saldos</button>
     </div>
     {query.data
-      ? <Limits refresh={query.retry} rows={query.data} filters={filters} institution={session.institucion} />
+      ? <Limits refresh={refresh} rows={query.data} filters={filters} institution={session.institucion} />
       : <Pending {...query} resource="los saldos" />}
   </section>;
 }

@@ -4,11 +4,11 @@ import { numberLiteral, parseExact } from "../../../shared/api/contract/numbers"
 import { id } from "../../../shared/api/contract/id";
 import { usePortal } from "../../../shared/auth/context";
 import { Dialog } from "../../../shared/ui";
-import type { Balance, Filters } from "../api/budget";
-import { caption, money } from "../model/budget";
+import type { Balance, Year } from "../api/budget";
+import { money } from "../model/budget";
 
-export function LimitEditor({ row, filters, refresh }: {
-  row: Balance; filters: Filters; refresh: () => void;
+export function LimitEditor({ row, year, level, scope, refresh, label }: {
+  row: Balance; year: Year; level: string; scope: string; refresh: () => void; label?: string;
 }) {
   const { session, api } = usePortal();
   const [open, show] = useState(false);
@@ -16,7 +16,6 @@ export function LimitEditor({ row, filters, refresh }: {
   const [error, fail] = useState("");
   const [stale, block] = useState(false);
   if (session.departamentoId !== null || !session.permisos.includes("techos.administrar")) return null;
-  const [level, scope] = caption(row, filters, session.institucion);
   const action = row.techoId ? "Ajustar techo" : "Crear techo";
   const close = () => {
     if (!busy) {
@@ -48,6 +47,10 @@ export function LimitEditor({ row, filters, refresh }: {
     } catch (e) {
       const code = e instanceof ApiError && (e.problem as { code?: string } | null)?.code;
       if (code === "MONTO_RESERVADO") fail("El monto no puede ser inferior al importe reservado.");
+      else if (e instanceof ApiError && code === "REPARTO_EXCEDIDO") {
+        const message = (e.problem as { errors?: { monto?: string[] } }).errors?.monto?.[0];
+        fail(typeof message === "string" ? message : "Revisa los importes asignados antes de continuar.");
+      }
       else if (e instanceof ApiError && e.status === 422) fail("Revisa la moneda, el monto y el ámbito.");
       else {
         block(true);
@@ -56,10 +59,12 @@ export function LimitEditor({ row, filters, refresh }: {
     } finally { wait(false); }
   }
   return <>
-    <button onClick={() => { fail(""); show(true); }}>{action}</button>
+    <button onClick={() => { fail(""); show(true); }}>{label ?? action}</button>
     {open && <Dialog title={action + " · " + level} close={close}>
-      <p>{scope} · Ejercicio {filters.year.anio}</p>
+      <p>{scope} · Ejercicio {year.anio}</p>
       {row.monto && row.disponible && <p>Techo actual {money(row.monto)} · Disponible {money(row.disponible)} {row.moneda}</p>}
+      {row.nivel === "PARTICIPACION" && <p>El importe se descuenta del reparto del departamento y del proyecto.
+        Para retirar la participación sin reservas, guarda 0.00.</p>}
       <form onSubmit={e => { e.preventDefault(); void save(e.currentTarget); }}>
         <fieldset className="budget-editor" disabled={busy}>
           <label>Monto del techo ({row.moneda})<input required inputMode="decimal" name="monto" readOnly={stale}

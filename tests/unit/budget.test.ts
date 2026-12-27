@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { readBalances, readCatalog, readOptions, budget, type Filters } from "../../src/features/budget/api/budget";
+import { readAllocation, readBalances, readCatalog, readOptions, budget, type Filters } from "../../src/features/budget/api/budget";
+import { allocation, formatAmount } from "../../src/features/budget/model/allocation";
 import { caption, money } from "../../src/features/budget/model/budget";
 import { createClient } from "../../src/shared/api/client";
 import { readSession } from "../../src/shared/api/contract/session";
@@ -16,6 +17,7 @@ const base = { ejercicioId: 1001, moneda: "DOP", nivel: "INSTITUCIONAL", departa
 const dept = { ...base, nivel: "DEPARTAMENTAL", departamentoId: 11, techoId: 2, monto: "0.00",
   disponible: "0.00", condicion: "CERO" };
 const general = { ...base, nivel: "PROYECTO", proyectoId: 13, techoId: 3, disponible: "0.00", condicion: "AGOTADO" };
+const share = { ...general, nivel: "PARTICIPACION", departamentoId: 11, techoId: 4 };
 const missing = { ...general, fuenteId: 27, techoId: null, revision: null, monto: null,
   disponible: null, condicion: "TECHO_NO_CONFIGURADO" };
 
@@ -45,12 +47,12 @@ it("valida el ejercicio y la jerarquía sin mezclar identificadores de dimension
 });
 
 it("distingue ausente de cero y agotado y conserva todos los centavos", () => {
-  const results = readBalances([base, dept, general, missing], query);
-  expect(results.map(item => item.disponible)).toEqual([base.disponible, "0.00", "0.00", null]);
+  const results = readBalances([base, dept, general, share, missing], query);
+  expect(results.map(item => item.disponible)).toEqual([base.disponible, "0.00", "0.00", "0.00", null]);
   expect(money(results[0].monto!)).toBe("9,999,999,999,999,999.99");
   expect(money(results[0].disponible!)).toBe("9,999,999,999,999,999.98");
-  expect(caption(results[3], query, "A")).toEqual(["Proyecto por fuente", "P1 · Centro · F1 · Fondo"]);
-  expect(readBalances([base, dept, missing], query)).toHaveLength(3);
+  expect(caption(results[4], query, "A")).toEqual(["Proyecto por fuente", "P1 · Centro · F1 · Fondo"]);
+  expect(() => readBalances([base, dept, missing], query)).toThrow();
   expect(readBalances([base, dept], { year, department })).toHaveLength(2);
 });
 
@@ -62,7 +64,7 @@ it("descarta respuestas incompletas, de otros filtros o incompatibles con el sal
   expect(() => readBalances([base, dept], query)).toThrow();
   expect(() => readBalances([base, { ...dept, departamentoId: 12 }, missing], query)).toThrow();
   for (const invalid of [{ fuenteId: 28 }, { proyectoId: 15 }, { monto: "0.00" }, { techoId: 7 }])
-    expect(() => readBalances([base, dept, { ...missing, ...invalid }], query)).toThrow();
+    expect(() => readBalances([base, dept, general, share, { ...missing, ...invalid }], query)).toThrow();
 });
 
 it("conserva el departamento de 64 bits desde la sesión hasta la consulta autorizada", async () => {
@@ -72,7 +74,7 @@ it("conserva el departamento de 64 bits desde la sesión hasta la consulta autor
   const send = vi.fn(async (url: URL) => {
     const payload = url.pathname.endsWith("/sesion") ? principal
       : url.pathname.endsWith("/presupuesto") ? { ejercicios: [year], departamentos: [{ ...department, departamentoId: id }] }
-      : [base, { ...dept, departamentoId: id }, missing];
+      : [base, { ...dept, departamentoId: id }, general, { ...share, departamentoId: id }, missing];
     return new Response(JSON.stringify(payload).replace(JSON.stringify(id), id));
   });
   vi.stubGlobal("fetch", send);
@@ -86,4 +88,22 @@ it("conserva el departamento de 64 bits desde la sesión hasta la consulta autor
   expect(result[1].departamentoId).toBe(id);
   expect(send.mock.calls[2][0].toString()).toBe(
     "http://localhost/api/v1/presupuesto/1001/disponibilidad?departamentoId=" + id + "&proyectoId=13&fuenteId=27");
+});
+
+it("el reparto usa importes asignados y no duplica proyectos ni reservas", () => {
+  const cap = <T extends object>(row: T, amount: string) => ({ ...row, monto: amount, disponible: "1.00", condicion: "DISPONIBLE" });
+  const rows = [cap(base, "1000000.00"), cap(dept, "400000.00"),
+    cap(general, "350000.00"), cap(share, "200000.00"),
+    { ...cap(dept, "350000.00"), departamentoId: 12, techoId: 5 },
+    { ...cap(share, "100000.00"), departamentoId: 12, techoId: 6 },
+    { ...cap(general, "350000.00"), fuenteId: 27, techoId: 7 }];
+  const plan = allocation(readAllocation(rows, year, null));
+  expect(formatAmount(plan.total - plan.distributed)).toBe("250,000.00");
+  expect(formatAmount(plan.freeDepartment("11"))).toBe("200,000.00");
+  expect(formatAmount(plan.freeProject("13"))).toBe("50,000.00");
+  expect(plan.freeSource("13")).toBe(0n);
+  expect(() => readAllocation(rows, year, "11")).toThrow();
+  expect(() => readAllocation([...rows, rows[1]], year, null)).toThrow();
+  expect(() => readAllocation([{ ...share, fuenteId: 27 }], year, null)).toThrow();
+  expect(formatAmount(-1n)).toBe("−0.01");
 });

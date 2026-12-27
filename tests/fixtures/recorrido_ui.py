@@ -119,7 +119,7 @@ def budget(page, department):
         expect(dialog).to_have_count(0)
     combo(page, "Departamento").select_option(department)
     for label, amount in [("Institución", "500"), ("Departamento", "200"),
-                          ("Proyecto", "150"), ("Proyecto por fuente", "100")]:
+                          ("Proyecto", "150"), ("Participación del departamento", "120"), ("Proyecto por fuente", "100")]:
         if label in ("Proyecto", "Proyecto por fuente"):
             combo(page, "Proyecto" if label == "Proyecto" else "Fuente de financiamiento").select_option(index=1)
         card = page.get_by_role("article", name=label, exact=True)

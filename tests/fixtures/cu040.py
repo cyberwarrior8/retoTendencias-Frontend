@@ -89,6 +89,7 @@ class Corte(EscenarioCompras):
         self.assertCountEqual(self.db.sql("""SELECT nivel,coalesce(departamento_id::text,'-'),
                 fuente_id IS NOT NULL,disponible,reservado FROM pacc.techo WHERE tenant_id=101""").splitlines(), [
             "INSTITUCIONAL|-|f|429.91|70.09", "DEPARTAMENTAL|11|f|149.94|50.06", "DEPARTAMENTAL|12|f|179.97|20.03",
+            "PARTICIPACION|11|f|19.94|50.06", "PARTICIPACION|12|f|9.97|20.03",
             "PROYECTO|-|f|29.91|70.09", "PROYECTO|-|t|29.91|70.09"])
         self.reconcile(self.first, expanded=False)
 

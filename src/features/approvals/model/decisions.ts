@@ -51,7 +51,7 @@ const conflict = "Otra decisión o edición cambió la solicitud. Revisa el esta
 export function failure(error: unknown): Failure | undefined {
   if (!(error instanceof ApiError)) return;
   const problem = error.problem as { code?: string; errors?: { montoAnual?: string[] } } | null;
-  const level = problem?.errors?.montoAnual?.[0]?.match(/\b(INSTITUCIONAL|DEPARTAMENTAL|PROYECTO)\b/)?.[1];
+  const level = problem?.errors?.montoAnual?.[0]?.match(/\b(INSTITUCIONAL|DEPARTAMENTAL|PROYECTO|PARTICIPACION)\b/)?.[1];
   const suffix = level ? " · " + level : "";
   switch (problem?.code) {
     case "PRESUPUESTO_INSUFICIENTE":

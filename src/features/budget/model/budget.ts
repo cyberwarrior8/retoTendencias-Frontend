@@ -17,6 +17,8 @@ export function name(item: { codigo: string; nombre: string }) {
 export function caption(row: Balance, context: Filters, institution: string) {
   if (row.nivel === "INSTITUCIONAL") return ["Institución", institution];
   if (row.nivel === "DEPARTAMENTAL") return ["Departamento", name(context.department)];
+  if (row.nivel === "PARTICIPACION") return ["Participación del departamento",
+    name(context.department) + " en " + name(context.project!)];
   return row.fuenteId
     ? ["Proyecto por fuente", name(context.project!) + " · " + name(context.source!)]
     : ["Proyecto", name(context.project!) + (context.source ? " · General" : "")];
