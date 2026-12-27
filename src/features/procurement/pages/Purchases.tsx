@@ -148,7 +148,7 @@ export function Purchases({ warn, refreshAccess }: Props) {
       </div>
     </section>}
     {file && <div ref={filePanel} tabIndex={-1}>
-      <PurchaseFile record={file}>
+      <PurchaseFile record={file} methods={data?.methods}>
         <div className="actions">
           {file.solicitud ? <button disabled={disabled} onClick={() => consult(file)}>Consultar {file.solicitud.numero}</button>
             : enabled && <button className="primary" disabled={disabled || !data}
