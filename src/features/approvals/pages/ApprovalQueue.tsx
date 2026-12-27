@@ -31,6 +31,23 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
     return same && !lifetime.signal.aborted;
   }, [service, lifetime, refreshAccess]);
 
+  // Las lecturas automáticas y la reconciliación tras un conflicto actualizan la misma bandeja.
+  const sequence = useRef(0);
+  const readQueue = useCallback(async () => {
+    const request = ++sequence.current;
+    try {
+      const list = await service.queue();
+      if (sequence.current === request) {
+        show(list);
+        fail(false);
+      }
+      return list;
+    } catch (error) {
+      if (sequence.current === request) fail(true);
+      throw error;
+    }
+  }, [service]);
+
   const [tick, check] = useState(0);
   useFiscalRefresh(() => check(n => n + 1));
   useEffect(() => () => lifetime.abort(), [lifetime]);
@@ -39,20 +56,17 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
     let active = true;
     async function load() {
       if (!await verify() || !active) return;
-      const result = await service.queue();
-      if (active) {
-        show(result);
-        fail(false);
-      }
+      await readQueue().catch(() => { /* readQueue ya notificó el último error vigente. */ });
     }
     load().catch(() => { if (active) fail(true); });
     return () => { active = false; };
-  }, [attempt, service, verify, queue?.state, tick]);
+  }, [attempt, readQueue, verify, queue?.state, tick]);
 
   useEffect(() => { if (attempt) heading.current?.focus(); }, [attempt]);
   if (!queue) return <p role="alert">Tu perfil no admite la consulta de aprobaciones.</p>;
 
   function reload(result?: Receipt) {
+    sequence.current++;
     open(undefined);
     confirm(result);
     show(undefined);
@@ -61,9 +75,10 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
     refresh(n => n + 1);
   }
 
-  const current = opened && !error && rows?.find(row => row.requerimientoId === opened.requerimientoId &&
-    row.revisionActual === opened.revisionActual);
-  if (opened) return <DecisionPanel entry={opened} period={current ? current.estadoPeriodo : undefined} service={service} verify={verify} warn={warn} close={reload} />;
+  const current = opened && !error ? rows?.find(row => row.requerimientoId === opened.requerimientoId &&
+    row.revisionActual === opened.revisionActual) : undefined;
+  if (opened) return <DecisionPanel entry={opened} current={current} readQueue={readQueue}
+    service={service} verify={verify} warn={warn} close={reload} />;
 
   const matching = rows?.filter(r => [r.requerimientoId, r.anio, r.departamentoId, r.periodoId]
     .some(text => String(text).toLowerCase().includes(filter.trim().toLowerCase())));

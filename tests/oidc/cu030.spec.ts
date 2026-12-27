@@ -68,7 +68,9 @@ test.describe("CU-030 · cadena de revisión", () => {
         await expect(reason).toBeFocused();
         await expect(reason).toHaveAttribute("aria-invalid", "true");
         await expect(page.getByRole("dialog")).toHaveCount(0);
-        await reason.fill(note);
+        await reason.pressSequentially(note);
+        await expect(reason).toBeFocused();
+        await expect(reason).toHaveValue(note);
         await button(page, "Revisar decisión").click();
         if (choice === "Observar") {
           const place = page.getByLabel("¿Qué debe corregirse?");

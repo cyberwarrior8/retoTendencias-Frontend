@@ -10,12 +10,12 @@ import type { Entry, Dossier, Receipt, Service } from "../api/approvals";
 import { allowed, command, failure, required, rules, validateReason, type Command, type Decision } from "../model/decisions";
 
 type Props = {
-  period?: string; entry: Entry; service: Service; verify: () => Promise<boolean>;
+  current?: Entry; entry: Entry; readQueue: Service["queue"]; service: Service; verify: () => Promise<boolean>;
   warn: (message: string | null) => void; close: (result?: Receipt) => void;
 };
 type Pending = { data: Command; missing?: boolean };
 
-export function DecisionPanel({ period, entry, service, verify, warn, close }: Props) {
+export function DecisionPanel({ current, entry, readQueue, service, verify, warn, close }: Props) {
   const { session } = usePortal();
   const choices = allowed(session);
   const [dossier, show] = useState<Dossier>();
@@ -40,10 +40,9 @@ export function DecisionPanel({ period, entry, service, verify, warn, close }: P
   useLayoutEffect(() => { warn(warning); return () => warn(null); }, [warn, warning]);
   useEffect(() => {
     if (busy) return;
-    if (field) input.current?.focus();
-    else if (issue) feedback.current?.focus();
+    if (issue) feedback.current?.focus();
     else title.current?.focus();
-  }, [busy, issue, field]);
+  }, [busy, issue]);
 
   useEffect(() => {
     let active = true;
@@ -67,7 +66,7 @@ export function DecisionPanel({ period, entry, service, verify, warn, close }: P
     show(undefined);
     try {
       if (!await verify()) return;
-      const [list, file] = await Promise.all([service.queue(), service.dossier(entry)]);
+      const [list, file] = await Promise.all([readQueue(), service.dossier(entry)]);
       const item = list.find(row => row.requerimientoId === entry.requerimientoId);
       if (!file.stale && (!item || item.revisionActual !== entry.revisionActual)) throw new Error();
       show(file);
@@ -78,13 +77,14 @@ export function DecisionPanel({ period, entry, service, verify, warn, close }: P
   }
 
   async function decide(data: Command, lookup = false) {
+    if (!lookup && current?.estadoPeriodo !== "abierto") return;
     wait(lookup ? "Comprobando la decisión por referencia…" : "Registrando la decisión…");
     fail("");
     try {
       if (!await verify()) return;
       track({ data });
       try {
-        close(await service.decide(entry, data, lookup));
+        close(await service.decide(current ?? entry, data, lookup));
       } catch (error) {
         if (lookup) {
           const missing = error instanceof ApiError && error.status === 404;
@@ -126,6 +126,7 @@ export function DecisionPanel({ period, entry, service, verify, warn, close }: P
     confirm(command(entry.revisionActual, action, reason, place));
   }
 
+  const period = current?.estadoPeriodo;
   const frozen = period !== "abierto";
   const locked = blocked || !!dossier?.stale || (frozen && !pending);
   return <section className="surface approval-detail">
