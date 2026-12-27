@@ -1,0 +1,22 @@
+.temporary { max-width: 44rem; overflow-wrap: anywhere; }
+.temporary-value {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.temporary-value code { font-size: 1rem; flex: 1 1 16rem; min-width: 0; user-select: all; }
+.temporary-value .actions { margin: 0; }
+.temporary .temporary-saved {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-block: 12px;
+  cursor: pointer;
+}
+.temporary .temporary-saved input[type=checkbox] { width: 20px; height: 20px; min-height: 0; flex: none; margin: 0; }

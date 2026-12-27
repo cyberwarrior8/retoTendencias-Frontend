@@ -160,3 +160,82 @@ test("RF-001 · modificar el nombre conserva las cifras de los parámetros anida
   await row.getByRole("button", { name: "Editar" }).click();
   await expect(page.getByLabel("Parámetros")).toHaveValue(persisted);
 });
+
+test("01 · primer administrador sin departamento, reanudación y cambio obligatorio", async ({ page, browser }, info) => {
+  test.skip(process.env.PACC_USERS_DEMO !== "online", "Requiere el proveedor de identidad de ensayo");
+  const key = "INICIAL" + Date.now();
+  const email = key.toLowerCase() + "@example.invalid";
+  const row = page.getByRole("article").filter({ hasText: key });
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto("/plataforma#instituciones");
+  await access(page, "plataforma", "PLATFORM");
+  await expect(page.getByRole("article", { name: "Institución A", exact: true })
+    .getByText("Crear primer administrador")).toHaveCount(0);
+  await btn("Nueva institución").click();
+  await page.getByLabel("Código").fill(key);
+  await page.getByLabel("Nombre").fill("Unidad " + key);
+  await page.getByLabel("Dominio").fill(key.toLowerCase() + ".example.invalid");
+  await page.getByLabel("Ejercicio fiscal").fill("2026");
+  await btn("Guardar cambios").click();
+  await expect(row.getByText("Crear primer administrador")).toBeFocused();
+  await btn("Más tarde").click();
+  await page.reload();
+  await expect(row).toContainText("Sin administrador");
+  await row.getByText("Crear primer administrador").click();
+  await page.setViewportSize({ width: 320, height: 780 });
+  await inspect(page, info, "primer-administrador-movil");
+  await page.getByLabel("Nombre completo").fill("Administración");
+  await page.getByLabel("Correo electrónico").fill(email);
+
+  async function prepare(label: string) {
+    await btn("Generar contraseña temporal").click();
+    const value = page.locator(".temporary code");
+    await expect(value).toHaveText("••••••••••••");
+    await expect(btn(label)).toBeDisabled();
+    await btn("Mostrar").click();
+    const secret = await value.innerText();
+    expect(secret.length).toBe(24);
+    await btn("Ocultar").click();
+    await page.getByLabel("He guardado la contraseña temporal").check();
+    await btn(label).click();
+    await expect(value).toHaveCount(0);
+    await expect(row).toContainText("Pendiente de activación");
+    expect(await page.evaluate(s => [document.body.innerText, JSON.stringify(sessionStorage),
+      JSON.stringify(localStorage)].some(text => text.includes(s)), secret)).toBe(false);
+    return secret;
+  }
+
+  const previous = await prepare("Crear administrador");
+  await expect(page.getByText("Usuario creado. Pendiente de cambio de contraseña.")).toBeVisible();
+  await page.reload();
+  await expect(row.getByText("Crear primer administrador")).toHaveCount(0);
+  await row.getByText("Restablecer contraseña temporal").click();
+  await expect(page.getByLabel("Correo electrónico")).toHaveCount(0);
+  const current = await prepare("Confirmar restablecimiento");
+  const member = await browser.newPage();
+  try {
+    await member.goto("/institucion");
+    await member.locator("#institution").fill(key);
+    await expect(member.locator("#verified")).toBeVisible();
+    await member.locator("#username").fill(email);
+    await member.locator("#password").fill(previous);
+    await member.locator("#kc-login").click();
+    await expect(member.getByRole("alert")).toBeVisible();
+    await member.locator("#institution").fill(key);
+    await expect(member.locator("#verified")).toBeVisible();
+    await member.locator("#username").fill(email);
+    await member.locator("#password").fill(current);
+    await member.locator("#kc-login").click();
+    await expect(member.getByRole("heading", { name: "Crea tu contraseña" })).toBeVisible();
+    const password = crypto.randomUUID() + "Az9!";
+    await member.locator("#password-new").fill(password);
+    await member.locator("#password-confirm").fill(password);
+    await member.getByRole("button", { name: "Guardar contraseña" }).click();
+    await expect(member.locator("header")).toContainText(key, { timeout: 15000 });
+    await page.reload();
+    await expect(row.getByText("Activo", { exact: true })).toBeVisible();
+    await expect(row.getByText("Restablecer contraseña temporal")).toHaveCount(0);
+  } finally {
+    await member.close();
+  }
+});
