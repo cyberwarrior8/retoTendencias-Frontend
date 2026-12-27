@@ -4,24 +4,27 @@ import type { Account, Action, Role } from "../api/users";
 
 export type Decision = Action | "revocar" | "retirarInicial";
 export const actionLabels: Record<Decision, string> = {
-  invitar: "Reenviar invitación", recuperar: "Restablecer contraseña", bloquear: "Bloquear",
+  temporal: "Restablecer contraseña temporal", invitar: "Reenviar invitación", recuperar: "Restablecer contraseña", bloquear: "Bloquear",
   desbloquear: "Desbloquear", desactivar: "Desactivar", reintentar: "Reintentar acción",
   revocar: "Retirar permisos", retirarInicial: "Retirar acceso inicial",
 };
 export const consequences: Record<Decision, string> = {
+  temporal: "Al confirmar una nueva contraseña temporal, la anterior dejará de funcionar.",
   invitar: "Se enviará otro enlace de invitación al correo registrado.",
   recuperar: "El proveedor enviará un enlace para cambiar la contraseña. La cuenta seguirá activa.",
   bloquear: "El acceso se bloqueará de inmediato, incluso si el proveedor tarda en confirmar.",
   desbloquear: "La cuenta podrá volver a iniciar sesión cuando el proveedor confirme el desbloqueo.",
   desactivar: "Se cerrará el acceso de forma definitiva. No se podrá reactivar esta cuenta.",
   reintentar: "Se volverá a solicitar la acción pendiente al proveedor. Si implica un envío, podría llegar otro correo.",
-  retirarInicial: "Se quitarán el rol y los permisos previstos. La invitación seguirá vigente y la cuenta se activará sin rol.",
+  retirarInicial: "Se quitarán el rol y los permisos previstos. La cuenta quedará pendiente de activación sin rol.",
   revocar: "Se retirarán el rol y todos sus permisos. Se mantendrán el estado y cualquier acción pendiente.",
 };
 
 const outcomes = new Map(Object.entries({
   ACCESO_PREVISTO: "Acceso inicial asignado", ACCESO_ACTUALIZADO: "Acceso inicial actualizado",
   ACCESO_RETIRADO: "Acceso inicial retirado",
+  CAMBIO_REQUERIDO: "Pendiente de cambio de contraseña",
+  CLAVE_SOLICITADA: "Emisión sin confirmar. Restablece la contraseña antes de entregarla.",
   INVITACION_ENVIADA: "Invitación enviada", RECUPERACION_ENVIADA: "Enlace de recuperación enviado",
   CUENTA_BLOQUEADA: "Cuenta bloqueada", CUENTA_DESBLOQUEADA: "Cuenta desbloqueada",
   CUENTA_DESACTIVADA: "Cuenta desactivada", ACCESO_ACTIVADO: "Acceso activado",
@@ -36,6 +39,10 @@ const outcomes = new Map(Object.entries({
 
 export function outcome(user: Account) {
   return outcomes.get(user.resultado) ?? user.resultado;
+}
+
+export function accountState(user: Account) {
+  return user.altaTemporal && user.estado === "invitado" ? "Pendiente de activación" : display(user.estado);
 }
 
 export function display(value: string) {
@@ -63,8 +70,10 @@ export function controls(session: Session, user: Account) {
   const actions: Decision[] = [];
   if (initial && user.accesoInicial) actions.push("retirarInicial");
   if (manage) {
-    if (pendiente) actions.push("reintentar");
-    if (estado === "invitado" && !pendiente) actions.push("invitar");
+    if (pendiente && pendiente !== "temporal") actions.push("reintentar");
+    if (estado === "invitado" && user.altaTemporal && (!pendiente || pendiente === "temporal") &&
+        (!user.accesoInicial || delegate)) actions.push("temporal");
+    if (estado === "invitado" && !user.altaTemporal && !pendiente) actions.push("invitar");
     if (estado === "activo" && !pendiente) actions.push("recuperar");
     if (estado === "activo" && (!pendiente || pendiente === "recuperar")) actions.push("bloquear");
     if (estado === "bloqueado" && !pendiente) actions.push("desbloquear");

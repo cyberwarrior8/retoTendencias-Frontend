@@ -117,7 +117,7 @@ for (const { user, key, expected } of accounts) {
 if (!reports) {
   for (const { user, key, forms } of [
     { user: "admin-a", key: "ADMIN_A", forms: [
-      ["organizacion", "Nuevo nivel"], ["usuarios", "Invitar usuario"], ["catalogo", "Nuevo insumo"],
+      ["organizacion", "Nuevo nivel"], ["usuarios", "Crear usuario"], ["catalogo", "Nuevo insumo"],
     ] },
     { user: "plataforma", key: "PLATFORM", forms: [["instituciones", "Nueva institución"]] },
     { user: "planificador-a", key: "USER_A", forms: [["requerimientos", "Nuevo requerimiento"]] },

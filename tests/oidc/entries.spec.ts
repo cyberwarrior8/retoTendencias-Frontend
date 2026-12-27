@@ -253,7 +253,7 @@ test("tema por cuenta, actualización del sistema y regreso desde ambas entradas
   await access(page, "admin-a", "ADMIN_A");
   await expect(picker).toHaveValue("light");
   await expect(root).toHaveCSS("color-scheme", "light");
-  await page.getByRole("button", { name: "Invitar usuario" }).click();
+  await page.getByRole("button", { name: "Crear usuario" }).click();
   const name = page.getByLabel("Nombre", { exact: true });
   await name.fill("Edición sin guardar");
   await picker.focus();
@@ -312,6 +312,6 @@ test("tema por cuenta, actualización del sistema y regreso desde ambas entradas
   await page.setViewportSize({ width: 1340, height: 860 });
   await page.goto("/#usuarios");
   await expect(page.locator("main h1")).toHaveText("Usuarios y roles");
-  await expect(page.getByRole("button", { name: "Invitar usuario" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Crear usuario" })).toBeVisible();
   await page.screenshot({ path: "test-results/tema-claro.png" });
 });

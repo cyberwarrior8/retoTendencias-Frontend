@@ -79,7 +79,7 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
 
   return <form className="user-editor surface" noValidate onSubmit={submit} ref={form}>
     <h2 tabIndex={-1} ref={title}>{edit.kind === "grant" ? grantLabel(edit.user)
-      : user ? "Editar perfil" : "Invitar usuario"}</h2>
+      : user ? "Editar perfil" : "Crear usuario"}</h2>
     {user && <p>{user.nombre} · {user.correo}</p>}
     {failure && <p className="error" role="alert" id="user-error" tabIndex={-1}>{failure.message}</p>}
     <fieldset disabled={busy} className={inviting ? "invitation-fields" : undefined}>
@@ -102,10 +102,10 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
               <option value={user.departamentoId}>Departamento {user.departamentoId}</option>}
           </WrappedSelect>
         </label>
-        {!user && !inviting && <small>La persona recibirá un enlace para activar su cuenta.</small>}
+        {!user && <small>El usuario ingresará con su correo y una contraseña temporal. No se enviará una invitación.</small>}
       </>}
       {edit.kind === "grant" && <p>{editingInvitation
-        ? "Los permisos se aplicarán al activar la cuenta. Se conservará el enlace y no se enviará otro correo."
+        ? "Los permisos se aplicarán al activar la cuenta. No se cambiarán los datos de acceso ni se enviará otro correo."
         : "Se sustituirá la asignación actual. Para retirar todos los permisos usa «Retirar permisos» en la cuenta."}</p>}
       {adjusted && <p role="status">La matriz cambió. Se excluyeron las opciones que ya no están disponibles.
         Revisa el rol y los permisos antes de guardar.</p>}
@@ -118,7 +118,7 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
           </WrappedSelect>
         </label>
         {inviting && <small className="invitation-help">
-          {role ? "Los permisos se activarán al iniciar sesión por primera vez."
+          {role ? "Los permisos se activarán al cambiar la contraseña en el primer inicio de sesión."
             : "Puedes elegir un rol ahora o más adelante, incluso antes del primer acceso."}
         </small>}
         {role && <fieldset className="permission-set" tabIndex={-1} aria-describedby={failure?.field === "permisos" ? "user-error" : undefined}>
@@ -137,7 +137,7 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
         <button type="button" onClick={() => cancel(false)}>Cancelar</button>
         {issue && <button className="danger" type="button" onClick={() => cancel(true)}>Descartar y actualizar</button>}
         <button className="primary" disabled={issue?.reload}>{busy ? "Guardando…" :
-          editingInvitation ? "Guardar acceso inicial" : edit.kind === "grant" ? "Guardar permisos" : user ? "Guardar perfil" : "Enviar invitación"}</button>
+          editingInvitation ? "Guardar acceso inicial" : edit.kind === "grant" ? "Guardar permisos" : user ? "Guardar perfil" : "Generar contraseña temporal"}</button>
       </div>
     </fieldset>
   </form>;

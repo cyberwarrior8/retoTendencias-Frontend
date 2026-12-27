@@ -10,7 +10,7 @@ const admin = {
 };
 const planner: Account = {
   id: "123", tenantId: "101", departamentoId: "11", revision: "5", nombre: "Persona",
-  correo: "cuenta@example.invalid", estado: "activo", pendiente: null, resultado: "PERMISOS_ASIGNADOS",
+  correo: "cuenta@example.invalid", altaTemporal: false, estado: "activo", pendiente: null, resultado: "PERMISOS_ASIGNADOS",
   rol: "planificador", permisos: ["requerimientos.consultar"],
 };
 const role = {
@@ -126,21 +126,26 @@ it("reserva la delegación al administrador institucional con el permiso corresp
   expect(canDelegate({ ...admin, permisos: ["usuarios.administrar"] })).toBe(false);
 });
 
-it("distingue la selección futura de los permisos efectivos y solo la envía al invitar", async () => {
+it("distingue la selección futura de los permisos efectivos y solo la envía al preparar el alta", async () => {
   const accesoInicial = { rol: "consultor", permisos: ["usuarios.consultar"] };
   const invited = { ...planner, accesoInicial, rol: "sin_rol", permisos: [], estado: "invitado" };
   const account = readAccount(invited, admin);
   expect(account.accesoInicial).toEqual(accesoInicial);
   expect(() => readAccount({ ...invited, estado: "activo" }, admin)).toThrow();
   expect(() => readAccount({ ...invited, permisos: ["usuarios.consultar"] }, admin)).toThrow();
-  const fetch = vi.fn().mockResolvedValueOnce(Response.json(invited, { status: 201 }))
+  const view = { referencia: "12345678-1234-4321-8123-123456789abc", segundos: 300, claveTemporal: "muestra" };
+  const fetch = vi.fn().mockResolvedValueOnce(Response.json(view))
+    .mockResolvedValueOnce(Response.json({ ...invited, altaTemporal: true }, { status: 201 }))
     .mockResolvedValueOnce(Response.json({ ...invited, revision: "6" }));
   vi.stubGlobal("fetch", fetch);
   const input = { nombre: planner.nombre, correo: planner.correo, departamentoId: planner.departamentoId, accesoInicial };
-  await service().profile(null, input);
+  await service().prepare(input);
+  const proof = { guardada: true, referencia: view.referencia };
+  await service().confirm(null, proof);
   await service().profile(account, input);
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual(input);
-  expect(JSON.parse(fetch.mock.calls[1][1].body)).not.toHaveProperty("accesoInicial");
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual(proof);
+  expect(JSON.parse(fetch.mock.calls[2][1].body)).not.toHaveProperty("accesoInicial");
 });
 
 it("limita la edición de invitaciones enviadas a quien puede gestionar y delegar", () => {
@@ -175,4 +180,13 @@ it("escribe el acceso inicial por separado y conserva la revisión al asignar y 
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ ...access, revisionEsperada: "5", ambitoEsperado: "departamento" });
   expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ rol: "sin_rol", permisos: [], revisionEsperada: "6", ambitoEsperado: null });
   expect(JSON.parse(fetch.mock.calls[2][1].body)).toEqual({ ...access, revisionEsperada: "5" });
+});
+
+it("no ofrece invitaciones para altas con contraseña ni emite nuevas claves para cuentas activas", () => {
+  const pending: Account = { ...planner, rol: "sin_rol", permisos: [], estado: "invitado", altaTemporal: true };
+  expect(controls(admin, pending).actions).toEqual(["temporal", "desactivar"]);
+  expect(controls(admin, { ...pending, pendiente: "temporal" }).actions).toEqual(["temporal", "desactivar"]);
+  expect(controls(admin, { ...pending, estado: "activo" }).actions).not.toContain("temporal");
+  expect(() => readAccount({ ...pending, pendiente: "invitar" }, admin)).toThrow();
+  expect(() => readAccount({ ...pending, altaTemporal: false, pendiente: "temporal" }, admin)).toThrow();
 });
