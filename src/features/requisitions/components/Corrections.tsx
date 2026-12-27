@@ -1,3 +1,4 @@
+import { useFiscalRefresh } from "../../periods";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
@@ -25,18 +26,20 @@ export function Corrections({ returnToQueue, lifetime, verify, warn, close }: Pr
   const [filter, choose] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
+  const [tick, check] = useState(0);
+  useFiscalRefresh(() => check(n => n + 1));
   useEffect(() => {
     if (selected) return;
     let active = true;
-    heading.current?.focus();
+    if (!tick) heading.current?.focus();
     async function load() {
       if (!await verify() || !active) return;
       const data = await service.list();
-      if (active) show(data);
+      if (active) { show(data); fail(false); }
     }
     load().catch(() => { if (active) fail(true); });
     return () => { active = false; };
-  }, [selected, attempt, verify, service]);
+  }, [selected, attempt, verify, service, tick]);
   useEffect(() => { if (failure) alert.current?.focus(); }, [failure]);
   function reload() {
     open(undefined);
@@ -44,7 +47,7 @@ export function Corrections({ returnToQueue, lifetime, verify, warn, close }: Pr
     fail(false);
     request(n => n + 1);
   }
-  if (selected) return <ReviewCase ticket={selected} service={service} forms={forms} details={details}
+  if (selected) return <ReviewCase tick={tick} ticket={selected} service={service} forms={forms} details={details}
     verify={verify} warn={warn} close={returnToQueue ? close : reload}
     back={returnToQueue ? "Volver a envíos en revisión" : "Volver a correcciones"} />;
   const filtered = rows?.filter(row => !filter || row.estado === filter);
@@ -71,6 +74,7 @@ export function Corrections({ returnToQueue, lifetime, verify, warn, close }: Pr
     {filtered?.map(row => <article key={row.requerimientoId}>
       <div>
         <strong>{reviewStates[row.estado]} · Revisión {row.revisionActual}</strong>
+        {row.estadoPeriodo !== "abierto" && <small>Periodo {row.estadoPeriodo}. Solo consulta.</small>}
         <small>{row.anio} · Periodo {row.periodoId} · {lineCount(Number(row.numeroLineas))} · {row.montoAnual} {row.moneda}</small>
         <small>ID {row.requerimientoId}</small>
       </div>

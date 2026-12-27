@@ -90,8 +90,9 @@ export function detailService(api: ApiClient, session: Session, lifetime: AbortS
           return period.admiteCaptura;
         }, options());
       }
-      const choices = await headers.options();
-      return choices.periodos.some(p => p.id === source.periodoId && p.parent === source.ejercicioId);
+      const current = await headers.detail(source.requerimientoId);
+      if (current.periodoId !== source.periodoId || current.ejercicioId !== source.ejercicioId) invalid();
+      return current.estadoPeriodo === "abierto";
     },
     catalog(texto: string, pagina: number, signal: AbortSignal) {
       if (!canWrite(session) || !session.permisos.includes("catalogo.consultar")) invalid();

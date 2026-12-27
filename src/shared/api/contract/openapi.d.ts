@@ -1932,6 +1932,7 @@ export interface components {
             /** Format: int32 */
             numeroLineas: number | string;
             montoAnual: string;
+            estadoPeriodo: string;
         };
         CambioPeriodo: {
             accion: string;
@@ -8916,7 +8917,8 @@ export interface operations {
                      *       "areaId": null,
                      *       "responsableId": null,
                      *       "numeroLineas": 0,
-                     *       "montoAnual": "0.00"
+                     *       "montoAnual": "0.00",
+                     *       "estadoPeriodo": "abierto"
                      *     }
                      */
                     "application/json": components["schemas"]["CabeceraBorrador"];
@@ -9029,7 +9031,8 @@ export interface operations {
                      *       "areaId": null,
                      *       "responsableId": null,
                      *       "numeroLineas": 0,
-                     *       "montoAnual": "0.00"
+                     *       "montoAnual": "0.00",
+                     *       "estadoPeriodo": "abierto"
                      *     }
                      */
                     "application/json": components["schemas"]["CabeceraBorrador"];
@@ -9254,7 +9257,8 @@ export interface operations {
                      *       "areaId": 15,
                      *       "responsableId": 1,
                      *       "numeroLineas": 0,
-                     *       "montoAnual": "0.00"
+                     *       "montoAnual": "0.00",
+                     *       "estadoPeriodo": "abierto"
                      *     }
                      */
                     "application/json": components["schemas"]["CabeceraBorrador"];

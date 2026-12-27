@@ -43,7 +43,6 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
       if (active) {
         show(result);
         fail(false);
-        select(current => Math.min(current, Math.max(1, Math.ceil(result.length / size))));
       }
     }
     load().catch(() => { if (active) fail(true); });
@@ -69,6 +68,7 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
   const matching = rows?.filter(r => [r.requerimientoId, r.anio, r.departamentoId, r.periodoId]
     .some(text => String(text).toLowerCase().includes(filter.trim().toLowerCase())));
   const pages = Math.ceil((matching?.length ?? 0) / size);
+  const visiblePage = Math.min(page, Math.max(1, pages));
   const busy = !rows && !error;
 
   return <section className="surface approval-list">
@@ -96,7 +96,7 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
     {matching && <p aria-live="polite">{!rows?.length ? "No hay solicitudes pendientes en tu ámbito."
       : !matching.length ? "No hay coincidencias. Prueba otra búsqueda."
       : matching.length === 1 ? "1 solicitud pendiente" : matching.length + " solicitudes pendientes"}</p>}
-    {matching?.slice((page - 1) * size, page * size).map(row =>
+    {matching?.slice((visiblePage - 1) * size, visiblePage * size).map(row =>
       <article key={row.requerimientoId} className="approval-entry">
         <div>
           <strong>{row.anio} · Departamento {row.departamentoId} · Periodo {row.periodoId}</strong>
@@ -110,7 +110,7 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
         {session.rol !== "consultor" &&
           <button onClick={() => open(row)} aria-label={"Revisar solicitud " + row.requerimientoId}>Revisar solicitud</button>}
       </article>)}
-    {pages > 1 && <Pager page={page} total={pages} change={select} />}
+    {pages > 1 && <Pager page={visiblePage} total={pages} change={select} />}
     <div className="actions">
       {filter && <button onClick={() => { type(""); select(1); }}>Limpiar búsqueda</button>}
       <button disabled={busy} onClick={refreshAccess}>Actualizar acceso</button>

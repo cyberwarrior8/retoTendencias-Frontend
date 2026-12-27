@@ -205,7 +205,7 @@ export function ImportEditor({ blocked, source, service, verify, warn, detailWar
     </div>}
     {state.step === "pending" && !busy && <div className="actions">
       <button onClick={() => run("Consultando el lote…", () => lookup(state.upload, state))}>Consultar lote</button>
-      {state.missing && <button onClick={() => run("Repitiendo el envío original…", () => post(state.upload, state.report))}>
+      {state.missing && <button disabled={blocked} onClick={() => run("Repitiendo el envío original…", () => post(state.upload, state.report))}>
         Reintentar el mismo envío
       </button>}
     </div>}

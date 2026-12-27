@@ -66,9 +66,10 @@ export function readHeader(value: unknown, session: Session, expected?: string, 
   if (session.tenantId === "0" || (session.departamentoId && department !== session.departamentoId) ||
       (expected && requested !== expected) || !/^[\w-]+$/.test(requested) ||
       (correction ? !["observado", "corregido"].includes(item.estado) : item.estado !== "borrador") ||
+      !["abierto", "cerrado", "suspendido", "programado"].includes(item.estadoPeriodo) ||
       count > 2147483647 || !/^\d+\.\d{2}$/.test(text(item.montoAnual))) invalid();
   return {
-    ...year(item), requerimientoId: requested, revision: key(item.revision), estado: item.estado,
+    ...year(item), requerimientoId: requested, revision: key(item.revision), estado: item.estado, estadoPeriodo: item.estadoPeriodo,
     ejercicioId: key(item.ejercicioId), periodoId: key(item.periodoId), departamentoId: department,
     proyectoId: optional(item.proyectoId), fuenteId: optional(item.fuenteId), areaId: optional(item.areaId),
     responsableId: optional(item.responsableId), numeroLineas: count, montoAnual: item.montoAnual,

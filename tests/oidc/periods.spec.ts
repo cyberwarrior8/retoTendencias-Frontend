@@ -99,6 +99,10 @@ test("RF-007 · estados, dos administradores y comprobación del planificador", 
     await admin.change("Suspender");
     await expect(admin.row).toContainText("Suspendido");
     await previous.change("Suspender", 409);
+    await expect(other.getByRole("dialog").getByRole("alert")).toContainText("ya no está disponible");
+    await expect(previous.button("Confirmar")).toBeDisabled();
+    await expect(other.getByLabel("Motivo del cambio")).toHaveValue("Verificación administrativa");
+    await previous.button("Cancelar").click();
     await expect(other.getByRole("alert")).toContainText("No se aplicó");
     await expect(other.locator(".periods")).toContainText("Revisión 3 → 4");
     await expect(previous.row).toContainText("Suspendido");
@@ -176,8 +180,14 @@ test("la medianoche fiscal y el regreso a primer plano actualizan el estado sin 
   phase = "abierto";
   await expect(ui.row).toContainText("Abierto", { timeout: 6000 });
   await expect(ui.from).toHaveValue(fiscal + "-06-01");
+  await ui.button("Suspender").click();
+  await page.getByLabel("Motivo del cambio").fill("Cambió la planificación");
   phase = "cerrado";
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("ya no está disponible");
+  await expect(ui.button("Confirmar")).toBeDisabled();
+  await expect(page.getByLabel("Motivo del cambio")).toHaveValue("Cambió la planificación");
+  await ui.button("Cancelar").click();
   await expect(ui.row).toContainText("Cerrado");
   await expect(ui.button("Suspender")).toHaveCount(0);
   await expect(ui.from).toHaveValue(fiscal + "-06-01");

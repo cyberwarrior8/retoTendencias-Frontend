@@ -25,7 +25,7 @@ async function leave(page: Page, action: () => Promise<unknown>, accept = false)
 
 async function planner(page: Page) {
   page.setDefaultTimeout(8000);
-  await page.goto("http://localhost:5173/#requerimientos");
+  await page.goto(test.info().project.use.baseURL + "/#requerimientos");
   await access(page, "planificador-a", "USER_A");
   await expect(button(page, "Actualizar lista")).toBeEnabled();
 }
@@ -217,14 +217,14 @@ test.describe("Detalle y envío en base desechable", () => {
     });
   }
 
-  test("ESC-012/014 · insumo inactivo al guardar y cierre en otra sesión", async ({ page, browser }, info) => {
+  test("ESC-012/014 · insumo inactivo al guardar y suspensión en otra sesión", async ({ page, browser }, info) => {
     await planner(page);
     await draft(page);
     await add(page, "CAMBIO");
     const context = await browser.newContext();
     try {
       const admin = await context.newPage();
-      await admin.goto("http://localhost:5173/#catalogo");
+      await admin.goto(test.info().project.use.baseURL + "/#catalogo");
       await access(admin, "admin-a", "ADMIN_A");
       await button(admin, "Editar CAMBIO").click();
       await admin.getByLabel("Estado").selectOption("INACTIVO");
@@ -246,10 +246,11 @@ test.describe("Detalle y envío en base desechable", () => {
       await button(page, "Quitar línea").click();
       await button(page, "Guardar detalle").click();
       await expect(page.getByRole("status")).toContainText("Revisión 2");
-      await admin.goto("http://localhost:5173/#periodos");
-      await button(admin, "Cerrar").click();
+      await admin.goto(test.info().project.use.baseURL + "/#periodos");
+      await button(admin, "Suspender").click();
+      await admin.getByLabel("Motivo del cambio").fill("Verificación temporal");
       await button(admin, "Confirmar").click();
-      await expect(admin.getByRole("article")).toContainText("Cerrado");
+      await expect(admin.getByRole("article")).toContainText("Suspendido");
       await send(page);
       await expect(page.getByRole("alert")).toContainText("El periodo está cerrado");
       const periods = page.getByRole("link", { name: "Periodos" });

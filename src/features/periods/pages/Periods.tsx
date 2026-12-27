@@ -34,6 +34,8 @@ export function Periods({ selection, update, refreshAccess }: Props) {
   const status = useRef<HTMLParagraphElement>(null);
   const year = schedule?.year;
   const admin = canAdminister(session);
+  const validAction = !pending || schedule?.rows.some(row => row.periodoId === pending.period.periodoId &&
+    row.revision === pending.period.revision && row.acciones.includes(pending.action));
   const dates = year ? drafts[year.ejercicioId] ?? blank : blank;
 
   useEffect(() => () => lifetime.abort(), [lifetime]);
@@ -72,7 +74,6 @@ export function Periods({ selection, update, refreshAccess }: Props) {
     load().catch(() => {
       if (!current) return;
       setUnavailable(true);
-      setSchedule(undefined);
       setBusy(false);
     });
     return () => { current = false; };
@@ -91,8 +92,10 @@ export function Periods({ selection, update, refreshAccess }: Props) {
   }
 
   useFiscalRefresh(() => {
-    if (schedule) reload({ id: year?.ejercicioId, previous: schedule.rows });
-  }, busy || !!pending);
+    if (!schedule || unavailable) return;
+    if (pending) setBusy(true);
+    reload({ id: year?.ejercicioId, previous: schedule.rows });
+  }, busy);
 
   function change(input: Dates) {
     if (!year) return;
@@ -101,7 +104,7 @@ export function Periods({ selection, update, refreshAccess }: Props) {
   }
 
   async function submit() {
-    if (busy || !year || !admin) return;
+    if (busy || unavailable || !year || !admin || !validAction) return;
     if (!pending) {
       const invalid = validate(year, dates);
       if (invalid) return setIssue(invalid);
@@ -112,17 +115,16 @@ export function Periods({ selection, update, refreshAccess }: Props) {
     try {
       const saved = pending ? await service.change(pending.period, pending.action, reason) : await service.create(year, dates);
       if (!pending) change(blank);
+      confirm(undefined);
       refresh({ id: year.ejercicioId, saved });
     } catch (error) {
       const failure = problem(error);
       if (failure.reload) refresh({ id: year.ejercicioId, previous: pending ? [pending.period] : schedule?.rows }, failure);
       else { setIssue(failure); setBusy(false); }
-    } finally {
-      confirm(undefined);
     }
   }
 
-  if (unavailable) return <section className="surface">
+  if (unavailable && (!pending || !schedule)) return <section className="surface">
     <p className="error" role="alert" tabIndex={-1} ref={status}>
       {request.saved ? "El servidor recibió el cambio. " : ""}No se pudo actualizar el calendario. Consulta el estado antes de continuar.
     </p>
@@ -165,7 +167,7 @@ export function Periods({ selection, update, refreshAccess }: Props) {
           <div className="actions">
             {row.acciones.map(action => <button key={action} disabled={busy}
               className={action === "suspender" ? "danger" : ""}
-              onClick={() => { explain(""); confirm({ action, period: row }); }}>{labels[action]}</button>)}
+              onClick={() => { setIssue(undefined); explain(""); confirm({ action, period: row }); }}>{labels[action]}</button>)}
             {session.permisos.includes("requerimientos.consultar") && <button disabled={busy}
               onClick={() => { update(row); location.hash = "#requerimientos"; }}>Ver en requerimientos</button>}
           </div>
@@ -175,6 +177,11 @@ export function Periods({ selection, update, refreshAccess }: Props) {
     {pending && <Dialog title={labels[pending.action] + " periodo"} close={() => { if (!busy) confirm(undefined); }}>
       <p><strong>{interval(pending.period)}</strong> · Revisión {pending.period.revision}</p>
       <p>{effects[pending.action]}</p>
+      {unavailable ? <>
+        <p role="alert">No se pudo comprobar el estado. Se conserva el motivo.</p>
+        <button disabled={busy} onClick={() => refresh({ ...request }, issue)}>Reintentar consulta</button>
+      </> : !validAction ? <p role="alert">El periodo cambió. Esta acción ya no está disponible. Se conserva el motivo.</p>
+        : issue && <p role="alert">{issue.message}</p>}
       <label>Motivo del cambio
         <textarea required rows={3} maxLength={500} value={reason} disabled={busy}
           onChange={event => explain(event.target.value)} />
@@ -182,7 +189,7 @@ export function Periods({ selection, update, refreshAccess }: Props) {
       <small>Este motivo quedará registrado en la auditoría. Máximo 500 caracteres.</small>
       <div className="actions">
         <button disabled={busy} onClick={() => confirm(undefined)}>Cancelar</button>
-        <button disabled={busy || !reason.trim()} className={pending.action === "suspender" ? "danger" : "primary"} onClick={submit}>{busy ? "Confirmando…" : "Confirmar"}</button>
+        <button disabled={busy || unavailable || !validAction || !reason.trim()} className={pending.action === "suspender" ? "danger" : "primary"} onClick={submit}>{busy ? "Confirmando…" : "Confirmar"}</button>
       </div>
     </Dialog>}
   </section>;
