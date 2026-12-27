@@ -969,8 +969,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Enviar, aprobar en área o presupuesto, observar, corregir o rechazar
-         * @description EnviarRevision y Corregir son acciones del planificador. AprobarArea requiere el director asignado. AprobarPresupuesto requiere aprobaciones.aprobar_presupuesto de ámbito institucional y reserva en todos los techos aplicables. Observar y Rechazar exigen motivo y el actor de la etapa. Corregir requiere una explicación si los datos no cambiaron. Utilice la revisión vigente y un UUID por operación.
+         * Enviar, aprobar en área o presupuesto, solicitar cambios, corregir o rechazar
+         * @description EnviarRevision y Corregir son acciones del planificador. AprobarArea requiere el director asignado. AprobarPresupuesto requiere aprobaciones.aprobar_presupuesto de ámbito institucional y reserva en todos los techos aplicables. Observar y Rechazar exigen motivo y el actor de la etapa. Solo Observar exige ubicacion con seccion cabecera, linea o cantidad. Una cantidad requiere línea y trimestre. Corregir requiere una explicación si los datos no cambiaron. Utilice la revisión vigente y un UUID por operación.
          */
         post: operations["DecidirRequerimiento"];
         delete?: never;
@@ -1833,6 +1833,7 @@ export interface components {
             /** Format: uuid */
             referenciaOperacion: string;
             motivo?: null | string;
+            ubicacion?: null | components["schemas"]["UbicacionCambio"];
         };
         AccionUsuario: {
             accion: string;
@@ -3051,6 +3052,7 @@ export interface components {
             estado: string;
             /** Format: date-time */
             instante: string;
+            ubicacion: null | string;
         };
         ReporteCompras: {
             periodo: components["schemas"]["PeriodoReporte"];
@@ -3243,6 +3245,13 @@ export interface components {
             /** Format: int32 */
             trimestre: number | string;
             total: components["schemas"]["Indicadores"];
+        };
+        UbicacionCambio: {
+            seccion: string;
+            /** Format: int32 */
+            linea?: null | number | string;
+            /** Format: int32 */
+            trimestre?: null | number | string;
         };
         Usuario: {
             /** Format: int64 */

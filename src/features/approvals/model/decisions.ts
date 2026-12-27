@@ -3,11 +3,11 @@ import type { Session } from "../../../shared/api/contract/session";
 import type { components } from "../../../shared/api/contract/openapi";
 
 export const rules = {
-  AprobarArea: { permission: "aprobar_area", title: "Aprobar área", state: "aprobado_area",
+  AprobarArea: { permission: "aprobar_area", title: "Aprobar", state: "aprobado_area",
     effect: "La solicitud pasará a Presupuesto. El saldo se comprobará sin reservar fondos." },
-  AprobarPresupuesto: { permission: "aprobar_presupuesto", title: "Aprobar presupuesto", state: "aprobado_presupuesto",
+  AprobarPresupuesto: { permission: "aprobar_presupuesto", title: "Aprobar", state: "aprobado_presupuesto",
     effect: "Se reservará el total anual en cada techo aplicable. Esta aprobación no admite ajustes desde la bandeja." },
-  Observar: { permission: "observar", title: "Observar", state: "observado",
+  Observar: { permission: "observar", title: "Solicitar cambios", state: "observado",
     effect: "La solicitud volverá al planificador para su corrección y una nueva revisión de área." },
   Rechazar: { permission: "rechazar", title: "Rechazar", state: "rechazado",
     effect: "El rechazo termina el trámite. La solicitud ya no admitirá correcciones." },
@@ -39,10 +39,35 @@ export function validateReason(action: Decision, input: string) {
   if (Array.from(reason).length > 1000 || reason.includes("\0")) return "Usa hasta 1 000 caracteres válidos.";
 }
 
-export function command(revision: string, action: Decision, input: string): Command {
+export type Location = NonNullable<Command["ubicacion"]>;
+
+export function locationLabel(place: Location) {
+  if (place.seccion === "cabecera") return "Cabecera";
+  if (place.seccion === "cantidad") return "Línea " + place.linea + ", cantidad del T" + place.trimestre;
+  return "Línea " + place.linea;
+}
+
+export function locationIssue(action: Decision, place?: Location | null, lines = 5000) {
+  if (action !== "Observar") return place == null ? undefined : "Esta decisión no admite una ubicación.";
+  if (!place || !["cabecera", "linea", "cantidad"].includes(place.seccion))
+    return "Selecciona qué debe corregirse.";
+  if (place.seccion === "cabecera") {
+    if (place.linea != null || place.trimestre != null) return "La cabecera no incluye una línea ni un trimestre.";
+    return;
+  }
+  if (typeof place.linea !== "number" || !Number.isInteger(place.linea) || place.linea < 1 || place.linea > lines)
+    return "Selecciona una línea de la solicitud.";
+  if (place.seccion === "cantidad") {
+    if (typeof place.trimestre !== "number" || ![1, 2, 3, 4].includes(place.trimestre))
+      return "Selecciona el trimestre de la cantidad.";
+  } else if (place.trimestre != null) return "Selecciona la cantidad para indicar un trimestre.";
+}
+
+export function command(revision: string, action: Decision, input: string, place?: Location): Command {
   if (validateReason(action, input)) throw new Error("Motivo inválido");
+  if (locationIssue(action, place)) throw new Error("Ubicación inválida");
   return { accion: action, revisionEsperada: revision, motivo: input.trim() || null,
-    referenciaOperacion: crypto.randomUUID() };
+    ...(place && { ubicacion: place }), referenciaOperacion: crypto.randomUUID() };
 }
 
 type Failure = { message: string; reload?: boolean; locked?: boolean };
@@ -64,6 +89,7 @@ export function failure(error: unknown): Failure | undefined {
       return { reload: true, locked: true, message: "La referencia pertenece a otra operación. Revisa el historial." };
     case "PERIODO_NO_DISPONIBLE":
       return { reload: true, message: "El periodo está cerrado, suspendido o fuera de plazo. Comprueba su vigencia." };
+    case "UBICACION_INVALIDA": return { message: "La ubicación no corresponde a esta revisión. Revisa la línea y el trimestre." };
     case "MOTIVO_REQUERIDO": return { message: "Escribe el motivo de la decisión." };
     case "AUDITORIA_NO_DISPONIBLE": return { message: "La auditoría falló. Se revirtió la decisión. Vuelve a intentarlo." };
   }

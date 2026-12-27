@@ -24,7 +24,11 @@ async function history(page: Page, revision: number, action: string, actor: stri
 
 async function choose(page: Page, action: string, text: string) {
   await page.getByRole("combobox", { name: "Acción", exact: true }).selectOption(action);
-  await page.getByRole("textbox", { name: /Motivo obligatorio|Comentario opcional/ }).fill(text);
+  if (action === "Observar") {
+    await page.getByLabel("¿Qué debe corregirse?").selectOption("linea");
+    await page.getByLabel("Línea afectada").selectOption("1");
+  }
+  await page.getByRole("textbox", { name: /Motivo obligatorio|Indica el cambio necesario|Comentario opcional/ }).fill(text);
 }
 
 async function confirm(page: Page) {
@@ -55,7 +59,7 @@ test.describe("CU-030 · cadena de revisión", () => {
         if (request.method() === "POST" && request.url().endsWith("/acciones")) posts.push(request.url());
       });
       const action = page.getByRole("combobox", { name: "Acción", exact: true });
-      const reason = page.getByRole("textbox", { name: "Motivo obligatorio" });
+      const reason = page.getByRole("textbox", { name: /Motivo obligatorio|Indica el cambio necesario/ });
       await choose(page, approval, "Conforme con el monto");
       for (const [choice, note] of [["Observar", "Revisar cantidades"], ["Rechazar", "Fuera del plan"]]) {
         await action.selectOption(choice);
@@ -66,7 +70,18 @@ test.describe("CU-030 · cadena de revisión", () => {
         await expect(page.getByRole("dialog")).toHaveCount(0);
         await reason.fill(note);
         await button(page, "Revisar decisión").click();
-        const summary = page.getByRole("dialog", { name: choice, exact: true });
+        if (choice === "Observar") {
+          const place = page.getByLabel("¿Qué debe corregirse?");
+          await expect(place).toBeFocused();
+          await expect(page.getByRole("dialog")).toHaveCount(0);
+          await expect(reason).toHaveValue(note);
+          await place.selectOption("cabecera");
+          await button(page, "Revisar decisión").click();
+          await expect(page.getByRole("dialog")).toContainText("Cabecera");
+        } else await expect(page.getByLabel("¿Qué debe corregirse?")).toHaveCount(0);
+        const summary = page.getByRole("dialog", {
+          name: choice === "Observar" ? "Solicitar cambios" : choice, exact: true,
+        });
         await expect(summary.locator(".approval-reason")).toHaveText(note);
         await expect(summary).not.toContainText("Conforme con el monto");
         if (choice === "Rechazar") await expect(summary).not.toContainText("Revisar cantidades");
@@ -102,7 +117,7 @@ test.describe("CU-030 · cadena de revisión", () => {
     await expect(page.locator(".approval-overview")).toContainText("En revisión · Revisión 3");
     await choose(page, "Observar", " ");
     await button(page, "Revisar decisión").click();
-    await expect(page.getByRole("textbox", { name: "Motivo obligatorio" })).toBeFocused();
+    await expect(page.getByRole("textbox", { name: "Indica el cambio necesario" })).toBeFocused();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await choose(page, "Observar", "Revisar precio unitario");
     await confirm(page);
@@ -117,9 +132,16 @@ test.describe("CU-030 · cadena de revisión", () => {
   test("paso 2 · edición, respuesta, reenvío y aprobación del área", async ({ page, browser, baseURL }) => {
     const planner = process.env.CU030_PLANNER_ID!;
     await login(page, "planificador-a", "CU030_PLANNER");
+    await page.getByRole("link", { name: "Avisos", exact: true }).click();
+    await button(page, "Abrir requerimiento " + rid + ", revisión 4").click();
+    await expect(page.locator(".review-note")).toContainText("Línea 1");
+    await expect(page.locator(".review-note p")).toHaveText("Revisar precio unitario");
+    await page.getByRole("link", { name: "Correcciones", exact: true }).click();
     await expect(caseCard(page, rejected)).toContainText("Rechazado · Revisión 4");
     await caseCard(page, rid).getByRole("button", { name: "Ver expediente" }).click();
     await history(page, 4, "Observación", process.env.CU030_AREA_ID!, "Revisar precio unitario");
+    await expect(page.locator(".review-note")).toContainText("Línea 1");
+    await expect(page.locator(".review-history")).toContainText("Línea 1");
     await expect(button(page, "Reenviar a revisión")).toHaveCount(0);
     await button(page, "Guardar corrección").click();
     await expect(page.getByRole("alert")).toContainText("Explica la corrección");
