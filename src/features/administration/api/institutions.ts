@@ -2,6 +2,7 @@ import type { ApiClient } from "../../../shared/api/client";
 import { id } from "../../../shared/api/contract/id";
 import type { components } from "../../../shared/api/contract/openapi";
 import type { Session } from "../../../shared/api/contract/session";
+import { readPreview, type Confirmation } from "./temporary";
 import { numberLiteral, parameterObject, parseExact } from "./parameters";
 
 type Schema = components["schemas"];
@@ -12,6 +13,18 @@ export type Institution = Schema["Institucion"] & {
   revision: string;
   anio: number;
 };
+
+function administrator(value: unknown) {
+  const item = value as Partial<Schema["AdministradorInstitucional"]> | null;
+  if (!item?.estado || !["sin_administrador", "pendiente", "activo"].includes(item.estado))
+    throw new Error("Estado del administrador incompatible");
+  const raw = numberLiteral(item.revision);
+  const revision = String(raw) === "0" ? "0" : id(raw);
+  if ((item.estado === "pendiente" && revision === "0") ||
+      (item.estado === "sin_administrador" && revision !== "0"))
+    throw new Error("Revisión del administrador incompatible");
+  return { estado: item.estado, revision };
+}
 
 export function readInstitution(value: unknown, scope: string): Institution {
   const row = value as Partial<Institution> | null;
@@ -30,6 +43,7 @@ export function readInstitution(value: unknown, scope: string): Institution {
   return {
     tenantId, ejercicioId: id(numberLiteral(row.ejercicioId)), revision: id(numberLiteral(row.revision)), anio,
     codigo: row.codigo, nombre: row.nombre, dominio: row.dominio, moneda: row.moneda,
+    ...(row.administrador != null && { administrador: administrator(row.administrador) }),
     activa: row.activa, parametros: row.parametros, logoPng: row.logoPng,
   };
 }
@@ -57,8 +71,29 @@ export function registry(api: ApiClient, session: Session, lifetime: AbortSignal
       signal: signal(), parseJson: parseExact,
     });
   }
+  function adminRoute(row: Institution) {
+    if (!platform || !canManage || !row.activa || !row.administrador || row.administrador.estado === "activo")
+      throw new Error("Operación fuera del ámbito");
+    return "instituciones/" + row.tenantId + "/administrador";
+  }
+
+  function post(datos: Schema["SolicitudAdministrador"] | Confirmation) {
+    return {
+      method: "POST", headers: { "Content-Type": "application/json" }, signal: signal(),
+      body: JSON.stringify(datos), parseJson: parseExact,
+    };
+  }
+
   return {
     platform, canManage,
+    prepare: (row: Institution, fields: { nombre: string; correo: string } | undefined) =>
+      api(adminRoute(row) + "/clave", readPreview, post({ ...fields, revisionEsperada: row.administrador!.revision })),
+    confirm: (row: Institution, proof: Confirmation) => api(adminRoute(row), value => {
+      const next = administrator(value);
+      if (next.estado !== "pendiente" || BigInt(next.revision) !== BigInt(row.administrador!.revision) + 1n)
+        throw new Error("Respuesta incompatible");
+      return { ...row, administrador: next };
+    }, post(proof)),
     list: () => api("instituciones", value => {
       if (!Array.isArray(value)) throw new Error("Listado incompatible");
       return value.map(row => readInstitution(row, session.tenantId));
