@@ -3095,6 +3095,7 @@ export interface components {
             monto: null | string;
             disponible: null | string;
             condicion: string;
+            sinParticipacion?: null | string;
         };
         TotalesCompra: {
             orden: string;

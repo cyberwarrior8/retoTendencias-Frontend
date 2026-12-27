@@ -53,8 +53,8 @@ def run(backend):
                 (SELECT count(*) FROM pacc.movimiento_presupuestario WHERE importe=-20.03),
                 (SELECT count(*) FROM pacc.evento_auditoria WHERE accion='AprobarPresupuesto'),
                 (SELECT disponible FROM pacc.techo WHERE fuente_id IS NOT NULL AND tenant_id=101)"""),
-                "1|4|1|0.00")
-            print("Cinco cronologías verificadas. Una reserva de 20.03 DOP, cuatro movimientos, una aprobación auditada.")
+                "1|5|1|0.00")
+            print("Cinco cronologías verificadas. Una reserva de 20.03 DOP, cinco movimientos, una aprobación auditada.")
 
     case = Bandejas()
     case.server_config = {"Oidc__Origin": ORIGIN}

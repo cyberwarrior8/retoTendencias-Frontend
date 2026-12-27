@@ -39,7 +39,7 @@ test("la consulta de borradores no solicita opciones de escritura", async ({ pag
 });
 
 test.describe("Cabeceras en una base desechable", () => {
-  test.skip(process.env.PACC_CABECERA_DEMO !== "1", "Preparar la muestra cabeceras.sql en una base nueva");
+  test.skip(process.env.PACC_CABECERA_DEMO !== "1", "Aplicar cabeceras.sql y reparto.sql en una base nueva");
 
   test("RF-008 · dependencias, validación, recarga y conflicto entre sesiones", async ({ page, browser }, info) => {
     const ui = await open(page);
