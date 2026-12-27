@@ -106,6 +106,11 @@ export function Notifications() {
     {detail && latest ? <>
       <p>{detail.item.requerimientoId}</p>
       <p>Aviso de la revisión {detail.item.revision} · {reviewActions[detail.item.accion]}</p>
+      {detail.events.filter(event => event.revision === detail.item.revision && event.accion === "Observar")
+        .map(event => <div key={event.revision} className="review-note">
+          {event.ubicacion && <strong>{event.ubicacion}</strong>}
+          <p>{event.motivo}</p>
+        </div>)}
       {detail.item.revision !== latest.revision && <p>El requerimiento cambió después del aviso.</p>}
       <p><strong>Estado actual · {reviewStates[latest.estado]} · Revisión {latest.revision}</strong></p>
       <ReviewHistory events={detail.events} />

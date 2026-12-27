@@ -190,6 +190,7 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
       </div>
       {decision && <section className="review-note">
         <h3>{decision.accion === "Observar" ? "Última observación" : "Motivo del rechazo"} · Revisión {decision.revision}</h3>
+        {decision.ubicacion && <strong>{decision.ubicacion}</strong>}
         <p>{decision.motivo}</p>
         <ReviewAuthor event={decision} />
       </section>}

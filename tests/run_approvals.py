@@ -13,12 +13,15 @@ def run(backend):
     from escenario_aprobacion import (A, ADMIN, AJENO, DIRECTOR, OTRO, PRESUPUESTO, USERS, EscenarioAprobacion)
     from test_area import approve
     from test_envio import QUEUE
-    from test_oidc import ORIGIN
+    origin = "http://localhost:5215"
 
     class Bandejas(EscenarioAprobacion):
         def configure(self, realm, passwords):
             super().configure(realm, passwords)
             realm["accessTokenLifespan"] = 420
+            client = next(c for c in realm["clients"] if c["clientId"] == "pacc-spa")
+            client["redirectUris"].append(origin + "/*")
+            client["webOrigins"].append(origin)
             self.keys = {"AREA_DEMO": passwords[DIRECTOR], "AREA_12_DEMO": passwords[AJENO],
                          "BUDGET_DEMO": passwords[PRESUPUESTO], "SECOND_DEMO": passwords[OTRO]}
 
@@ -47,6 +50,8 @@ def run(backend):
                 [PRESUPUESTO, PRESUPUESTO, PRESUPUESTO, DIRECTOR, DIRECTOR], [5, 5, 5, 4, 4], strict=True):
                 events = self.request(A, 200, route + "/cronologia")
                 last = events[-1]
+                place = "Línea 1, cantidad del T3" if actor == PRESUPUESTO else "Cabecera"
+                self.assertEqual(last["ubicacion"], place if state == "observado" else None)
                 self.assertEqual((len(events), last["estado"], last["motivo"], last["autor"]),
                                  (revision, state, reason, self.subjects[actor]))
             self.assertEqual(db.sql("""SELECT (SELECT count(*) FROM pacc.operacion_presupuestaria),
@@ -57,7 +62,7 @@ def run(backend):
             print("Cinco cronologías verificadas. Una reserva de 20.03 DOP, cinco movimientos, una aprobación auditada.")
 
     case = Bandejas()
-    case.server_config = {"Oidc__Origin": ORIGIN}
+    case.server_config = {"Oidc__Origin": origin}
     case.ejecutar("026_avisos", case.exercise)
 
 

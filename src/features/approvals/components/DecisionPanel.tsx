@@ -1,3 +1,5 @@
+import { ChangeLocation } from "./ChangeLocation";
+import { locationIssue, locationLabel, type Location } from "../model/decisions";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
@@ -24,6 +26,8 @@ export function DecisionPanel({ period, entry, service, verify, warn, close }: P
   const [blocked, lock] = useState(false);
   const [dialog, confirm] = useState<Command>();
   const [pending, track] = useState<Pending>();
+  const [place, locate] = useState<Location>();
+  const [placeProblem, explain] = useState("");
   const [field, invalid] = useState("");
   const feedback = useRef<HTMLParagraphElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -113,7 +117,13 @@ export function DecisionPanel({ period, entry, service, verify, warn, close }: P
       input.current?.focus();
       return;
     }
-    confirm(command(entry.revisionActual, action, reason));
+    const problemPlace = locationIssue(action, place, entry.numeroLineas);
+    if (problemPlace) {
+      explain(problemPlace);
+      requestAnimationFrame(() => document.querySelector<HTMLSelectElement>('.change-location select[aria-invalid="true"]')?.focus());
+      return;
+    }
+    confirm(command(entry.revisionActual, action, reason, place));
   }
 
   const frozen = period !== "abierto";
@@ -123,6 +133,7 @@ export function DecisionPanel({ period, entry, service, verify, warn, close }: P
       <h2 ref={title} tabIndex={-1}>Revisar solicitud</h2>
       <button disabled={!!busy} onClick={() => { if (!warning || window.confirm(warning)) close(); }}>Volver a la bandeja</button>
     </div>
+    <small>{session.rol === "director" ? "Revisión de área" : "Revisión de presupuesto"}</small>
     <small>{entry.anio} · Departamento {entry.departamentoId} · Periodo {entry.periodoId} · ID {entry.requerimientoId}</small>
     {frozen && <p role="status">{period ? "Periodo " + period + ". Solo consulta."
       : "No se pudo confirmar la vigencia de la solicitud. Actualiza la bandeja."}</p>}
@@ -140,6 +151,7 @@ export function DecisionPanel({ period, entry, service, verify, warn, close }: P
       {locked && <div className="approval-previous">
         <strong>Revisión consultada {entry.revisionActual} · {reviewStates[entry.estado]} · {entry.montoAnual} {entry.moneda}</strong>
         {action && <p>Tu propuesta · {rules[action].title}</p>}
+        {place && !locationIssue("Observar", place, entry.numeroLineas) && <p>{locationLabel(place)}</p>}
         {reason && <p>{reason}</p>}
         <small>Vuelve a la bandeja para consultar las acciones disponibles.</small>
       </div>}
@@ -153,6 +165,8 @@ export function DecisionPanel({ period, entry, service, verify, warn, close }: P
                 const next = e.target.value as Decision | "";
                 if (next !== action) {
                   choose(next);
+                  locate(undefined);
+                  explain("");
                   write("");
                   invalid("");
                 }
@@ -163,8 +177,12 @@ export function DecisionPanel({ period, entry, service, verify, warn, close }: P
           </label>
           {action && <>
             <p>{rules[action].effect}</p>
-            <label>{required(action) ? "Motivo obligatorio" : "Comentario opcional"}
-              <textarea ref={input} value={reason} required={required(action)} aria-describedby="approval-help"
+            {action === "Observar" && <ChangeLocation count={entry.numeroLineas} disabled={!!busy || !!pending}
+              value={place} onChange={next => { locate(next); explain(""); }} error={placeProblem} />}
+            <label>{action === "Observar" ? "Indica el cambio necesario" :
+              required(action) ? "Motivo obligatorio" : "Comentario opcional"}
+              <textarea ref={input} value={reason}
+                placeholder={action === "Observar" ? "Ej. Cambia la cantidad de 40 a 4 según la cotización." : undefined} required={required(action)} aria-describedby="approval-help"
                 aria-invalid={!!field} disabled={!!busy || !!pending}
                 onChange={e => { write(e.target.value); invalid(""); }} />
             </label>
@@ -186,6 +204,7 @@ export function DecisionPanel({ period, entry, service, verify, warn, close }: P
     {dialog && <Dialog title={rules[dialog.accion].title} close={() => confirm(undefined)}>
       <p>Departamento {entry.departamentoId} · Revisión {entry.revisionActual} · {entry.montoAnual} {entry.moneda}</p>
       <small>ID {entry.requerimientoId}</small>
+      {dialog.ubicacion && <p><strong>{locationLabel(dialog.ubicacion)}</strong></p>}
       {dialog.motivo && <p className="approval-reason">{dialog.motivo}</p>}
       <p>{rules[dialog.accion].effect}</p>
       <div className="actions">

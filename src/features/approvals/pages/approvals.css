@@ -69,3 +69,11 @@
     text-align: left;
   }
 }
+.change-location {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.change-location label {
+  min-width: 0;
+}

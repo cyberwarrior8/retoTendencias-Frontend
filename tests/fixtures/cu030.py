@@ -76,6 +76,7 @@ class Revision(EscenarioAprobacion):
         previous = None
         for i, (action, state, who, note) in enumerate(expected[:version], 1):
             event = events[i - 1]
+            self.assertEqual(event["ubicacion"], "Línea 1" if action == "Observar" else None)
             self.assertEqual((event["revision"], event["estadoAnterior"], event["estado"], event["accion"],
                               event["autor"], event["motivo"]), (i, previous, state, action, self.subjects[who], note))
             transition = "" if action in ("Crear", "GuardarLineas") else action

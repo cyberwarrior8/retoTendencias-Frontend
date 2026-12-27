@@ -5,7 +5,7 @@ import { access } from "./support";
 const ids = process.env.PACC_APPROVAL_IDS?.split(",") ?? [];
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const action = (page: Page) => page.getByRole("combobox", { name: "Acción", exact: true });
-const reason = (page: Page) => page.getByRole("textbox", { name: /Motivo obligatorio|Comentario opcional/ });
+const reason = (page: Page) => page.getByRole("textbox", { name: /Motivo obligatorio|Indica el cambio necesario|Comentario opcional/ });
 const entry = (page: Page, index: number) => button(page, "Revisar solicitud " + ids[index]);
 const endpoint = "**/api/v1/requerimientos/*/acciones";
 
@@ -55,7 +55,7 @@ test.describe("FE-05-02 · bandejas sobre un corte sintético", () => {
     await open(page, "director-a", "AREA_DEMO");
     await expect(page.getByText("5 solicitudes pendientes")).toBeVisible();
     await choose(page, 0, "AprobarArea");
-    await expect(action(page).locator("option")).toHaveText(["Selecciona una acción", "Aprobar área", "Observar", "Rechazar"]);
+    await expect(action(page).locator("option")).toHaveText(["Selecciona una acción", "Aprobar", "Solicitar cambios", "Rechazar"]);
     await expect(page.locator(".review-lines dd")).toHaveText(["5.01 DOP", "15.02 DOP", "0.00 DOP", "0.00 DOP"]);
     await expect(page.locator(".approval-overview")).toContainText("En revisión · Revisión 3");
     await inspect(page, info, "area");
@@ -81,6 +81,7 @@ test.describe("FE-05-02 · bandejas sobre un corte sintético", () => {
     await expect(reason(page)).toBeFocused();
     await expect(reason(page)).toHaveAccessibleDescription("Escribe el motivo de la decisión.");
     await reason(page).fill("Revise el material");
+    await page.getByLabel("¿Qué debe corregirse?").selectOption("cabecera");
     page.once("dialog", dialog => dialog.dismiss());
     await page.getByRole("link", { name: "Periodos", exact: true }).click();
     await expect(page).toHaveURL(/#bandeja$/);
@@ -101,7 +102,7 @@ test.describe("FE-05-02 · bandejas sobre un corte sintético", () => {
       await open(other, "otro-director-a", "SECOND_DEMO");
       await choose(other, 0, "Rechazar", "Propuesta de otro revisor");
       await choose(page, 0, "AprobarPresupuesto", "Monto conforme");
-      await expect(action(page).locator("option")).toHaveText(["Selecciona una acción", "Aprobar presupuesto", "Observar", "Rechazar"]);
+      await expect(action(page).locator("option")).toHaveText(["Selecciona una acción", "Aprobar", "Solicitar cambios", "Rechazar"]);
       await expect(page.locator(".approval-overview")).toContainText("Aprobado por el área · Revisión 4");
       await submit(page);
       await confirmed(page, 0, "Reserva confirmada");
@@ -127,6 +128,22 @@ test.describe("FE-05-02 · bandejas sobre un corte sintético", () => {
     await expect(entry(page, 1)).toBeVisible();
 
     await choose(page, 1, "Observar", "Aclare la cantidad");
+    await page.getByLabel("¿Qué debe corregirse?").selectOption("cantidad");
+    await button(page, "Revisar decisión").click();
+    await expect(page.getByLabel("Línea afectada")).toBeFocused();
+    await page.getByLabel("Línea afectada").selectOption("1");
+    await button(page, "Revisar decisión").click();
+    await expect(page.getByLabel("Trimestre afectado")).toBeFocused();
+    await page.getByLabel("Trimestre afectado").selectOption("3");
+    await reason(page).fill("🚩".repeat(1001));
+    await button(page, "Revisar decisión").click();
+    await expect(reason(page)).toHaveAccessibleDescription(/1 000/);
+    await expect(page.getByLabel("Trimestre afectado")).toHaveValue("3");
+    await reason(page).fill("Aclare la cantidad");
+    await button(page, "Revisar decisión").click();
+    await expect(page.getByRole("dialog")).toContainText("Línea 1, cantidad del T3");
+    await button(page, "Cancelar").click();
+    await inspect(page, info, "ubicacion-movil");
     const sent: string[] = [];
     await page.route(endpoint, async route => {
       sent.push(route.request().postData()!);
