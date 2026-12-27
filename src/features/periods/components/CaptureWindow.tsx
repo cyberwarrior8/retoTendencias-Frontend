@@ -1,3 +1,4 @@
+import { useFiscalRefresh } from "../model/useFiscalRefresh";
 import { useEffect, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { calendar, type Period } from "../api/periods";
@@ -9,6 +10,7 @@ export function CaptureWindow({ period, update }: { period: Period; update: (per
   const { api, session } = usePortal();
   const [request, check] = useState(period);
   const [result, setResult] = useState<{ changed: string; current: Period } | "failed">();
+  useFiscalRefresh(() => check({ ...period }));
   useEffect(() => {
     const controller = new AbortController();
     const service = calendar(api, session, controller.signal);

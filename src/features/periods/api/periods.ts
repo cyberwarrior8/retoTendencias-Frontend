@@ -7,7 +7,7 @@ import type { Session } from "../../../shared/api/contract/session";
 type Schema = components["schemas"];
 export type Year = Schema["EjercicioFiscal"] & { ejercicioId: string; anio: number };
 export const transitions = {
-  creado: ["abrir"], abierto: ["suspender", "cerrar"], suspendido: ["reabrir", "cerrar"], cerrado: ["reabrir"],
+  programado: [], abierto: ["suspender"], suspendido: ["reanudar"], cerrado: [],
 } as const;
 export type State = keyof typeof transitions;
 export type Action = (typeof transitions)[State][number];
@@ -48,8 +48,9 @@ export function readPeriod(value: unknown, session: Session): Period {
       !validDate(item.hasta, year.anio) || item.desde > item.hasta ||
       item.zonaHoraria !== "America/Santo_Domingo" || typeof item.estado !== "string" || !Object.hasOwn(transitions, item.estado) ||
       typeof item.enPlazo !== "boolean" || item.admiteCaptura !== (item.enPlazo && item.estado === "abierto") ||
+      (item.estado === "abierto" && !item.enPlazo) || (item.estado === "programado" && item.enPlazo) ||
       !Array.isArray(item.acciones)) throw new Error("Periodo incompatible");
-  const allowed: readonly Action[] = transitions[item.estado];
+  const allowed: readonly Action[] = item.enPlazo ? transitions[item.estado] : [];
   if (!item.acciones.every(action => allowed.includes(action))) throw new Error("Acciones incompatibles");
   return {
     ...year, tenantId: session.tenantId, periodoId: key(item.periodoId), revision: key(item.revision),
@@ -77,11 +78,11 @@ export function calendar(api: ApiClient, session: Session, signal: AbortSignal) 
     return api(prior ? route + "/" + prior.periodoId + "/estado" : route, value => {
       const saved = read(value);
       if (prior && "accion" in input) {
-        const state = input.accion === "cerrar" ? "cerrado" : input.accion === "suspender" ? "suspendido" : "abierto";
+        const state = input.accion === "suspender" ? "suspendido" : "abierto";
         if (saved.periodoId !== prior.periodoId || saved.ejercicioId !== prior.ejercicioId ||
-            saved.desde !== prior.desde || saved.hasta !== prior.hasta || saved.estado !== state ||
+            saved.desde !== prior.desde || saved.hasta !== prior.hasta || (saved.estado !== state && !(saved.estado === "cerrado" && !saved.enPlazo)) ||
             BigInt(saved.revision) <= BigInt(prior.revision)) throw new Error("Cambio sin confirmar");
-      } else if ("desde" in input && (saved.estado !== "creado" || saved.ejercicioId !== input.ejercicioId ||
+      } else if ("desde" in input && (saved.estado === "suspendido" || saved.ejercicioId !== input.ejercicioId ||
           saved.desde !== input.desde || saved.hasta !== input.hasta)) throw new Error("Alta sin confirmar");
       return saved;
     }, {
@@ -105,9 +106,10 @@ export function calendar(api: ApiClient, session: Session, signal: AbortSignal) 
     }, options()),
     create: (year: Year, dates: Dates) =>
       write({ ejercicioId: year.ejercicioId, desde: dates.desde, hasta: dates.hasta }),
-    change: (period: Period, action: Action) => {
+    change: (period: Period, action: Action, reason: string) => {
       if (session.tenantId !== period.tenantId || !period.acciones.includes(action)) throw new Error("Acción no permitida");
-      return write({ accion: action, revisionEsperada: period.revision }, period);
+      if (!reason.trim() || reason.length > 500) throw new Error("Indica el motivo del cambio.");
+      return write({ accion: action, revisionEsperada: period.revision, motivo: reason.trim() }, period);
     },
   };
 }

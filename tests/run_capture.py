@@ -40,7 +40,7 @@ def run(backend):
     from test_envio import balances
     from test_importaciones import Importaciones
     from test_lineas import DERIVED, PAPER, save
-    from test_oidc import ORIGIN
+    origin = "http://localhost:5214"
 
     class Captura(EscenarioBorrador):
         upload = Importaciones.upload
@@ -48,6 +48,9 @@ def run(backend):
 
         def configure(self, realm, passwords):
             realm["accessTokenLifespan"] = 600
+            client = next(c for c in realm["clients"] if c["clientId"] == "pacc-spa")
+            client["redirectUris"].append(origin + "/*")
+            client["webOrigins"].append(origin)
             self.keys = {key: passwords[key] for key in ("USER_A", "ADMIN_A")}
 
         def prepare(self, db, issuer):
@@ -148,9 +151,9 @@ def run(backend):
                 (SELECT count(*) FROM pacc.evento_auditoria WHERE accion='importar_lineas'),
                 (SELECT count(*) FROM pacc.transicion_requerimiento WHERE accion='EnviarRevision'),
                 (SELECT count(*) FROM pacc.qa_cierre WHERE espera_confirmada),
-                (SELECT estado FROM pacc.periodo WHERE tenant_id=101 AND periodo_id={self.period["periodoId"]})"""), "5|3|1|1|cerrado")
+                (SELECT estado FROM pacc.periodo WHERE tenant_id=101 AND periodo_id={self.period["periodoId"]})"""), "5|3|1|1|suspendido")
             self.assertEqual(balances(db), self.initial)
-            print("Tres lotes auditados, un envío, un cierre concurrente. Saldos sin cambios.\n" + self.initial)
+            print("Tres lotes auditados, un envío, una suspensión concurrente. Saldos sin cambios.\n" + self.initial)
 
         def exercise(self, db):
             results = portal / "test-results"
@@ -161,12 +164,12 @@ def run(backend):
             browser(db, folder, os.environ | self.keys | {
                 "VITE_OIDC_AUTHORITY": self.issuer, "VITE_OIDC_CLIENT_ID": "pacc-spa",
                 "VITE_API_BASE_URL": self.base + "/api/v1", "NO_PROXY": "localhost,127.0.0.1",
-                "PACC_CAPTURE_DIR": str(folder), "PACC_CAPTURE_YEAR": str(self.period["anio"]),
+                "PACC_CAPTURA": "1", "PACC_CAPTURE_DIR": str(folder), "PACC_CAPTURE_YEAR": str(self.period["anio"]),
                 "PACC_CAPTURE_PERIOD": str(self.period["periodoId"])})
             self.compare(db, folder)
 
     case = Captura()
-    case.server_config = {"Oidc__Origin": ORIGIN}
+    case.server_config = {"Oidc__Origin": origin}
     case.ejecutar("028_consulta_auditoria", case.exercise)
 
 

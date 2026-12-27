@@ -10,7 +10,7 @@ const area = { sujeto: "director", rol: "director", tenantId: "101", departament
   permisos: [...read, "aprobaciones.aprobar_area", "aprobaciones.observar", "aprobaciones.rechazar"] };
 const budget = { ...area, rol: "presupuesto", departamentoId: null,
   permisos: [...read, "aprobaciones.aprobar_presupuesto"] };
-const row = { requerimientoId: "R1", estado: "en_revision", revisionActual: 3, departamentoId: 11, periodoId: 1,
+const row = { estadoPeriodo: "abierto", requerimientoId: "R1", estado: "en_revision", revisionActual: 3, departamentoId: 11, periodoId: 1,
   anio: 2026, moneda: "DOP", numeroLineas: 1, montoAnual: "20.03", instante: "2026-12-16T11:00:00Z" };
 const [entry] = readQueue([row], area);
 const data = command("3", "AprobarArea", " ");

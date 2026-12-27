@@ -30,7 +30,7 @@ export function PeriodForm({ year, dates, busy, issue, change, create }: Props) 
   }
   return <form ref={form} noValidate onSubmit={event => { event.preventDefault(); create(); }}>
     <h3>Nuevo periodo</h3>
-    <small>El intervalo incluye ambas fechas. El periodo se crea sin abrir la captura.</small>
+    <small>La captura se abre y se cierra automáticamente. El intervalo incluye ambas fechas, en horario de Santo Domingo.</small>
     <div className="period-dates">
       {field("desde", "Desde")}
       {field("hasta", "Hasta")}

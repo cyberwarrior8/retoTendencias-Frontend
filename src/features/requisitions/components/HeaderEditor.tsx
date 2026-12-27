@@ -1,3 +1,4 @@
+import { useFiscalRefresh } from "../../periods";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import { confirmed, type Attempt, type Header, type Options, type Service } from "../api/headers";
@@ -25,6 +26,19 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => { title.current?.focus(); }, []);
   const feedback = useRef<HTMLParagraphElement>(null);
+  const [tick, check] = useState(0);
+  useFiscalRefresh(() => check(n => n + 1), busy || !!pending);
+  useEffect(() => {
+    if (!tick || busy || pending) return;
+    let current = true;
+    service.options().then(data => {
+      if (current) replace(data);
+    }).catch(() => {
+      if (current) fail({ message: "No se pudo verificar el calendario. Actualiza las opciones." });
+    });
+    return () => { current = false; };
+  }, [service, tick, busy, pending]);
+
   const unavailable = source && !refs.periodos.some(p => p.id === source.periodoId && p.parent === source.ejercicioId);
   const correction = opened && opened.estado !== "borrador";
   const dirty = source && fields.some(f => values(source)[f] !== draft[f]);

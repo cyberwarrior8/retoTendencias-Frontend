@@ -1,3 +1,4 @@
+import { useFiscalRefresh } from "../../periods";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
@@ -67,6 +68,17 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
   const catalog = writer && session.permisos.includes("catalogo.consultar");
   const editor = useLines(id, service, verify);
   const { source, lines, receipt, row, change, busy, issue, notice, stale, pending, blocked } = editor;
+  const [tick, check] = useState(0);
+  useFiscalRefresh(() => check(n => n + 1), busy);
+  useEffect(() => {
+    if (!source || busy || pending || receipt || (!writer && !session.permisos.includes("periodos.consultar"))) return;
+    let active = true;
+    service.periodOpen(source.header).then(available => {
+      if (active) editor.block(!available);
+    }).catch(() => { if (active) editor.block(true); });
+    return () => { active = false; };
+  }, [source, service, tick, busy, pending, receipt, writer, session, editor.block]);
+
   const [modal, open] = useState<DialogName>();
   const [importing, showImport] = useState(false);
   const [reason, explain] = useState("");
@@ -93,7 +105,7 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
     else feedback.current?.focus();
   }, [busy, issue, notice]);
 
-  if (source && importing) return <ImportEditor source={source} service={service} verify={verify}
+  if (source && importing) return <ImportEditor blocked={blocked} source={source} service={service} verify={verify}
     warn={warn} detailWarning={warning} close={() => showImport(false)} apply={editor.apply} list={close} />;
 
   if (receipt) return <section className="surface draft-editor">
@@ -150,6 +162,7 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
             <button onClick={() => editor.resolve(true)}>Conservar mis cambios</button>}
         </div>
       </div>)}
+    {blocked && !issue && <p role="status">La captura no está disponible. Se conservan tus cambios.</p>}
     {blocked && (writer || session.permisos.includes("periodos.consultar")
       ? <button onClick={editor.checkPeriod} disabled={busy}>Comprobar vigencia</button>
       : <p>Vuelve a abrir el detalle cuando se reanude el periodo.</p>)}
@@ -216,7 +229,8 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
       <label>Motivo opcional<textarea value={reason} maxLength={1000} onChange={e => explain(e.target.value)} /></label>
       <div className="actions">
         <button onClick={cancel}>Cancelar</button>
-        <button className="primary" onClick={() => { cancel(); editor.start(reason); }}>Confirmar envío</button>
+        {blocked && <p role="alert">El periodo no admite envíos. Conservamos tu propuesta.</p>}
+        <button disabled={blocked} className="primary" onClick={() => { cancel(); editor.start(reason); }}>Confirmar envío</button>
       </div>
     </Dialog>}
     {modal === "exit" && <Dialog title={back} close={cancel}>

@@ -1,3 +1,4 @@
+import { useFiscalRefresh } from "../../periods";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
@@ -84,6 +85,10 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
     void choose();
     return () => request.current?.abort();
   }, [api]);
+
+  useFiscalRefresh(() => {
+    if (selected && !batch) void choose(year, period);
+  }, !!busy);
 
   async function execute(kind: "new" | "retry" | "check" | "read") {
     if (!preview || !selected || busy) return;

@@ -1,3 +1,4 @@
+import { useFiscalRefresh } from "../../periods";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
@@ -84,6 +85,10 @@ export function Versions({ refreshAccess, warn }: Props) {
     void load();
     return () => lifetime.abort();
   }, [service]);
+
+  useFiscalRefresh(() => {
+    if (period) void load(period, view?.selected.versionId, true);
+  }, disabled || !!dialog);
 
   async function differences() {
     const source = view?.history.versiones.find(v => v.versionId === from);

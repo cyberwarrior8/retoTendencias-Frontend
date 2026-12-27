@@ -8,12 +8,12 @@ import type { Entry, Dossier, Receipt, Service } from "../api/approvals";
 import { allowed, command, failure, required, rules, validateReason, type Command, type Decision } from "../model/decisions";
 
 type Props = {
-  entry: Entry; service: Service; verify: () => Promise<boolean>;
+  period?: string; entry: Entry; service: Service; verify: () => Promise<boolean>;
   warn: (message: string | null) => void; close: (result?: Receipt) => void;
 };
 type Pending = { data: Command; missing?: boolean };
 
-export function DecisionPanel({ entry, service, verify, warn, close }: Props) {
+export function DecisionPanel({ period, entry, service, verify, warn, close }: Props) {
   const { session } = usePortal();
   const choices = allowed(session);
   const [dossier, show] = useState<Dossier>();
@@ -116,13 +116,16 @@ export function DecisionPanel({ entry, service, verify, warn, close }: Props) {
     confirm(command(entry.revisionActual, action, reason));
   }
 
-  const locked = blocked || !!dossier?.stale;
+  const frozen = period !== "abierto";
+  const locked = blocked || !!dossier?.stale || (frozen && !pending);
   return <section className="surface approval-detail">
     <div className="toolbar">
       <h2 ref={title} tabIndex={-1}>Revisar solicitud</h2>
       <button disabled={!!busy} onClick={() => { if (!warning || window.confirm(warning)) close(); }}>Volver a la bandeja</button>
     </div>
     <small>{entry.anio} · Departamento {entry.departamentoId} · Periodo {entry.periodoId} · ID {entry.requerimientoId}</small>
+    {frozen && <p role="status">{period ? "Periodo " + period + ". Solo consulta."
+      : "No se pudo confirmar la vigencia de la solicitud. Actualiza la bandeja."}</p>}
     {busy && <p role="status">{busy}</p>}
     {issue && !busy && <p className="error" role="alert" tabIndex={-1} ref={feedback}>{issue}</p>}
     {!dossier && !busy && <button onClick={() => refresh()}>Consultar versión actual</button>}
@@ -171,7 +174,7 @@ export function DecisionPanel({ entry, service, verify, warn, close }: Props) {
             <small>Referencia {pending.data.referenciaOperacion}</small>
             <div className="actions">
               <button disabled={!!busy} onClick={() => decide(pending.data, true)}>Consultar decisión</button>
-              {pending.missing && <button disabled={!!busy} onClick={() => decide(pending.data)}>Reintentar la misma operación</button>}
+              {pending.missing && !frozen && <button disabled={!!busy} onClick={() => decide(pending.data)}>Reintentar la misma operación</button>}
             </div>
           </> : <div className="actions">
             <button disabled={!action || !!busy} className="primary" onClick={review}>Revisar decisión</button>
@@ -187,7 +190,8 @@ export function DecisionPanel({ entry, service, verify, warn, close }: Props) {
       <p>{rules[dialog.accion].effect}</p>
       <div className="actions">
         <button onClick={() => confirm(undefined)}>Cancelar</button>
-        <button className={dialog.accion === "Rechazar" ? "danger" : "primary"} onClick={() => { confirm(undefined); void decide(dialog); }}>Confirmar decisión</button>
+        {frozen && <p role="alert">La solicitud ya no admite decisiones.</p>}
+        <button disabled={frozen} className={dialog.accion === "Rechazar" ? "danger" : "primary"} onClick={() => { confirm(undefined); void decide(dialog); }}>Confirmar decisión</button>
       </div>
     </Dialog>}
   </section>;

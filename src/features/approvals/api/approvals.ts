@@ -21,6 +21,7 @@ const base = "requerimientos/";
 function validate(row: Entry, session: Session) {
   const queue = stage(session);
   if (!queue || row.estado !== queue.state ||
+      !["abierto", "suspendido", "programado", "cerrado"].includes(row.estadoPeriodo) ||
       (session.departamentoId !== null && row.departamentoId !== session.departamentoId) ||
       !resource(row.requerimientoId) || !date(row.instante) ||
       typeof row.moneda !== "string" || !/^[A-Z]{3}$/.test(row.moneda) ||
