@@ -37,7 +37,8 @@ export function readNotice(value: unknown, previous?: Notice, marked = false): N
 }
 
 function count(value: unknown) {
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)
+  if (typeof value === "string" && /^(0|[1-9]\d{0,9})$/.test(value)) value = Number(value);
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0 || value > 2147483647)
     throw new Error("Cantidad de avisos inválida");
   return value;
 }
