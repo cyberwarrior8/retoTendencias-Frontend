@@ -4,7 +4,7 @@ import { usePortal } from "../../../shared/auth/context";
 import { Badge, Dialog } from "../../../shared/ui";
 import { usersService, type Account, type Grant, type Profile, type Snapshot } from "../api/users";
 import { UserEditor, type Editor } from "../components/UserEditor";
-import { actionLabels, canManage, consequences, controls, display, outcome, problem,
+import { actionLabels, canDelegate, canManage, consequences, controls, display, outcome, problem,
   type Decision, type Problem } from "../model/users";
 import "./users.css";
 
@@ -86,7 +86,8 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
     ? <section className="surface"><p className="error" role="alert">{issue.message}</p>
         <button onClick={() => refresh()}>Reintentar consulta</button></section>
     : <p role="status">Consultando cuentas y permisos…</p>;
-  if (editor) return <UserEditor data={data} edit={editor} issue={issue} busy={busy} save={save}
+  if (editor) return <UserEditor allowInitial={canManage(session) && canDelegate(session)}
+    data={data} edit={editor} issue={issue} busy={busy} save={save}
     cancel={discard => {
       if (discard || issue?.reload) refresh();
       else { edit(undefined); view(selection); }
@@ -116,8 +117,13 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
       <dl className="scope">
         <dt>Estado</dt><dd><Badge>{display(user.estado)}</Badge></dd>
         <dt>Departamento</dt><dd>{department(user)}</dd>
-        <dt>Rol</dt><dd>{display(user.rol)}</dd>
-        <dt>Permisos</dt><dd>{user.permisos.map(display).join(", ") || "Sin permisos asignados"}</dd>
+        {user.accesoInicial ? <>
+          <dt>Rol al activar</dt><dd>{display(user.accesoInicial.rol)}</dd>
+          <dt>Permisos al activar</dt><dd>{user.accesoInicial.permisos.map(display).join(", ")}</dd>
+        </> : <>
+          <dt>Rol</dt><dd>{display(user.rol)}</dd>
+          <dt>Permisos</dt><dd>{user.permisos.map(display).join(", ") || "Sin permisos asignados"}</dd>
+        </>}
         <dt>Revisión</dt><dd>{user.revision}</dd>
         <dt>Último resultado</dt><dd>{outcome(user)}</dd>
       </dl>
@@ -152,7 +158,8 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
       {!data.users.length && <p>No hay usuarios en este ámbito.</p>}
       {data.users.map(row => <article key={row.id} className="user-row" aria-label={row.nombre}>
         <div><h3>{row.nombre}</h3><small>{row.correo}</small></div>
-        <div>{display(row.rol)}<small>{department(row)}</small></div>
+        <div>{row.accesoInicial ? display(row.accesoInicial.rol) + " al activar" : display(row.rol)}
+          <small>{department(row)}</small></div>
         <div>
           <Badge>{display(row.estado)}</Badge>
           {row.pendiente && <small>Pendiente · {actionLabels[row.pendiente]}</small>}

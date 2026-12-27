@@ -65,26 +65,20 @@ def invite(page, role, email, department):
     field(page, "Nombre").fill("Persona " + role)
     field(page, "Correo electrónico").fill(email)
     combo(page, "Departamento").select_option(department)
-    with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/usuarios")) as saved:
-        button(page, "Enviar invitación").click()
-    expect(page.locator("dl")).to_contain_text("Invitación enviada")
-    return saved.value.json()["id"]
-
-
-def grant(page, role):
-    page.reload()
-    page.get_by_role("article", name="Persona " + role, exact=True).get_by_role("button").click()
-    button(page, "Asignar rol y permisos").click()
     combo(page, "Rol").select_option(role)
     boxes = page.locator(".permission-set input")
     boxes.first.wait_for()
     for i in range(boxes.count()):
         boxes.nth(i).check()
-    with page.expect_response(lambda r: r.request.method == "PUT" and r.url.endswith("/permisos")) as saved:
-        button(page, "Guardar permisos").click()
-    if saved.value.status != 200 or saved.value.json()["rol"] != role:
-        raise AssertionError(saved.value.json())
+    with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/usuarios")) as saved:
+        button(page, "Enviar invitación").click()
+    expect(page.locator("dl")).to_contain_text("Invitación enviada")
+    invited = saved.value.json()
+    if invited["rol"] != "sin_rol" or invited["permisos"] or invited["accesoInicial"]["rol"] != role:
+        raise AssertionError("La invitación no separa el acceso inicial del efectivo")
+    expect(page.locator("dl")).to_contain_text("Permisos al activar")
     button(page, "Volver a usuarios").click()
+    return invited["id"]
 
 
 def catalog(page):

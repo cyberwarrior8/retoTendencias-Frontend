@@ -10,7 +10,7 @@ AC-01, AC-02 y AC-06 · [DOC-02-01 y DOC-05-02](https://github.com/Camelliafara/
 
 En la corrida del 27 de diciembre de 2026, institución 304, lote `682361ce-7796-4e19-b7db-c589423f7f00`, versión 1, corte 02:06:17 UTC, control `592e10f3-527e-4dda-9342-6c005a8b2de6`. La línea `ec433d7f-ea29-4e7c-be77-80b96cae56e5` aportó los cuatro orígenes a los grupos 1, 2, 3 y 4 del ensayo.
 
-La plataforma crea la institución y el ejercicio en el portal. El directorio temporal de arranque vincula el administrador sintético a la institución recién creada. No se copia la configuración de 101. El administrador crea dirección, departamento y unidad, invita a las cinco cuentas y asigna sus perfiles desde el portal. Las invitaciones se reciben en Mailpit. Se confirman en Keycloak y se activa cada sesión en la API antes de otorgar permisos. El área queda a cargo del director.
+La plataforma crea la institución y el ejercicio en el portal. El directorio temporal de arranque vincula el administrador sintético a la institución recién creada. No se copia la configuración de 101. El administrador crea dirección, departamento y unidad, elige el rol y los permisos de cada una de las cinco cuentas al invitarla. El portal comprueba que aún no hay permisos efectivos. Las invitaciones se reciben en Mailpit. Tras la confirmación en Keycloak, la primera sesión de cada cuenta ya dispone del rol seleccionado. El área queda a cargo del director.
 
 En el portal se registran UNSPSC 14111507, auxiliar 211101, unidad RES e insumo PAPEL. Se dan de alta partida, programa, subprograma, actividad, proyecto, fondo, fuente, financiador y su combinación con el auxiliar. Se crean los cuatro techos y se abre el periodo del 1 de enero al 31 de diciembre.
 

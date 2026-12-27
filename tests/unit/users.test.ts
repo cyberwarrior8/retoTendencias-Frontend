@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { navigation } from "../../src/app/routes/protected";
 import { readAccount, usersService, type Account } from "../../src/features/administration/api/users";
-import { controls, problem, toggle } from "../../src/features/administration/model/users";
+import { canDelegate, controls, problem, toggle } from "../../src/features/administration/model/users";
 import { ApiError, createClient } from "../../src/shared/api/client";
 
 const admin = {
@@ -116,4 +116,29 @@ it("conserva el motivo de los conflictos y distingue una respuesta incierta", ()
   expect(problem(new ApiError(409, { code: "RESPONSABLE_ASIGNADO" })).message).toContain("Organización");
   expect(problem(new ApiError(409, { code: "REVISION_OBSOLETA" })).reload).toBe(true);
   expect(problem(new Error()).reload).toBe(true);
+});
+
+it("reserva la delegación al administrador institucional con el permiso correspondiente", () => {
+  expect(canDelegate(admin)).toBe(true);
+  expect(canDelegate({ ...admin, departamentoId: "11" })).toBe(false);
+  expect(canDelegate({ ...admin, rol: "consultor" })).toBe(false);
+  expect(canDelegate({ ...admin, tenantId: "0" })).toBe(false);
+  expect(canDelegate({ ...admin, permisos: ["usuarios.administrar"] })).toBe(false);
+});
+
+it("distingue la selección futura de los permisos efectivos y solo la envía al invitar", async () => {
+  const accesoInicial = { rol: "consultor", permisos: ["usuarios.consultar"] };
+  const invited = { ...planner, accesoInicial, rol: "sin_rol", permisos: [], estado: "invitado" };
+  const account = readAccount(invited, admin);
+  expect(account.accesoInicial).toEqual(accesoInicial);
+  expect(() => readAccount({ ...invited, estado: "activo" }, admin)).toThrow();
+  expect(() => readAccount({ ...invited, permisos: ["usuarios.consultar"] }, admin)).toThrow();
+  const fetch = vi.fn().mockResolvedValueOnce(Response.json(invited, { status: 201 }))
+    .mockResolvedValueOnce(Response.json({ ...invited, revision: "6" }));
+  vi.stubGlobal("fetch", fetch);
+  const input = { nombre: planner.nombre, correo: planner.correo, departamentoId: planner.departamentoId, accesoInicial };
+  await service().profile(null, input);
+  await service().profile(account, input);
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual(input);
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).not.toHaveProperty("accesoInicial");
 });

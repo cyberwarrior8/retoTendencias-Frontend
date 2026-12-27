@@ -280,6 +280,7 @@ export interface paths {
         };
         get: operations["ListarUsuarios"];
         put?: never;
+        /** Invitar con acceso inicial opcional, aplicable al activar la cuenta */
         post: operations["InvitarUsuario"];
         delete?: never;
         options?: never;
@@ -1687,6 +1688,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccesoInicial: {
+            rol: string;
+            permisos: string[];
+        };
         AccionRequerimiento: {
             accion: string;
             /** Format: int64 */
@@ -1713,6 +1718,7 @@ export interface components {
             correo: string;
             /** Format: int64 */
             departamentoId: number | string;
+            accesoInicial?: null | components["schemas"]["AccesoInicial"];
         };
         AmbitosPresupuestarios: {
             ejercicios: components["schemas"]["EjercicioPresupuestario"][];
@@ -3078,6 +3084,7 @@ export interface components {
             resultado: string;
             pendiente: null | string;
             permisos: string[];
+            accesoInicial?: null | components["schemas"]["AccesoInicial"];
         };
         ValidacionDgcp: {
             valido: boolean;

@@ -22,6 +22,7 @@ const outcomes = new Map(Object.entries({
   INVITACION_ENVIADA: "Invitación enviada", RECUPERACION_ENVIADA: "Enlace de recuperación enviado",
   CUENTA_BLOQUEADA: "Cuenta bloqueada", CUENTA_DESBLOQUEADA: "Cuenta desbloqueada",
   CUENTA_DESACTIVADA: "Cuenta desactivada", ACCESO_ACTIVADO: "Acceso activado",
+  ACCESO_SIN_ASIGNACION: "Cuenta activada sin permisos. La selección dejó de estar disponible. Revisa el rol.",
   PERFIL_ACTUALIZADO: "Perfil actualizado", PERMISOS_ASIGNADOS: "Permisos asignados",
   ROL_REVOCADO: "Permisos retirados", ALTA_DEMO: "Cuenta de prueba", PERFIL_DEMO: "Perfil de prueba",
   IDP_NO_CONFIGURADO: "El proveedor de identidad aún no está configurado.",
@@ -35,7 +36,8 @@ export function outcome(user: Account) {
 }
 
 export function display(value: string) {
-  const title = value.replaceAll("_", " ").replace(".", " · ");
+  const title = value.replace(/^catalogo\./, "catálogo.").replace("aprobar_area", "aprobar área")
+    .replaceAll("_", " ").replace(".", " · ");
   return title.charAt(0).toUpperCase() + title.slice(1);
 }
 
@@ -43,12 +45,16 @@ export function canManage(session: Session) {
   return session.tenantId !== "0" && session.permisos.includes("usuarios.administrar");
 }
 
+export function canDelegate(session: Session) {
+  return session.tenantId !== "0" && session.rol === "administrador" && !session.departamentoId &&
+    session.permisos.includes("roles.administrar");
+}
+
 export function controls(session: Session, user: Account) {
   const inside = user.tenantId === session.tenantId && session.tenantId !== "0" &&
     (!session.departamentoId || session.departamentoId === user.departamentoId);
   const manage = inside && canManage(session);
-  const delegate = inside && session.rol === "administrador" && !session.departamentoId &&
-    session.permisos.includes("roles.administrar");
+  const delegate = inside && canDelegate(session);
   const { estado, pendiente } = user;
   const actions: Decision[] = [];
   if (manage) {

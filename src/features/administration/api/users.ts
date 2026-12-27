@@ -32,6 +32,10 @@ export function readAccount(value: unknown, session: Session): Account {
       !row.estado || !states.includes(row.estado) || !string(row.resultado) ||
       !(row.pendiente === null || (row.pendiente && actions.includes(row.pendiente))) ||
       !permissions(row.permisos)) throw new Error("Cuenta incompatible");
+  const initial = row.accesoInicial;
+  if (initial != null && (row.estado !== "invitado" || row.rol !== "sin_rol" || row.permisos.length ||
+      !string(initial.rol) || initial.rol === "sin_rol" || !permissions(initial.permisos) || !initial.permisos.length))
+    throw new Error("Acceso inicial incompatible");
   const tenantId = id(numberLiteral(row.tenantId));
   const departamentoId = id(numberLiteral(row.departamentoId));
   if (tenantId !== session.tenantId || (session.departamentoId && session.departamentoId !== departamentoId))
@@ -39,6 +43,7 @@ export function readAccount(value: unknown, session: Session): Account {
   return {
     id: id(numberLiteral(row.id)), tenantId, departamentoId, revision: id(numberLiteral(row.revision)),
     nombre: row.nombre, correo: row.correo, rol: row.rol, permisos: row.permisos,
+    ...(initial && { accesoInicial: { rol: initial.rol, permisos: initial.permisos } }),
     pendiente: row.pendiente, estado: row.estado, resultado: row.resultado,
   };
 }
@@ -110,9 +115,9 @@ export function usersService(api: ApiClient, session: Session, lifetime: AbortSi
   }
   return {
     load,
-    profile: (user: Account | null, { nombre, correo, departamentoId }: Profile) =>
+    profile: (user: Account | null, { nombre, correo, departamentoId, accesoInicial }: Profile) =>
       user ? write(user, resource(user), "PUT", { nombre, departamentoId, revisionEsperada: user.revision })
-        : write(null, route, "POST", { nombre, correo, departamentoId }),
+        : write(null, route, "POST", { nombre, correo, departamentoId, accesoInicial }),
     action: (user: Account, accion: Action) =>
       write(user, resource(user) + "/acciones", "POST", { accion, revisionEsperada: user.revision }),
     assign: (user: Account, { rol, permisos }: Grant) =>
