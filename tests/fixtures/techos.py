@@ -11,7 +11,7 @@ class Limits(Budget):
                            for kind in ("proyecto", "fuente")]
         self.browser("limits.spec.ts", PACC_GESTION=1, PACC_TECHOS="crear",
                      PACC_PROJECT=project, PACC_SOURCE=source)
-        self.assertEqual(len(self.request(ADMIN, 200, base + "/techos")), 4)
+        self.assertEqual(len(self.request(ADMIN, 200, base + "/techos")), 5)
         db.sql((ROOT / "tests/Fixtures/reservas_requerimientos.sql").read_text(encoding="utf8"))
         db.sql("""BEGIN;
             SET LOCAL pacc.tenant_id='101';

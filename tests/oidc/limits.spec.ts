@@ -16,15 +16,19 @@ async function save(page: Page, value: string) {
   await button(page, "Guardar techo").click();
 }
 
-test("GAP-01 · alta de los cuatro ámbitos por el portal", async ({ page }) => {
+test("GAP-01 · alta de los cinco ámbitos por el portal", async ({ page }) => {
   test.skip(phase !== "crear");
   await open(page);
-  for (const name of ["Institución", "Departamento", "Proyecto", "Proyecto por fuente"]) {
+  for (const name of ["Institución", "Departamento", "Proyecto", "Participación del departamento", "Proyecto por fuente"]) {
     if (name === "Proyecto") await page.getByRole("combobox", { name: "Proyecto", exact: true }).selectOption(process.env.PACC_PROJECT!);
     if (name === "Proyecto por fuente")
       await page.getByRole("combobox", { name: "Fuente de financiamiento", exact: true }).selectOption(process.env.PACC_SOURCE!);
     const card = row(page, name);
     await card.getByRole("button", { name: "Crear techo" }).click();
+    if (name === "Participación del departamento" || name === "Proyecto por fuente") {
+      await save(page, "100,01");
+      await expect(page.getByRole("alert")).toContainText("100.00");
+    }
     await save(page, "100,00");
     await expect(card.getByRole("button", { name: "Ajustar techo" })).toBeVisible();
     await expect(card).toContainText("100.00");

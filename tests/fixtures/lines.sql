@@ -24,6 +24,7 @@ BEGIN
     VALUES (101,e,'DOP','INSTITUCIONAL',NULL,NULL,NULL,500,'presupuesto'),
            (101,e,'DOP','DEPARTAMENTAL',11,NULL,NULL,200,'presupuesto'),
            (101,e,'DOP','PROYECTO',NULL,p,NULL,100,'presupuesto'),
+           (101,e,'DOP','PARTICIPACION',11,p,NULL,100,'presupuesto'),
            (101,e,'DOP','PROYECTO',NULL,p,f,20.03,'presupuesto');
 END $$;
 COMMIT;

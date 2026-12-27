@@ -1270,6 +1270,7 @@ export interface paths {
         };
         get: operations["ListarTechos"];
         put?: never;
+        /** @description INSTITUCIONAL, DEPARTAMENTAL, PROYECTO general o por fuente, o PARTICIPACION con departamento y proyecto. El importe debe respetar la distribución anual. */
         post: operations["CrearTecho"];
         delete?: never;
         options?: never;
@@ -1300,6 +1301,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Devuelve institución y departamento. Si hay proyecto incluye su techo general, la participación del departamento y, si se indica, el techo por fuente. */
         get: operations["ConsultarDisponibilidad"];
         put?: never;
         post?: never;

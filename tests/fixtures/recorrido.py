@@ -172,7 +172,8 @@ class Recorrido(EscenarioEjecucion):
         self.aprobar_presupuesto(accepted.split("/")[-1])
         reserved = balances()
         self.assertEqual(reserved.splitlines(), [
-            "PROYECTO|t|100.00|100.00|0.00", "PROYECTO|f|150.00|100.00|50.00",
+            "PROYECTO|t|100.00|100.00|0.00", "PARTICIPACION|f|120.00|100.00|20.00",
+            "PROYECTO|f|150.00|100.00|50.00",
             "DEPARTAMENTAL|f|200.00|100.00|100.00", "INSTITUCIONAL|f|500.00|100.00|400.00"])
         revision = self.request(ADMIN, 200, self.lotes + "/elegibilidad")["revisionPeriodo"]
         batch = self.consolidar(self.nueva(revision))
