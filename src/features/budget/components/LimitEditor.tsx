@@ -4,7 +4,7 @@ import { numberLiteral, parseExact } from "../../../shared/api/contract/numbers"
 import { id } from "../../../shared/api/contract/id";
 import { usePortal } from "../../../shared/auth/context";
 import { Dialog } from "../../../shared/ui";
-import { type Balance, type Filters } from "../api/budget";
+import type { Balance, Filters } from "../api/budget";
 import { caption, money } from "../model/budget";
 
 export function LimitEditor({ row, filters, refresh }: {
@@ -63,7 +63,7 @@ export function LimitEditor({ row, filters, refresh }: {
       <form onSubmit={e => { e.preventDefault(); void save(e.currentTarget); }}>
         <fieldset className="budget-editor" disabled={busy}>
           <label>Monto del techo ({row.moneda})<input required inputMode="decimal" name="monto" readOnly={stale}
-            defaultValue={row.monto ?? ""} maxLength={19} /></label>
+            defaultValue={row.monto ?? ""} /></label>
           {error && <p role="alert">{error}</p>}
           <div className="actions">
             <button type="button" onClick={close}>{stale ? "Cerrar y actualizar" : "Cancelar"}</button>
