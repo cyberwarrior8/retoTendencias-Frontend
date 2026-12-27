@@ -1,0 +1,118 @@
+import { useEffect, useState } from "react";
+import { ApiError } from "../../../shared/api/client";
+import type { components } from "../../../shared/api/contract/openapi";
+import { id } from "../../../shared/api/contract/id";
+import { numberLiteral, parseExact } from "../../../shared/api/contract/numbers";
+import { usePortal } from "../../../shared/auth/context";
+import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
+
+const families = {
+  unspsc: ["UNSPSC", "[0-9]{8}", "8 dígitos"],
+  auxiliares: ["Auxiliar presupuestario", "[A-Z0-9.\\-]{2,20}", "2 a 20 letras mayúsculas, dígitos, puntos o guiones"],
+  unidades: ["Unidad de medida", "[A-Z0-9]{2,16}", "2 a 16 letras mayúsculas o dígitos"],
+} as const;
+type Kind = keyof typeof families;
+type Row = ReturnType<typeof read>;
+const route = "catalogo/referencias/gestion";
+
+function read(value: unknown) {
+  const r = value as components["schemas"]["ReferenciaAdministrada"];
+  if (!Object.hasOwn(families, r?.tipo) || !r.codigo || !r.nombre || typeof r.activo !== "boolean")
+    throw new Error("Referencia inválida");
+  return { ...r, revision: id(numberLiteral(r.revision)) };
+}
+
+export function ReferencesEditor({ close }: { close: () => void }) {
+  const { api } = usePortal();
+  const [rows, show] = useState<Row[]>();
+  const [kind, choose] = useState<Kind>("unspsc");
+  const [editing, edit] = useState<Row>();
+  const [query, search] = useState("");
+  const [error, fail] = useState("");
+  const [status, report] = useState("");
+  const [busy, wait] = useState(false);
+  const [reload, refresh] = useState(0);
+  const [label, pattern, hint] = families[kind];
+  useEffect(() => {
+    const controller = new AbortController();
+    api(route, data => (data as unknown[]).map(read), { parseJson: parseExact, signal: controller.signal })
+      .then(show).catch(() => { if (!controller.signal.aborted) fail("No se pudieron consultar las referencias."); });
+    return () => controller.abort();
+  }, [api, reload]);
+
+  function reset() {
+    edit(undefined);
+    show(undefined);
+    fail("");
+    search("");
+    refresh(n => n + 1);
+  }
+
+  async function save(form: HTMLFormElement) {
+    const data = new FormData(form);
+    const codigo = String(data.get("codigo"));
+    const nombre = String(data.get("nombre")).trim();
+    const activo = data.get("activo") !== "no";
+    report("");
+    if (!nombre) return fail("Indica un nombre.");
+    wait(true);
+    fail("");
+    try {
+      const saved = await api(route, read, {
+        method: "PUT", parseJson: parseExact, signal: AbortSignal.timeout(30000),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tipo: kind, codigo, nombre, activo, revisionEsperada: editing?.revision ?? 0 }),
+      });
+      if (saved.codigo !== codigo || saved.tipo !== kind || saved.activo !== activo || saved.nombre !== nombre)
+        throw new Error();
+      reset();
+      report("Referencia guardada · " + codigo);
+    } catch (e) {
+      fail(e instanceof ApiError && e.status === 409 ? "Código existente o revisión desactualizada. Actualiza las referencias."
+        : "No se confirmó el cambio. Actualiza las referencias antes de reintentar.");
+    } finally { wait(false); }
+  }
+
+  const filtered = rows?.filter(r => r.tipo === kind &&
+    (r.codigo + " " + r.nombre).toLowerCase().includes(query.trim().toLowerCase()));
+  return <>
+    <div className="toolbar">
+      <h2>Referencias del catálogo</h2>
+      <button disabled={busy} onClick={close}>Volver a insumos</button>
+    </div>
+    {error && <p role="alert">{error}</p>}
+    {status && <p role="status">{status}</p>}
+    <div className="catalog-filters">
+      <label>Tipo de referencia<WrappedSelect value={kind} disabled={busy || !!editing} onChange={e => {
+        choose(e.target.value as Kind); search(""); report(""); fail("");
+      }}>
+        {Object.entries(families).map(([key, [name]]) => <option key={key} value={key}>{name}</option>)}
+      </WrappedSelect></label>
+      <label>Buscar referencia<input type="search" value={query} onChange={e => search(e.target.value)} /></label>
+      <button disabled={busy} onClick={() => { reset(); report(""); }}>Actualizar referencias</button>
+    </div>
+    {rows && <form key={kind + editing?.codigo} onSubmit={e => { e.preventDefault(); void save(e.currentTarget); }}>
+      <fieldset disabled={busy}>
+        <legend>{editing ? "Editar" : "Registrar"} · {label}</legend>
+        <div className="catalog-fields">
+          <label>Código de referencia<input name="codigo" required pattern={pattern} title={hint}
+            readOnly={!!editing} defaultValue={editing?.codigo} aria-describedby="ref-hint" />
+            <small id="ref-hint">{hint}</small></label>
+          <label>Nombre de referencia<input name="nombre" required maxLength={200} defaultValue={editing?.nombre} /></label>
+          {editing && <label>Estado de referencia<WrappedSelect name="activo" defaultValue={editing.activo ? "si" : "no"}>
+            <option value="si">Activa</option><option value="no">Inactiva</option>
+          </WrappedSelect></label>}
+        </div>
+        <div className="actions">
+          {editing && <button type="button" onClick={() => edit(undefined)}>Cancelar</button>}
+          <button className="primary">Guardar referencia</button>
+        </div>
+      </fieldset>
+    </form>}
+    {filtered && <p>{filtered.length} referencias · Las inactivas se conservan en el historial.</p>}
+    {filtered?.map(row => <article className="toolbar" key={row.codigo}>
+      <div><strong>{row.codigo} · {row.nombre}</strong><p>{row.activo ? "Activa" : "Inactiva"} · Revisión {row.revision}</p></div>
+      <button disabled={busy} onClick={() => { edit(row); fail(""); report(""); }}>Editar referencia {row.codigo}</button>
+    </article>)}
+  </>;
+}

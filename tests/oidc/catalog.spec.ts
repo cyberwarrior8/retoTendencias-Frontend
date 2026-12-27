@@ -27,6 +27,7 @@ test("catálogo institucional de solo lectura en móvil", async ({ page }, info)
   await page.emulateMedia({ colorScheme: "dark" });
   const button = await open(page, "planificador-b", "USER_B");
   await expect(page.getByText("30.00 DOP")).toBeVisible();
+  await expect(button("Gestionar referencias")).toHaveCount(0);
   await expect(button("Nuevo insumo")).toHaveCount(0);
   await expect(button("Importar archivo")).toHaveCount(0);
   await expect(button("Editar INS-0001")).toHaveCount(0);
@@ -128,4 +129,38 @@ test("una revisión obsoleta conserva la edición sin reenviar", async ({ page }
   await expect(page.getByLabel("Nombre del insumo")).toHaveValue("Nueva propuesta");
   await button("Actualizar lista y descartar cambios").click();
   await expect(page.getByText("Resma de papel", { exact: true })).toBeVisible();
+});
+
+test("GAP-03 · alta, selección, baja e historial de referencias", async ({ page }, info) => {
+  test.skip(!process.env.PACC_REFERENCIAS, "Usar tests/fixtures/referencias.py");
+  const button = await open(page);
+  await button("Gestionar referencias").click();
+  for (const [family, code] of [["unspsc", "10101010"], ["auxiliares", "A.10"], ["unidades", "UND"]]) {
+    await page.getByLabel("Tipo de referencia").selectOption(family);
+    await page.getByLabel("Código de referencia").fill(code);
+    await page.getByLabel("Nombre de referencia").fill("Referencia " + code);
+    await button("Guardar referencia").click();
+    await expect(button("Editar referencia " + code)).toBeEnabled();
+  }
+  await inspect(page, info, "referencias");
+  await button("Volver a insumos").click();
+  await button("Nuevo insumo").click();
+  await page.getByLabel("Código del insumo").fill("PRUEBA-GAP");
+  await page.getByLabel("Nombre del insumo").fill("Insumo de ensayo");
+  await page.getByLabel("UNSPSC").selectOption("10101010");
+  await page.getByLabel("Auxiliar presupuestario").selectOption("A.10");
+  await page.getByLabel("Unidad de medida").selectOption("UND");
+  await page.getByLabel("Precio de referencia").fill("1.00");
+  await button("Guardar insumo").click();
+  await expect(button("Editar PRUEBA-GAP")).toBeEnabled();
+  await button("Gestionar referencias").click();
+  await page.getByLabel("Tipo de referencia").selectOption("unidades");
+  await button("Editar referencia UND").click();
+  await page.getByLabel("Estado de referencia").selectOption("no");
+  await button("Guardar referencia").click();
+  await expect(page.getByText("Inactiva · Revisión 2")).toBeVisible();
+  await button("Volver a insumos").click();
+  await expect(page.getByText("UND · Sin vigencia")).toBeVisible();
+  await button("Nuevo insumo").click();
+  await expect(page.getByLabel("Unidad de medida").locator('option[value="UND"]')).toHaveCount(0);
 });
