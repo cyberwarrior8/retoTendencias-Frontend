@@ -1,13 +1,13 @@
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useState } from "react";
 import { dimensions, type Catalog, type Year } from "../api/budget";
-import { labels, name } from "../model/budget";
+import { hierarchy, labels, name } from "../model/budget";
 
 export function Classifiers({ catalog, year }: { catalog: Catalog; year: Year }) {
   const [kind, select] = useState<string>("partida");
   const [search, change] = useState("");
   const parent = kind === "actividad" ? "subprograma" : kind === "subprograma" ? "programa" : null;
-  const parents = new Map(catalog.items.filter(item => item.tipo === parent).map(item => [item.id, name(item)]));
+  const parents = new Map(catalog.items.filter(item => item.tipo === parent).map(item => [item.id, hierarchy(catalog.items, item)]));
   const rows = kind === "auxiliar"
     ? catalog.auxiliaries.map(item => ({ ...item, id: item.codigo, padreId: null }))
     : catalog.items.filter(item => item.tipo === kind);

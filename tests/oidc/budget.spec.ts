@@ -142,12 +142,21 @@ test("GAP-02 · ocho dimensiones, sustitución y clasificación con auxiliar", a
     await expect(page.getByText(/Cambio guardado para/)).toBeVisible();
   }
   const types = ["Partida", "Programa", "Subprograma", "Actividad", "Proyecto", "Fondo", "Fuente", "Financiador"];
+  const branch = "G2 · Programa → G2 · Subprograma";
   for (const type of types) {
     await manage(type.toLowerCase());
     await dialog.getByLabel("Código", { exact: true }).fill("G2");
     await dialog.getByLabel("Nombre", { exact: true }).fill(type);
     if (type === "Subprograma") await select("Programa").selectOption({ label: "G2 · Programa" });
-    if (type === "Actividad") await select("Subprograma").selectOption({ label: "G2 · Subprograma" });
+    if (type === "Actividad") await select("Subprograma").selectOption({ label: branch });
+    await save();
+  }
+  for (const type of ["Programa", "Subprograma", "Actividad"]) {
+    await manage(type.toLowerCase());
+    await dialog.getByLabel("Código", { exact: true }).fill(type === "Programa" ? "P2" : "G2");
+    await dialog.getByLabel("Nombre", { exact: true }).fill(type);
+    if (type === "Subprograma") await select("Programa").selectOption({ label: "P2 · Programa" });
+    if (type === "Actividad") await select("Subprograma").selectOption({ label: branch.replace("G2", "P2") });
     await save();
   }
   await manage("partida");
@@ -155,13 +164,15 @@ test("GAP-02 · ocho dimensiones, sustitución y clasificación con auxiliar", a
   await dialog.getByLabel("Nombre", { exact: true }).fill("Partida actual");
   await save(true);
   await manage("combinacion");
+  await expect(select("Actividad").locator("option")).toHaveText(["Selecciona una opción",
+    branch + " → G2 · Actividad", branch.replace("G2", "P2") + " → G2 · Actividad"]);
   await select("Auxiliar del catálogo").selectOption("211101");
   for (const type of types.filter(t => !["Programa", "Subprograma"].includes(t)))
-    await select(type).selectOption({ label: "G2 · " + type + (type === "Partida" ? " actual" : "") });
+    await select(type).selectOption({ label: type === "Actividad" ? branch + " → G2 · Actividad" : "G2 · " + type + (type === "Partida" ? " actual" : "") });
   await save();
   await page.reload();
   await manage("combinacion");
-  await expect(select("Registro").locator("option").last()).toContainText("211101 · G2 / G2 / G2 / G2 / G2 / G2");
+  await expect(select("Registro").locator("option").last()).toContainText("211101 · G2 / G2 → G2 → G2 / G2 / G2 / G2 / G2");
   await dialog.getByRole("button", { name: "Cancelar" }).click();
   await manage("partida");
   await select("Registro").selectOption({ label: "G2 · Partida actual" });

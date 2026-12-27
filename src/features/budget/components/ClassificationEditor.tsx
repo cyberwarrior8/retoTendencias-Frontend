@@ -4,7 +4,7 @@ import { usePortal } from "../../../shared/auth/context";
 import { Dialog } from "../../../shared/ui";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { dimensions, type BudgetService, type Catalog, type Classifier, type Year } from "../api/budget";
-import { labels, name } from "../model/budget";
+import { hierarchy, labels, name } from "../model/budget";
 
 type Kind = Classifier["tipo"];
 type Action = Kind | "combinacion";
@@ -52,7 +52,7 @@ export function ClassificationEditor({ service, catalog, year, done }: Props) {
     return <label key={type}>{labels[type]}
       <WrappedSelect required={type !== "proyecto"} name={fieldName} defaultValue={selected ?? ""}>
         <option value="">{type === "proyecto" ? "Sin proyecto" : "Selecciona una opción"}</option>
-        {items(type).map(row => <option key={row.id} value={row.id}>{name(row)}</option>)}
+        {items(type).map(row => <option key={row.id} value={row.id}>{hierarchy(catalog.items, row)}</option>)}
       </WrappedSelect>
     </label>;
   }
@@ -73,8 +73,11 @@ export function ClassificationEditor({ service, catalog, year, done }: Props) {
           <label>Registro<WrappedSelect value={target} onChange={e => { select(e.target.value); fail(""); }}>
             <option value="">Crear registro</option>
             {combo ? catalog.links.map(c => <option key={c.clasificacionId} value={c.clasificacionId}>
-              {c.codigoAuxiliar} · {parts.map(type => items(type).find(i => i.id === c[`${type}Id`])?.codigo ?? "—").join(" / ")}
-            </option>) : items(kind).map(row => <option key={row.id} value={row.id}>{name(row)}</option>)}
+              {c.codigoAuxiliar} · {parts.map(type => {
+                const item = items(type).find(i => i.id === c[`${type}Id`]);
+                return item ? hierarchy(catalog.items, item, true) : "—";
+              }).join(" / ")}
+            </option>) : items(kind).map(row => <option key={row.id} value={row.id}>{hierarchy(catalog.items, row)}</option>)}
           </WrappedSelect></label>
           <div key={kind + "/" + target} className="budget-filters">
             {combo ? <>
