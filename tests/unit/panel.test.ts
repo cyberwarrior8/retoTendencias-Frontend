@@ -98,10 +98,16 @@ test("la sesión se compara antes y después de consultar y la URL solo usa los 
 });
 
 test("el conteo de líneas es entero, no negativo y concilia con ambos desgloses", () => {
-  for (const n of [-1, "2", 0.1, null, undefined, 2 ** 53]) {
+  for (const n of [-1, "-1", "2.1", "02", "", " 2", "2e3", 0.1, null, undefined, 2147483648, "2147483648"]) {
     const invalid = { ...total, lineasPendientesInicio: n };
     expect(() => readPanel({ ...row, total: invalid, trimestres: [{ trimestre: 3, total: invalid }],
       departamentos: [{ ...dept, total: invalid }] }, chosen, filters)).toThrow();
+  }
+  for (const n of ["0", "2", "2147483647"]) {
+    const quoted = { ...total, lineasPendientesInicio: n };
+    const actual = readPanel({ ...row, total: quoted, trimestres: [{ trimestre: 3, total: quoted }],
+      departamentos: [{ ...dept, total: quoted }] }, chosen, filters);
+    expect(actual.total.lineasPendientesInicio).toBe(Number(n));
   }
   const altered = { ...total, lineasPendientesInicio: 1 };
   expect(() => readPanel({ ...row, trimestres: [{ trimestre: 3, total: altered }] }, chosen, filters)).toThrow();
