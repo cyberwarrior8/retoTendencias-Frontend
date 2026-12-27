@@ -62,6 +62,10 @@ test.describe("Cabeceras en una base desechable", () => {
     const fund = ui.select("Fuente");
     const owner = ui.select("Responsable");
     await expect(year).toBeFocused();
+    await expect(year).toHaveAccessibleDescription("Selecciona un valor. Selecciona el ejercicio fiscal.");
+    await expect(period).toHaveAccessibleDescription(/periodo abierto/);
+    await expect(year).toHaveValue("");
+    await expect(period).toHaveValue("");
     await year.selectOption({ index: 1 });
     const annual = await year.inputValue();
     for (const field of [period, project, fund, area, owner]) await field.selectOption({ index: 1 });

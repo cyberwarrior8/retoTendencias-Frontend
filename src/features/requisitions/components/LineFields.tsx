@@ -10,9 +10,11 @@ export function LineFields({ line, currency, editable, dirty, issue, update }: P
   const annual = !result ? line.importeAnual : result.field ? "—" : amount(result.annual);
   function field(name: Field) {
     const invalid = issue?.field === name;
+    const hint = "line-hint-" + (name.startsWith("cantidad") ? "quantity" : name);
+    const description = [invalid && "line-feedback", editable && hint].filter(Boolean).join(" ");
     return {
       name, value: line[name] ?? "", readOnly: !editable, "aria-invalid": invalid,
-      "aria-describedby": invalid ? "line-feedback" : undefined,
+      "aria-describedby": description || undefined,
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => update(name, e.target.value),
     };
   }
@@ -26,11 +28,24 @@ export function LineFields({ line, currency, editable, dirty, issue, update }: P
       <div><dt>Unidad</dt><dd>{line.codigoUnidad}</dd></div>
     </dl>
     <div className="line-fields">
-      <label>Rubro<input {...field("rubro")} required /></label>
-      <label>Precio unitario ({currency})<input {...field("precioUnitario")} inputMode="decimal" required /></label>
+      <div>
+        <label>Rubro<input {...field("rubro")} required /></label>
+        {editable && <small className="draft-hint" id="line-hint-rubro">Ej. Materiales de oficina</small>}
+      </div>
+      <div>
+        <label>Precio unitario ({currency})<input {...field("precioUnitario")} inputMode="decimal" required /></label>
+        {editable && <small className="draft-hint" id="line-hint-precioUnitario">
+          Ej. 1250.50. Usa punto decimal y hasta 2 decimales.
+        </small>}
+      </div>
     </div>
     <label>Descripción técnica<textarea {...field("descripcionTecnica")} /></label>
-    {editable && <small>Usa punto decimal. Hasta dos decimales para el precio y cuatro para las cantidades.</small>}
+    {editable && <small className="draft-hint" id="line-hint-descripcionTecnica">
+      Ej. Papel A4 blanco, 80 g/m², resma de 500 hojas.
+    </small>}
+    {editable && <small id="line-hint-quantity">
+      Cantidades de T1 a T4. Ej. 12.5. Usa punto decimal y hasta 4 decimales. Escribe 0 si no se requiere en ese trimestre.
+    </small>}
     <div className="line-quarters">
       {quarters.map(q => <div key={q}>
         <label>Cantidad T{q}<input {...field(`cantidadT${q}`)} inputMode="decimal" required /></label>
