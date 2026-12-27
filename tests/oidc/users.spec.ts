@@ -125,6 +125,36 @@ test("RF-002 y RF-003 · la invitación guarda el acceso inicial sin concederlo 
   await expect(detail).not.toContainText("al activar");
 });
 
+test("al corregir el acceso inicial se retira solo el error de permisos", async ({ page }) => {
+  test.skip(mode !== "online", "Solo en el entorno desechable");
+  const { button } = await open(page);
+  await button("Invitar usuario").click();
+  await page.getByLabel("Nombre").fill("Cuenta de ensayo");
+  await page.getByLabel("Correo electrónico").fill("seleccion@example.invalid");
+  await page.getByLabel("Departamento").selectOption("11");
+  const role = page.getByRole("combobox", { name: "Rol", exact: true });
+  const select = async () => {
+    await role.selectOption("consultor");
+    await page.getByRole("checkbox", { name: "Usuarios · consultar" }).check();
+  };
+  await select();
+  const alert = page.getByRole("alert");
+  for (const field of ["permisos", "correo"]) {
+    await page.route("**/api/v1/usuarios", route => route.fulfill({ status: 422,
+      json: { errors: { [field]: ["Revisa " + field] } } }), { times: 1 });
+    await button("Enviar invitación").click();
+    await expect(alert).toHaveText("Revisa " + field);
+    await role.selectOption("");
+    if (field === "permisos") {
+      await expect(alert).toHaveCount(0);
+      await expect(page.locator(".permission-set")).toHaveCount(0);
+      await select();
+    } else {
+      await expect(alert).toHaveText("Revisa correo");
+    }
+  }
+});
+
 test("RF-003 · cambiar rol, leer como consultor, retirar permisos y bloquear", async ({ page, browser }, info) => {
   test.skip(mode !== "online", "Solo en el entorno desechable con Mailpit");
   const { button, detail, confirm, planner, consultant } = await open(page);
