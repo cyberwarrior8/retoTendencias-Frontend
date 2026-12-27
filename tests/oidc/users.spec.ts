@@ -92,6 +92,7 @@ test("RF-002 y RF-003 · la invitación guarda el acceso inicial sin concederlo 
   await page.getByLabel("Departamento").selectOption("11");
   const role = page.getByRole("combobox", { name: "Rol", exact: true });
   await expect(role).toHaveValue("");
+  await expect(page.locator(".invitation-help")).toContainText("incluso antes del primer acceso");
   await role.selectOption("consultor");
   await page.getByRole("checkbox", { name: "Usuarios · consultar" }).check();
   await role.selectOption("planificador");
@@ -163,6 +164,21 @@ test("asigna, edita y retira el acceso de una invitación existente sin otro env
   await button("Editar rol y permisos").click();
   await expect(role).toHaveValue("planificador");
   await inspect(page, info, "editar-acceso-inicial-movil");
+  await button("Cancelar").click();
+  await page.route("**/api/v1/roles", async route => {
+    const response = await route.fetch();
+    const roles = await response.json();
+    const planner = roles.find((row: { rol: string }) => row.rol === "planificador");
+    planner.permisos = planner.permisos.filter((item: string) => item !== "requerimientos.editar");
+    await route.fulfill({ response, json: roles });
+  }, { times: 1 });
+  const refreshed = page.waitForResponse("**/api/v1/roles");
+  await button("Actualizar").click();
+  await refreshed;
+  await button("Editar rol y permisos").click();
+  await expect(page.locator(".user-editor [role=status]")).toContainText("La matriz cambió");
+  await expect(page.getByRole("checkbox", { name: "Requerimientos · consultar" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Requerimientos · editar" })).toHaveCount(0);
   await page.route("**/api/v1/usuarios/*/acceso-inicial", route =>
     route.fulfill({ status: 409, json: { code: "REVISION_OBSOLETA" } }), { times: 1 });
   await button("Guardar acceso inicial").click();

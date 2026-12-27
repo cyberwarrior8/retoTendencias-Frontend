@@ -167,11 +167,12 @@ it("escribe el acceso inicial por separado y conserva la revisión al asignar y 
     .mockResolvedValueOnce(Response.json({ ...planner, ...access, revision: "6" }));
   vi.stubGlobal("fetch", fetch);
   const endpoint = service();
-  const revised = await endpoint.assign(invited, access);
+  const revised = await endpoint.assign(invited, { ...access, ambitoEsperado: "departamento" });
   await endpoint.assign(revised, { rol: "sin_rol", permisos: [] });
   await endpoint.assign(planner, access);
   expect(fetch.mock.calls.map(([url]) => url.pathname.split("/").pop()))
     .toEqual(["acceso-inicial", "acceso-inicial", "permisos"]);
-  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ ...access, revisionEsperada: "5" });
-  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ rol: "sin_rol", permisos: [], revisionEsperada: "6" });
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ ...access, revisionEsperada: "5", ambitoEsperado: "departamento" });
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ rol: "sin_rol", permisos: [], revisionEsperada: "6", ambitoEsperado: null });
+  expect(JSON.parse(fetch.mock.calls[2][1].body)).toEqual({ ...access, revisionEsperada: "5" });
 });

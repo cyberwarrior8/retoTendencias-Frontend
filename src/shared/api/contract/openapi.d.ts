@@ -2140,6 +2140,13 @@ export interface components {
             /** Format: int64 */
             repeticiones: number | string;
         };
+        EdicionAccesoInicial: {
+            rol: string;
+            permisos: string[];
+            /** Format: int64 */
+            revisionEsperada: number | string;
+            ambitoEsperado: null | string;
+        };
         EdicionUsuario: {
             nombre: string;
             /** Format: int64 */
@@ -4211,7 +4218,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AsignacionRol"];
+                "application/json": components["schemas"]["EdicionAccesoInicial"];
             };
         };
         responses: {

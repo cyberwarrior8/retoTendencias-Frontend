@@ -24,10 +24,13 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
     departamentoId: user?.departamentoId ?? (data.departments.length === 1 ? data.departments[0].id : ""),
   });
   const editingInvitation = edit.kind === "grant" && edit.user.estado === "invitado";
-  const current = editingInvitation ? edit.user.accesoInicial : user;
-  const [grant, setGrant] = useState<Grant>({
-    rol: current && current.rol !== "sin_rol" ? current.rol : "", permisos: current?.permisos ?? [],
-  });
+  const initial = editingInvitation ? edit.user.accesoInicial : null;
+  const available = roles.find(item => item.rol === initial?.rol);
+  const retained = initial?.permisos.filter(permission => available?.permisos.includes(permission)) ?? [];
+  const adjusted = initial && (!available || retained.length !== initial.permisos.length);
+  const [grant, setGrant] = useState<Grant>(() => editingInvitation
+    ? { rol: available?.rol ?? "", permisos: retained }
+    : { rol: user && user.rol !== "sin_rol" ? user.rol : "", permisos: user?.permisos ?? [] });
   const role = roles.find(item => item.rol === grant.rol);
   const [local, invalid] = useState<Problem>();
   const failure = local ?? issue;
@@ -69,7 +72,7 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
       if (!grant.permisos.length || !grant.permisos.every(permission => role.permisos.includes(permission)))
         return invalid({ message: "Elige al menos un permiso de este rol.", field: "permisos" });
     }
-    if (edit.kind === "grant") save(grant);
+    if (edit.kind === "grant") save(editingInvitation ? { ...grant, ambitoEsperado: role?.ambito } : grant);
     else save({ ...profile, nombre: profile.nombre.trim(), correo: profile.correo.trim(),
       ...(inviting && role && { accesoInicial: grant }) });
   }
@@ -104,6 +107,8 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
       {edit.kind === "grant" && <p>{editingInvitation
         ? "Los permisos se aplicarán al activar la cuenta. Se conservará el enlace y no se enviará otro correo."
         : "Se sustituirá la asignación actual. Para retirar todos los permisos usa «Retirar permisos» en la cuenta."}</p>}
+      {adjusted && <p role="status">La matriz cambió. Se excluyeron las opciones que ya no están disponibles.
+        Revisa el rol y los permisos antes de guardar.</p>}
       {(edit.kind === "grant" || inviting) && <>
         <label>Rol
           <WrappedSelect {...field("rol")} value={grant.rol} required={!inviting}
@@ -114,7 +119,7 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
         </label>
         {inviting && <small className="invitation-help">
           {role ? "Los permisos se activarán al iniciar sesión por primera vez."
-            : "Puedes elegir un rol ahora o asignarlo después del primer acceso."}
+            : "Puedes elegir un rol ahora o más adelante, incluso antes del primer acceso."}
         </small>}
         {role && <fieldset className="permission-set" tabIndex={-1} aria-describedby={failure?.field === "permisos" ? "user-error" : undefined}>
           <legend>Permisos de {display(role.rol)}</legend>
