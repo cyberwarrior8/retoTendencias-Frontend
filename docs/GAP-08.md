@@ -8,7 +8,7 @@ AC-01, AC-02 y AC-06 · [DOC-02-01 y DOC-05-02](https://github.com/Camelliafara/
 
 ## Lote B · Institución nueva GAP08
 
-En la corrida del 27 de diciembre de 2026, institución 304, lote `659b0bb9-4a22-4287-9bae-81d063aec598`, versión 1, corte 02:01:28 UTC, control `d028967d-8d8c-46bc-8bb4-2fb562b2ae60`.
+En la corrida del 27 de diciembre de 2026, institución 304, lote `682361ce-7796-4e19-b7db-c589423f7f00`, versión 1, corte 02:06:17 UTC, control `592e10f3-527e-4dda-9342-6c005a8b2de6`. La línea `ec433d7f-ea29-4e7c-be77-80b96cae56e5` aportó los cuatro orígenes a los grupos 1, 2, 3 y 4 del ensayo.
 
 La plataforma crea la institución y el ejercicio en el portal. El directorio temporal de arranque vincula el administrador sintético a la institución recién creada. No se copia la configuración de 101. El administrador crea dirección, departamento y unidad, invita a las cinco cuentas y asigna sus perfiles desde el portal. Las invitaciones se reciben en Mailpit. Se confirman en Keycloak y se activa cada sesión en la API antes de otorgar permisos. El área queda a cargo del director.
 
@@ -36,9 +36,11 @@ $env:PACC_TEST_RELEASE = '1'
 $env:PACC_GATEWAY = '1'
 $env:PACC_BROWSER = 'msedge'
 $env:NO_PROXY = 'localhost,127.0.0.1'
-New-Item -ItemType Directory -Force -Path test-results, ../retoB/.local | Out-Null
+New-Item -ItemType Directory -Force -Path test-results | Out-Null
+python -B ../retoB/infra/dev.py init
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
 python -B ../reto-skill/orchestration/ensayo/conciliar.py --backend ../retoB --evidencia "test-results/piloto-$([guid]::NewGuid()).json"
 python -B tests/fixtures/recorrido.py ../retoB
 ```
 
-El piloto requiere la revisión indicada de la skill. El recorrido adicional crea su propio entorno temporal. En otros sistemas elegir un canal de Chromium instalado. Las pruebas son locales y sintéticas. Siguen pendientes UAT con usuarios, interoperabilidad operativa, disponibilidad institucional y la definición de DEC-10. La aceptación académica corresponde a Raimond.
+En una copia nueva, `init` prepara `.local/dev.env` para Docker Compose y el directorio de trabajo de los servicios. No publicar ese archivo ni el realm de desarrollo. El piloto requiere la revisión indicada de la skill. El recorrido adicional crea su propio entorno temporal. En otros sistemas elegir un canal de Chromium instalado. Las pruebas son locales y sintéticas. Siguen pendientes UAT con usuarios, interoperabilidad operativa, disponibilidad institucional y la definición de DEC-10. La aceptación académica corresponde a Raimond.
