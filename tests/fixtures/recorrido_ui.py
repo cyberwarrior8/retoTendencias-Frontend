@@ -18,19 +18,15 @@ def login(browser, origin, issuer, route, user, password):
     page = browser.new_page()
     page.set_default_timeout(10000)
     page.goto(origin + ("/plataforma" if user == "plataforma" else "/") + "#" + route)
-    if user != "plataforma":
-        field(page, "Institución").fill("GAP08")
-        expect(page.get_by_text("Institución verificada", exact=True)).to_be_visible()
-    field(page, "Usuario o correo electrónico").fill(user)
-    button(page, "Iniciar sesión").click()
     page.locator("#password").wait_for()
     if not page.url.startswith(issuer + "/"):
         raise RuntimeError("Emisor de ensayo inesperado")
-    if not page.locator("#username").is_visible():
-        button(page, "Restart login").click()
-    page.locator("#username").fill(user)
-    page.locator("#password").fill(password)
-    page.locator("#kc-login").click()
+    if user != "plataforma":
+        field(page, "Institución").fill("GAP08")
+        expect(page.locator("#verified")).to_be_visible()
+    field(page, "Usuario o correo electrónico").fill(user)
+    field(page, "Contraseña").fill(password)
+    button(page, "Iniciar sesión").click()
     expect(page.locator("header")).to_be_visible(timeout=15000)
     page.goto(origin + "/#" + route if user != "plataforma" else origin + "/plataforma#" + route)
     return page
