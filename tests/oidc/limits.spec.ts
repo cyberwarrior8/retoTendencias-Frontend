@@ -1,0 +1,59 @@
+import { expect, test, type Page } from "@playwright/test";
+import { access } from "./support";
+
+const phase = process.env.PACC_TECHOS;
+const row = (page: Page, name: string) => page.getByRole("article", { name, exact: true });
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+async function open(page: Page, admin = true) {
+  await page.goto("/#techos");
+  await access(page, admin ? "admin-a" : "planificador-a", admin ? "ADMIN_A" : "USER_A");
+  await page.getByRole("combobox", { name: "Ejercicio fiscal" }).selectOption("1001");
+  await expect(row(page, "Institución")).toBeVisible();
+}
+async function save(page: Page, value: string) {
+  await page.getByLabel("Monto del techo").fill(value);
+  await button(page, "Guardar techo").click();
+}
+
+test("GAP-01 · alta de los cuatro ámbitos por el portal", async ({ page }) => {
+  test.skip(phase !== "crear");
+  await open(page);
+  for (const name of ["Institución", "Departamento", "Proyecto", "Proyecto por fuente"]) {
+    if (name === "Proyecto") await page.getByLabel("Proyecto", { exact: true }).selectOption(process.env.PACC_PROJECT!);
+    if (name === "Proyecto por fuente")
+      await page.getByLabel("Fuente de financiamiento").selectOption(process.env.PACC_SOURCE!);
+    const card = row(page, name);
+    await card.getByRole("button", { name: "Crear techo" }).click();
+    await save(page, "100,00");
+    await expect(card.getByRole("button", { name: "Ajustar techo" })).toBeVisible();
+    await expect(card).toContainText("100.00");
+  }
+});
+
+test("GAP-01 · reserva, reducción rechazada, ajuste y revisión obsoleta", async ({ page, browser, baseURL }) => {
+  test.skip(phase !== "ajustar");
+  const other = await browser.newPage({ baseURL });
+  try {
+    await Promise.all([open(page), open(other)]);
+    for (const current of [page, other]) {
+      await expect(row(current, "Institución")).toContainText("40.00");
+      await row(current, "Institución").getByRole("button", { name: "Ajustar techo" }).click();
+    }
+    await save(page, "50");
+    await expect(page.getByRole("alert")).toContainText("importe reservado");
+    await save(page, "120");
+    await expect(row(page, "Institución")).toContainText("60.00");
+    await save(other, "150");
+    await button(other, "Cerrar y actualizar").click();
+    await expect(row(other, "Institución")).toContainText("120.00");
+    await page.reload();
+    await expect(row(page, "Institución")).toContainText("60.00");
+  } finally { await other.close(); }
+});
+
+test("GAP-01 · consulta sin controles de edición", async ({ page }) => {
+  test.skip(phase !== "ajustar");
+  await open(page, false);
+  await expect(button(page, "Ajustar techo")).toHaveCount(0);
+  await expect(button(page, "Crear techo")).toHaveCount(0);
+});
