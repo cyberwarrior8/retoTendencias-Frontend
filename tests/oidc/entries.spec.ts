@@ -36,7 +36,9 @@ test("solo habilita una institución verificada y descarta respuestas anteriores
   await expect(page.locator("#verified")).toBeVisible();
   await expect(login).toBeEnabled();
   await expect(company).toHaveAccessibleDescription("Institución verificada");
-  await expect(page.locator("#institution-status")).toHaveCSS("position", "absolute");
+  await expect(page.locator("#institution-status")).toHaveAttribute("aria-label", "Institución verificada");
+  await expect(page.locator("#company")).toHaveText("Institución");
+  await expect(page.getByText("Institución verificada", { exact: true })).toHaveCount(0);
   await page.screenshot({ path: "test-results/verificada.png" });
   await page.route(route, r => r.abort(), { times: 1 });
   await login.click();
@@ -220,4 +222,19 @@ test("un error de contraseña conserva la entrada institucional y el destino", a
   await expect(page.locator("#institution")).toBeVisible();
   await access(page, "planificador-a", "USER_A");
   await expect(page.locator("h1")).toHaveText("Mis requerimientos");
+});
+
+test("la plataforma conserva su entrada al cambiar de cuenta y al salir desde la raíz", async ({ page }) => {
+  await page.goto("/plataforma#instituciones");
+  await access(page, "plataforma", "PLATFORM");
+  await page.goto("/#instituciones");
+  await page.getByRole("button", { name: "Cambiar cuenta" }).click();
+  const portal = page.locator("main[data-portal]");
+  await expect(portal).toHaveAttribute("data-entry", "platform");
+  await expect(page.locator("#institution")).toHaveCount(0);
+  await access(page, "plataforma", "PLATFORM");
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await page.locator("#kc-logout").click();
+  await expect(portal).toHaveAttribute("data-entry", "platform");
+  await expect(page.locator("#institution")).toHaveCount(0);
 });

@@ -110,6 +110,8 @@ export function SessionProvider({ manager, base }: Props) {
         sessionStorage.setItem(entryKey, entry);
         history.replaceState(null, "", (platform ? "/plataforma" : "/") + destination(resumed?.target));
       }
+      if (!callback && platform && !requested)
+        history.replaceState(null, "", "/plataforma" + destination(location.hash));
       if (!user.access_token || !user.expires_at || user.expired)
         return invalidate("expired");
       if (entry.startsWith("seleccion.")) {
@@ -150,9 +152,11 @@ export function SessionProvider({ manager, base }: Props) {
     const target = destination(location.hash);
     try {
       if (!empty) await manager.removeUser();
-      if (exit) await manager.signoutRedirect();
+      const platform = explicitEntry(location.pathname) === "plataforma";
+      if (exit) await manager.signoutRedirect({
+        post_logout_redirect_uri: location.origin + (platform ? "/plataforma" : "/"),
+      });
       else {
-        const platform = explicitEntry(location.pathname) === "plataforma";
         const reference = platform ? "plataforma" : crypto.randomUUID();
         await manager.signinRedirect({
           state: { entry: platform ? reference : "seleccion." + reference, target },
