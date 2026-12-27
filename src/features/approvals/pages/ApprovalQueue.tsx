@@ -1,3 +1,4 @@
+import { useFiscalRefresh } from "../../periods";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { Pager } from "../../../shared/ui";
@@ -30,6 +31,8 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
     return same && !lifetime.signal.aborted;
   }, [service, lifetime, refreshAccess]);
 
+  const [tick, check] = useState(0);
+  useFiscalRefresh(() => check(n => n + 1));
   useEffect(() => () => lifetime.abort(), [lifetime]);
   useEffect(() => {
     if (!queue) return;
@@ -37,11 +40,15 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
     async function load() {
       if (!await verify() || !active) return;
       const result = await service.queue();
-      if (active) show(result);
+      if (active) {
+        show(result);
+        fail(false);
+        select(current => Math.min(current, Math.max(1, Math.ceil(result.length / size))));
+      }
     }
     load().catch(() => { if (active) fail(true); });
     return () => { active = false; };
-  }, [attempt, service, verify, queue?.state]);
+  }, [attempt, service, verify, queue?.state, tick]);
 
   useEffect(() => { if (attempt) heading.current?.focus(); }, [attempt]);
   if (!queue) return <p role="alert">Tu perfil no admite la consulta de aprobaciones.</p>;
@@ -55,7 +62,9 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
     refresh(n => n + 1);
   }
 
-  if (opened) return <DecisionPanel entry={opened} service={service} verify={verify} warn={warn} close={reload} />;
+  const current = opened && !error && rows?.find(row => row.requerimientoId === opened.requerimientoId &&
+    row.revisionActual === opened.revisionActual);
+  if (opened) return <DecisionPanel entry={opened} period={current ? current.estadoPeriodo : undefined} service={service} verify={verify} warn={warn} close={reload} />;
 
   const matching = rows?.filter(r => [r.requerimientoId, r.anio, r.departamentoId, r.periodoId]
     .some(text => String(text).toLowerCase().includes(filter.trim().toLowerCase())));
@@ -91,6 +100,7 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
       <article key={row.requerimientoId} className="approval-entry">
         <div>
           <strong>{row.anio} · Departamento {row.departamentoId} · Periodo {row.periodoId}</strong>
+          {row.estadoPeriodo !== "abierto" && <small>Periodo {row.estadoPeriodo}. Solo consulta.</small>}
           <small>{reviewStates[row.estado]} · Revisión {row.revisionActual} · ID {row.requerimientoId}</small>
         </div>
         <div className="approval-amount">

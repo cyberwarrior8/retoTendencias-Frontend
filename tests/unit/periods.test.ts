@@ -13,9 +13,9 @@ const year = { ejercicioId: "1001", anio: 2026, moneda: "DOP" };
 const dates = { desde: "2026-01-01", hasta: "2026-12-31" };
 const open: Period = {
   ...year, ...dates, periodoId: "9007199254740993", tenantId: "101", revision: "2", estado: "abierto",
-  enPlazo: true, admiteCaptura: true, zonaHoraria: "America/Santo_Domingo", acciones: ["suspender", "cerrar"],
+  enPlazo: true, admiteCaptura: true, zonaHoraria: "America/Santo_Domingo", acciones: ["suspender"],
 };
-const closed: Period = { ...open, revision: "3", estado: "cerrado", acciones: ["reabrir"], admiteCaptura: false };
+const closed: Period = { ...open, revision: "3", estado: "cerrado", acciones: [], admiteCaptura: false };
 function service() {
   const api = createClient("https://example.invalid/api/v1", "demo", new AbortController().signal, vi.fn());
   return calendar(api, admin, new AbortController().signal);
@@ -29,7 +29,8 @@ it("permite la consulta departamental y exige alcance institucional al administr
   expect(navigation(admin.permisos, "#periodos", true).current).toBeUndefined();
   expect(readPeriod(open, planner).acciones).toEqual([]);
   expect(readPeriod(open, { ...admin, departamentoId: "11" }).acciones).toEqual([]);
-  expect(readPeriod({ ...open, acciones: ["cerrar"] }, admin).acciones).toEqual(["cerrar"]);
+  expect(() => readPeriod({ ...open, acciones: ["cerrar"] }, admin)).toThrow();
+  expect(readPeriod(open, admin).acciones).toEqual(["suspender"]);
 });
 
 it("mantiene la fecha civil desde el ejercicio 0001 hasta el 9999, con años bisiestos", () => {
@@ -45,9 +46,9 @@ it("mantiene la fecha civil desde el ejercicio 0001 hasta el 9999, con años bis
   expect(validate(year, { desde: dates.hasta, hasta: dates.desde })?.field).toBe("hasta");
 });
 
-it("separa el estado administrativo del plazo fiscal decidido por el servidor", () => {
-  const outside = readPeriod({ ...open, enPlazo: false, admiteCaptura: false }, admin);
-  expect(availability(outside)).toContain("fuera del plazo");
+it("respeta la fecha efectiva del servidor y los cierres anticipados", () => {
+  const outside = readPeriod({ ...open, estado: "programado", acciones: [], enPlazo: false, admiteCaptura: false }, admin);
+  expect(availability(outside)).toContain("fecha de inicio");
   expect(availability(open)).toContain("habilitada");
   expect(availability(closed)).toContain("cerrado");
   expect(difference(open, outside)).toContain("vigencia");
@@ -62,21 +63,23 @@ it("descarta respuestas de otro ámbito y combinaciones de calendario incompatib
   expect(() => readYear({ ...year, anio: 10000 })).toThrow();
 });
 
-it("envía el ejercicio y las fechas civiles al crear y solo la acción y la revisión al cambiar", async () => {
-  const created = { ...open, estado: "creado", revision: "1", acciones: ["abrir"], admiteCaptura: false };
+it("envía el ejercicio y las fechas civiles al crear y el motivo al suspender", async () => {
+  const created = { ...open, revision: "1" };
+  const paused = { ...open, estado: "suspendido", acciones: ["reanudar"], admiteCaptura: false };
   const fetch = vi.fn().mockResolvedValueOnce(Response.json(created))
-    .mockResolvedValueOnce(new Response(JSON.stringify(open).replace('"9007199254740993"', "9007199254740993")))
+    .mockResolvedValueOnce(new Response(JSON.stringify(paused).replace('"9007199254740993"', "9007199254740993")))
     .mockResolvedValueOnce(Response.json(closed));
   vi.stubGlobal("fetch", fetch);
   const state = service();
   const saved = await state.create(year, dates);
-  const opened = await state.change(saved, "abrir");
+  expect(() => state.change(saved, "suspender", " ")).toThrow();
+  const opened = await state.change(saved, "suspender", " Revisión interna ");
   expect(opened.periodoId).toBe(open.periodoId);
   const latest = await state.current(opened);
   expect(latest.estado).toBe("cerrado");
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ ejercicioId: "1001", ...dates });
   expect(fetch.mock.calls[1][0].pathname).toBe("/api/v1/periodos/9007199254740993/estado");
-  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ accion: "abrir", revisionEsperada: "1" });
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ accion: "suspender", revisionEsperada: "1", motivo: "Revisión interna" });
   expect(fetch.mock.calls[2][0].pathname).toBe("/api/v1/periodos/9007199254740993");
 });
 
@@ -84,8 +87,8 @@ it("descarta una lista de otro ejercicio y una transición sin nueva revisión",
   vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json([{ ...open, ejercicioId: "3001" }]))
     .mockResolvedValueOnce(Response.json({ ...closed, revision: open.revision })));
   await expect(service().periods(year)).rejects.toThrow();
-  await expect(service().change(open, "cerrar")).rejects.toThrow();
-  expect(() => service().change(closed, "suspender")).toThrow();
+  await expect(service().change(open, "suspender", "Revisión")).rejects.toThrow();
+  expect(() => service().change(closed, "suspender", "Revisión")).toThrow();
   expect(problem(new ApiError(409, { code: "REVISION_OBSOLETA" })).reload).toBe(true);
   expect(problem(new ApiError(409, { code: "PERIODO_EXISTENTE" })).field).toBe("desde");
 });

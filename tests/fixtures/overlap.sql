@@ -22,5 +22,5 @@ BEGIN
 END $$;
 
 CREATE TRIGGER qa_esperar_captura AFTER UPDATE OF estado ON pacc.periodo
-    FOR EACH ROW WHEN (NEW.tenant_id=101 AND NEW.estado='cerrado')
+    FOR EACH ROW WHEN (NEW.tenant_id=101 AND NEW.estado='suspendido')
     EXECUTE FUNCTION pacc.qa_esperar_captura();

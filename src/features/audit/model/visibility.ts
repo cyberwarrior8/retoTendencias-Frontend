@@ -7,7 +7,7 @@ const amounts = new Set(["revision", "anio", "ejercicioId", "periodoId", "depart
   "fuenteId", "areaId", "numeroLineas", "filas", "montoAnual", "monto", "disponible", "reservado", "total"]);
 const flags = new Set(["activa", "activo", "tieneLogo"]);
 const states = new Set(["activo", "invitado", "bloqueado", "desactivado", "ACTIVO", "INACTIVO", "abierto",
-  "cerrado", "suspendido", "creado", "borrador", "en_revision", "observado", "corregido", "aprobado_area",
+  "cerrado", "suspendido", "programado", "creado", "borrador", "en_revision", "observado", "corregido", "aprobado_area",
   "aprobado_presupuesto", "rechazado", "consolidado", "aprobado_autoridad", "publicado", "iniciado"]);
 const roles = new Set(["sin_rol", "planificador", "director", "presupuesto", "autoridad", "consultor",
   "auditor", "administrador", "compras"]);

@@ -2,6 +2,10 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { access } from "./support";
 
+const fiscal = process.env.PACC_YEAR ?? "2026";
+const exercise = process.env.PACC_EXERCISE ?? "1001";
+const interval = "01/01/" + fiscal + " – 31/12/" + fiscal;
+
 async function inspect(page: Page, info: TestInfo, name: string) {
   await page.screenshot({ path: info.outputPath(name + ".png"), fullPage: !await page.getByRole("dialog").isVisible() });
   expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
@@ -11,23 +15,25 @@ async function inspect(page: Page, info: TestInfo, name: string) {
 
 async function calendar(page: Page, user = "admin-a", key = "ADMIN_A") {
   page.setDefaultTimeout(10_000);
-  await page.goto("http://localhost:5173/#periodos");
+  await page.goto(test.info().project.use.baseURL + "/#periodos");
   await access(page, user, key);
   const year = page.getByRole("combobox", { name: "Ejercicio fiscal" });
   await expect(year).toBeEnabled();
-  const id = user === "planificador-b" ? "2001" : "1001";
+  const id = user === "planificador-b" ? "2001" : exercise;
   if (await year.inputValue() !== id) {
     await year.selectOption(id);
     await expect(year).toBeEnabled();
     await expect(year).toHaveValue(id);
   }
-  const row = page.getByRole("article", { name: "01/01/2026 – 31/12/2026" });
+  const row = page.getByRole("article", { name: interval });
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const from = page.getByLabel("Desde", { exact: true });
   const to = page.getByLabel("Hasta", { exact: true });
   async function change(action: string, status = 200) {
     await row.getByRole("button", { name: action, exact: true }).click();
     await expect(page.getByRole("dialog")).toHaveAccessibleName(action + " periodo");
+    await expect(button("Confirmar")).toBeDisabled();
+    await page.getByLabel("Motivo del cambio").fill("Verificación administrativa");
     const response = page.waitForResponse(res => res.request().method() === "PUT" && res.url().endsWith("/estado"));
     await button("Confirmar").click();
     expect((await response).status()).toBe(status);
@@ -38,28 +44,28 @@ async function calendar(page: Page, user = "admin-a", key = "ADMIN_A") {
 
 test("RF-007 · estados, dos administradores y comprobación del planificador", async ({ page, browser }, info) => {
   const admin = await calendar(page);
-  await admin.from.fill("2026-12-31");
-  await admin.to.fill("2026-01-01");
+  await admin.from.fill(fiscal + "-12-31");
+  await admin.to.fill(fiscal + "-01-01");
   await admin.button("Crear periodo").click();
   await expect(admin.to).toBeFocused();
   await expect(page.getByRole("alert")).toContainText("igual o posterior");
-  await admin.from.fill("2026-01-01");
-  await admin.to.fill("2026-12-31");
+  await admin.from.fill(fiscal + "-01-01");
+  await admin.to.fill(fiscal + "-12-31");
   await admin.button("Crear periodo").click();
-  await expect(admin.row).toContainText("Creado");
-  await admin.from.fill("2026-01-01");
-  await admin.to.fill("2026-12-31");
+  await expect(admin.row).toContainText("Abierto");
+  await expect(page.getByRole("button", { name: /^(Abrir|Reabrir|Cerrar)$/ })).toHaveCount(0);
+  await admin.from.fill(fiscal + "-01-01");
+  await admin.to.fill(fiscal + "-12-31");
   await admin.button("Crear periodo").click();
   await expect(page.getByRole("alert")).toContainText("Ya existe un periodo");
-  await expect(admin.from).toHaveValue("2026-01-01");
-  await expect(admin.to).toHaveValue("2026-12-31");
-  await admin.change("Abrir");
+  await expect(admin.from).toHaveValue(fiscal + "-01-01");
+  await expect(admin.to).toHaveValue(fiscal + "-12-31");
   await expect(admin.row).toContainText("Abierto");
   await admin.change("Suspender");
   await expect(admin.row).toContainText("Suspendido");
   await expect(admin.row).toContainText("Captura no disponible");
-  await admin.change("Reabrir");
-  await expect(admin.row).toContainText("Revisión 4");
+  await admin.change("Reanudar");
+  await expect(admin.row).toContainText("Revisión 3");
   await inspect(page, info, "calendario");
 
   const secondSession = await browser.newContext({ timezoneId: "Asia/Tokyo", viewport: { width: 320, height: 720 } });
@@ -68,14 +74,14 @@ test("RF-007 · estados, dos administradores y comprobación del planificador", 
     const other = await secondSession.newPage();
     const planner = await plannerSession.newPage();
     const previous = await calendar(other);
-    await expect(previous.row).toContainText("Revisión 4");
-    await previous.from.fill("2026-03-01");
-    await previous.to.fill("2026-03-31");
-    // La base sintética solo tiene 2026. Añadimos un ejercicio posterior sin periodos.
+    await expect(previous.row).toContainText("Revisión 3");
+    await previous.from.fill(fiscal + "-03-01");
+    await previous.to.fill(fiscal + "-03-31");
+    // Añadimos un ejercicio posterior sin periodos.
     await planner.route("**/api/v1/periodos/ejercicios", async route => {
       const response = await route.fetch();
       const years = await response.json();
-      await route.fulfill({ response, json: [{ ejercicioId: 1002, anio: 2027, moneda: "DOP" }, ...years] });
+      await route.fulfill({ response, json: [{ ejercicioId: 1002, anio: Number(fiscal) + 1, moneda: "DOP" }, ...years] });
     });
     await planner.route("**/api/v1/periodos?ejercicioId=1002", route => route.fulfill({ json: [] }));
     const readonly = await calendar(planner, "planificador-a", "USER_A");
@@ -84,40 +90,40 @@ test("RF-007 · estados, dos administradores y comprobación del planificador", 
     await expect(readonly.button("Crear periodo")).toHaveCount(0);
     await expect(readonly.button("Suspender")).toHaveCount(0);
     await readonly.button("Ver en requerimientos").click();
-    await expect(planner.getByRole("status")).toContainText("Captura");
-    await expect(planner.getByText(/01\/01\/2026 – 31\/12\/2026/)).toBeVisible();
-    await admin.button("Cerrar").click();
+    await expect(planner.locator(".capture-window")).toContainText("Captura");
+    await expect(planner.locator(".capture-window").getByText(interval, { exact: false })).toBeVisible();
+    await admin.button("Suspender").click();
     await inspect(page, info, "cierre");
     await page.keyboard.press("Escape");
-    await expect(admin.button("Cerrar")).toBeFocused();
-    await admin.change("Cerrar");
-    await expect(admin.row).toContainText("Cerrado");
+    await expect(admin.button("Suspender")).toBeFocused();
+    await admin.change("Suspender");
+    await expect(admin.row).toContainText("Suspendido");
     await previous.change("Suspender", 409);
     await expect(other.getByRole("alert")).toContainText("No se aplicó");
-    await expect(other.getByRole("status")).toContainText("Revisión 4 → 5");
-    await expect(previous.row).toContainText("Cerrado");
+    await expect(other.locator(".periods")).toContainText("Revisión 3 → 4");
+    await expect(previous.row).toContainText("Suspendido");
     await expect(previous.button("Suspender")).toHaveCount(0);
-    await expect(previous.button("Reabrir")).toBeEnabled();
-    await expect(previous.from).toHaveValue("2026-03-01");
-    await expect(previous.to).toHaveValue("2026-03-31");
+    await expect(previous.button("Reanudar")).toBeEnabled();
+    await expect(previous.from).toHaveValue(fiscal + "-03-01");
+    await expect(previous.to).toHaveValue(fiscal + "-03-31");
     await inspect(other, info, "conflicto-movil");
     await planner.getByRole("button", { name: "Comprobar vigencia" }).click();
-    await expect(planner.getByRole("status")).toContainText("El periodo está cerrado");
-    await expect(planner.getByRole("status")).toContainText("Revisión 4 → 5");
+    await expect(planner.locator(".capture-window")).toContainText("El periodo está suspendido");
+    await expect(planner.locator(".capture-window")).toContainText("Revisión 3 → 4");
     await planner.getByRole("link", { name: "Ver periodos" }).click();
-    await expect(readonly.year).toHaveValue("1001");
-    await expect(readonly.row).toContainText("Cerrado");
+    await expect(readonly.year).toHaveValue(exercise);
+    await expect(readonly.row).toContainText("Suspendido");
     await planner.setViewportSize({ width: 320, height: 720 });
     await planner.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
     await inspect(planner, info, "consulta-periodos-movil");
-    await previous.change("Reabrir");
-    await expect(previous.row).toContainText("Revisión 6");
+    await previous.change("Reanudar");
+    await expect(previous.row).toContainText("Revisión 5");
     await admin.button("Actualizar").click();
-    await expect(admin.row).toContainText("Revisión 6");
-    await expect(page.getByRole("status")).toContainText("Revisión 5 → 6");
+    await expect(admin.row).toContainText("Revisión 5");
+    await expect(page.locator(".periods")).toContainText("Revisión 4 → 5");
     await page.reload();
     await expect(admin.row).toContainText("Abierto");
-    await expect(admin.row).toContainText("Revisión 6");
+    await expect(admin.row).toContainText("Revisión 5");
   } finally {
     await secondSession.close();
     await plannerSession.close();
@@ -138,14 +144,41 @@ test("reintenta una lectura, mantiene fechas y bloquea el reenvío durante la re
   await page.getByRole("button", { name: "Reintentar consulta" }).click();
   const from = page.getByLabel("Desde");
   const to = page.getByLabel("Hasta");
-  await from.fill("2026-01-01");
-  await to.fill("2026-03-31");
+  await from.fill(fiscal + "-01-01");
+  await to.fill(fiscal + "-03-31");
   await page.route("**/api/v1/periodos", route => route.abort(), { times: 1 });
   await page.route("**/api/v1/periodos/ejercicios", route => route.abort(), { times: 1 });
   await page.getByRole("button", { name: "Crear periodo" }).click();
   await expect(page.getByRole("alert")).toContainText("No se pudo actualizar");
   await expect(page.getByRole("button", { name: "Crear periodo" })).toHaveCount(0);
   await page.getByRole("button", { name: "Reintentar consulta" }).click();
-  await expect(from).toHaveValue("2026-01-01");
-  await expect(to).toHaveValue("2026-03-31");
+  await expect(from).toHaveValue(fiscal + "-01-01");
+  await expect(to).toHaveValue(fiscal + "-03-31");
+});
+
+test("la medianoche fiscal y el regreso a primer plano actualizan el estado sin perder las fechas", async ({ page }) => {
+  let phase = "programado";
+  let next = 1800;
+  await page.route("**/api/v1/periodos/reloj", route => {
+    const delay = next;
+    next = 86400000;
+    return route.fulfill({ json: delay });
+  });
+  await page.route("**/api/v1/periodos?ejercicioId=" + exercise, async route => {
+    const open = phase === "abierto";
+    await route.fulfill({ json: [{ anio: Number(fiscal), ejercicioId: exercise, moneda: "DOP", periodoId: 70,
+      tenantId: 101, desde: fiscal + "-01-01", hasta: fiscal + "-12-31", estado: phase, revision: 1,
+      zonaHoraria: "America/Santo_Domingo", enPlazo: open, admiteCaptura: open, acciones: open ? ["suspender"] : [] }] });
+  });
+  const ui = await calendar(page);
+  await expect(ui.row).toContainText("Programado");
+  await ui.from.fill(fiscal + "-06-01");
+  phase = "abierto";
+  await expect(ui.row).toContainText("Abierto", { timeout: 6000 });
+  await expect(ui.from).toHaveValue(fiscal + "-06-01");
+  phase = "cerrado";
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(ui.row).toContainText("Cerrado");
+  await expect(ui.button("Suspender")).toHaveCount(0);
+  await expect(ui.from).toHaveValue(fiscal + "-06-01");
 });

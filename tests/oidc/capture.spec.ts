@@ -182,7 +182,8 @@ async function concurrent(page: Page, admin: Page) {
   await page.getByRole("button", { name: /^PAPEL/ }).click();
   await page.getByLabel("Precio unitario").fill("8.25");
   await admin.goto("/#periodos");
-  await button(admin, "Cerrar").click();
+  await button(admin, "Suspender").click();
+  await admin.getByLabel("Motivo del cambio").fill("Revisión de solicitudes");
   writeFileSync(join(folder, "cerrar"), "");
   await button(admin, "Confirmar").click();
   await expect.poll(() => existsSync(join(folder, "bloqueado")), { timeout: 12_000 }).toBe(true);
@@ -191,7 +192,7 @@ async function concurrent(page: Page, admin: Page) {
   const rejected = await saved;
   expect(rejected.status()).toBe(409);
   expect((await rejected.json()).code).toBe("PERIODO_NO_DISPONIBLE");
-  await expect(admin.getByRole("article")).toContainText("Cerrado");
+  await expect(admin.getByRole("article")).toContainText("Suspendido");
   await expect(page.getByRole("alert")).toContainText("El periodo está cerrado");
   await expect(page.getByLabel("Precio unitario")).toHaveValue("8.25");
   await expect(button(page, "Guardar detalle")).toBeDisabled();

@@ -155,8 +155,6 @@ def period(page, year):
     field(page, "Desde").fill(year + "-01-01")
     field(page, "Hasta").fill(year + "-12-31")
     button(page, "Crear periodo").click()
-    button(page, "Abrir").click()
-    button(page, "Confirmar").click()
     expect(page.get_by_role("article")).to_contain_text("Abierto")
 
 
