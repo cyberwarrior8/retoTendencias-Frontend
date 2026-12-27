@@ -1,7 +1,6 @@
 """GAP-02. Administración presupuestaria sobre instituciones desechables."""
 import sys
 from entradas import Entradas
-from test_cabeceras import ROOT
 
 
 class Budget(Entradas):
@@ -11,12 +10,14 @@ class Budget(Entradas):
 
 if __name__ == "__main__":
     case = Budget()
+    if "--demo" in sys.argv:
+        # La muestra define sus propios ejercicios y no depende del año actual.
+        case.fixtures_iniciales = ("clasificadores", "techos", "reservas_requerimientos")
+
     def check(db):
         if "--demo" not in sys.argv:
             case.browser("budget.spec.ts", PACC_GESTION=1)
             return
-        for fixture in ("clasificadores", "techos", "reservas_requerimientos"):
-            db.sql((ROOT / f"tests/Fixtures/{fixture}.sql").read_text(encoding="utf8"))
         db.sql("""BEGIN;
             SET LOCAL pacc.tenant_id='101';
             INSERT INTO pacc.techo(tenant_id,ejercicio_id,moneda,nivel,departamento_id,proyecto_id,monto,sujeto)
