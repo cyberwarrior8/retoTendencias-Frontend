@@ -23,6 +23,7 @@ export function allocation(rows: Balance[]) {
   const toProject = new Map<string, bigint>();
   const bySource = new Map<string, bigint>();
   const shares = new Map<string, Balance>();
+  const pending = new Map<string, bigint>();
   const total = institution ? cents(institution.monto) : 0n;
   let distributed = 0n;
   for (const row of rows) {
@@ -35,15 +36,24 @@ export function allocation(rows: Balance[]) {
     } else if (d) {
       departments.set(d, amount);
       distributed += amount;
+      if (row.sinParticipacion) {
+        const prior = cents(row.sinParticipacion);
+        pending.set(d, prior);
+        fromDepartment.set(d, (fromDepartment.get(d) ?? 0n) + prior);
+      }
     } else if (p) {
       if (row.fuenteId) bySource.set(p, (bySource.get(p) ?? 0n) + amount);
-      else projects.set(p, amount);
+      else {
+        projects.set(p, amount);
+        if (row.sinParticipacion) toProject.set(p, (toProject.get(p) ?? 0n) + cents(row.sinParticipacion));
+      }
     }
   }
+  const withinYear = (cap = 0n) => cap < total ? cap : total;
   return {
-    institution, total, distributed, departments, projects, shares, fromDepartment, toProject, bySource,
-    freeDepartment: (d: string) => (departments.get(d) ?? 0n) - (fromDepartment.get(d) ?? 0n),
-    freeProject: (p: string) => (projects.get(p) ?? 0n) - (toProject.get(p) ?? 0n),
-    freeSource: (p: string) => (projects.get(p) ?? 0n) - (bySource.get(p) ?? 0n),
+    institution, total, distributed, pending, departments, projects, shares, fromDepartment, toProject, bySource,
+    freeDepartment: (d: string) => withinYear(departments.get(d)) - (fromDepartment.get(d) ?? 0n),
+    freeProject: (p: string) => withinYear(projects.get(p)) - (toProject.get(p) ?? 0n),
+    freeSource: (p: string) => withinYear(projects.get(p)) - (bySource.get(p) ?? 0n),
   };
 }

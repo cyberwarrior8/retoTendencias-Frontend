@@ -150,6 +150,11 @@ export function readAllocation(value: unknown, year: Year, department: string | 
   const scopes = value.map((item): Scope => {
     const level = item?.nivel;
     const d = nullable(item?.departamentoId), p = nullable(item?.proyectoId), f = nullable(item?.fuenteId);
+    if (item?.sinParticipacion != null) {
+      cents(item.sinParticipacion);
+      if (department || !(level === "DEPARTAMENTAL" || level === "PROYECTO" && !f))
+        throw new Error("Reserva histórica fuera del reparto");
+    }
     const token = JSON.stringify([level, d, p, f]);
     if (keys.has(token) || (department && d && department !== d) || item?.condicion === "TECHO_NO_CONFIGURADO" ||
         !(level === "INSTITUCIONAL" && !d && !p && !f || level === "DEPARTAMENTAL" && d && !p && !f ||

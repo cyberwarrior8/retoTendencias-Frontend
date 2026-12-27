@@ -14,7 +14,10 @@ export function Allocation({ year, departments, department, projects, project, r
     issues.push("Los departamentos superan el techo institucional en " + amount(plan.distributed - plan.total) + ".");
   for (const d of departments) {
     const free = plan.freeDepartment(d.departamentoId);
-    if (free < 0n) issues.push(name(d) + " supera su presupuesto en " + amount(-free) + ".");
+    const previous = plan.pending.get(d.departamentoId);
+    if (previous) issues.push(name(d) + " tiene " + amount(previous) +
+      " en reservas anteriores sin participación. Este importe ya se ha apartado del reparto.");
+    if (free < 0n) issues.push(name(d) + " supera su límite de reparto en " + amount(-free) + ".");
   }
   for (const p of projects) {
     const total = plan.projects.get(p.id);
@@ -24,18 +27,21 @@ export function Allocation({ year, departments, department, projects, project, r
     if (sources !== undefined && total === undefined) {
       issues.push(name(p) + " requiere un techo general. Sus fuentes suman " + amount(sources) +
         (sources > plan.total ? " y exceden el institucional en " + amount(sources - plan.total) : "") + ".");
-    } else if (plan.freeSource(p.id) < 0n) {
-      issues.push("Las fuentes de " + name(p) + " exceden el proyecto en " + amount(-plan.freeSource(p.id)) + ".");
+    } else if (sources !== undefined && total !== undefined) {
+      if (sources > plan.total)
+        issues.push("Las fuentes de " + name(p) + " exceden el institucional en " + amount(sources - plan.total) + ".");
+      if (sources > total)
+        issues.push("Las fuentes de " + name(p) + " exceden el proyecto en " + amount(sources - total) + ".");
     }
     if (plan.freeProject(p.id) < 0n)
-      issues.push("Las participaciones de " + name(p) + " exceden el proyecto en " + amount(-plan.freeProject(p.id)) + ".");
+      issues.push("Las participaciones de " + name(p) + " exceden el límite de reparto en " + amount(-plan.freeProject(p.id)) + ".");
   }
   const metrics: [string, bigint][] = [
     ["Asignado a departamentos", plan.distributed],
     ["Por asignar en la institución", plan.total - plan.distributed],
   ];
   if (department) metrics.push(["Por asignar en el departamento", plan.freeDepartment(department.departamentoId)]);
-  if (project) {
+  if (project && plan.projects.has(project.id)) {
     metrics.push(["Por repartir en el proyecto", plan.freeProject(project.id)],
       ["Por distribuir entre fuentes", plan.freeSource(project.id)]);
   }

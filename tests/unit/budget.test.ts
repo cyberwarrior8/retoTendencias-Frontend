@@ -107,3 +107,16 @@ it("el reparto usa importes asignados y no duplica proyectos ni reservas", () =>
   expect(() => readAllocation([{ ...share, fuenteId: 27 }], year, null)).toThrow();
   expect(formatAmount(-1n)).toBe("−0.01");
 });
+
+it("aparta reservas sin participación y usa el límite institucional para fuentes históricas", () => {
+  const amount = (value: string) => ({ monto: value, disponible: value, condicion: "DISPONIBLE" });
+  const plan = allocation(readAllocation([
+    { ...base, ...amount("100.00") },
+    { ...dept, ...amount("70.00"), sinParticipacion: "60.00" },
+    { ...general, ...amount("500.00"), sinParticipacion: "60.00" },
+    { ...general, ...amount("400.00"), fuenteId: 27, techoId: 7 },
+  ], year, null));
+  expect(plan.freeDepartment("11")).toBe(1000n);
+  expect(plan.freeProject("13")).toBe(4000n);
+  expect(plan.freeSource("13")).toBe(-30000n);
+});

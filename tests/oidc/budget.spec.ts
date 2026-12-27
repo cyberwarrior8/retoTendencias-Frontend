@@ -61,6 +61,7 @@ test("ESC-019 · los niveles del servidor separan agotado, cero y falta de confi
   await field("Proyecto").selectOption({ label: "PR-01 · Laboratorio" });
   await expect(row("Proyecto")).toContainText("Saldo agotado");
   await expect(row("Proyecto")).toContainText("DOP 60.00");
+  await expect(row("Participación del departamento")).toContainText("Saldo agotado");
   await expect(row("Proyecto")).toContainText("DOP 0.00");
   await field("Fuente de financiamiento").selectOption({ label: "FR-01 · Ingresos propios" });
   await expect(row("Proyecto por fuente")).toContainText("Sin techo configurado");
@@ -128,7 +129,7 @@ test("cambio de filtro descarta saldos anteriores, errores y respuestas tardías
 });
 
 test("GAP-02 · ocho dimensiones, sustitución y clasificación con auxiliar", async ({ page }) => {
-  test.skip(!process.env.PACC_GESTION, "Usar tests/fixtures/presupuesto.py");
+  test.skip(demo || !process.env.PACC_GESTION, "Usar tests/fixtures/presupuesto.py");
   await open(page);
   const dialog = page.getByRole("dialog");
   const select = (label: string) => dialog.getByRole("combobox", { name: label, exact: true });
