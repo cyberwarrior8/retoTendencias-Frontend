@@ -12,7 +12,11 @@ export const dimensions = ["partida", "programa", "subprograma", "actividad", "p
 export type Classifier = Schema["Clasificador"] & {
   id: string; tipo: (typeof dimensions)[number]; padreId: string | null;
 };
-export type Catalog = { items: Classifier[]; auxiliaries: Schema["AuxiliarPresupuestario"][] };
+type Link = {
+  clasificacionId: string; partidaId: string; actividadId: string; proyectoId: string | null;
+  fondoId: string; fuenteId: string; financiadorId: string; codigoAuxiliar: string;
+};
+export type Catalog = { links: Link[]; items: Classifier[]; auxiliaries: Schema["AuxiliarPresupuestario"][] };
 export type Filters = { year: Year; department: Department; project?: Classifier; source?: Classifier };
 const conditions = ["DISPONIBLE", "CERO", "AGOTADO", "TECHO_NO_CONFIGURADO"] as const;
 export type Balance = Schema["Techo"] & {
@@ -74,7 +78,19 @@ export function readCatalog(value: unknown, year: Year): Catalog {
     if (parent ? !seen.has(parent + "/" + item.padreId) : item.padreId !== null)
       throw new Error("Clasificador superior incompatible");
   }
-  return { items, auxiliaries: data.auxiliares.map(named) };
+  const auxiliaries = data.auxiliares.map(named);
+  const links = data.clasificaciones.map(r => {
+    const link = { clasificacionId: key(r.clasificacionId), partidaId: key(r.partidaId),
+      codigoAuxiliar: r.codigoAuxiliar, actividadId: key(r.actividadId), proyectoId: nullable(r.proyectoId),
+      fondoId: key(r.fondoId), fuenteId: key(r.fuenteId), financiadorId: key(r.financiadorId) };
+    for (const type of ["partida", "actividad", "proyecto", "fondo", "fuente", "financiador"] as const) {
+      const value = link[`${type}Id`];
+      if (value && !seen.has(type + "/" + value)) throw new Error("Clasificación fuera del ejercicio");
+    }
+    if (!auxiliaries.some(a => a.codigo === link.codigoAuxiliar)) throw new Error("Auxiliar incompatible");
+    return link;
+  });
+  return { items, auxiliaries, links };
 }
 
 function cents(value: unknown) {
@@ -129,6 +145,14 @@ export function budget(api: ApiClient, scope: string | null) {
   });
   const route = "presupuesto";
   return {
+    save(year: Year, resource: string, target: string, body: object) {
+      return api(route + "/" + year.ejercicioId + "/" + resource + (target ? "/" + target : ""), value => {
+        const row = value as Record<string, unknown>;
+        const field = resource === "clasificaciones" ? "clasificacionId" : "id";
+        return key(row[field]);
+      }, { ...options(AbortSignal.timeout(20000)), method: target ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    },
     scopes: (signal: AbortSignal) => api(route, value => readOptions(value, scope), options(signal)),
     catalog: (year: Year, signal: AbortSignal) => api(route + "/" + year.ejercicioId + "/clasificadores",
       value => readCatalog(value, year), options(signal)),

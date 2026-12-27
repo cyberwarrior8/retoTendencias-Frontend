@@ -35,7 +35,9 @@ it("limita el menú y rechaza departamentos ajenos o ambiguos", () => {
 it("valida el ejercicio y la jerarquía sin mezclar identificadores de dimensiones distintas", () => {
   const parent = { ...project, tipo: "programa" };
   const child = { ...project, tipo: "subprograma", padreId: "13" };
-  const data = { ...year, clasificadores: [project, parent, child], auxiliares: [] };
+  const data = { ...year, clasificadores: [project, parent, child], auxiliares: [], clasificaciones: [] };
+  expect(() => readCatalog({ ...data, clasificaciones: [{ clasificacionId: 1, partidaId: 1, actividadId: 2,
+    proyectoId: null, fondoId: 3, fuenteId: 4, financiadorId: 5, codigoAuxiliar: "AJENO" }] }, year)).toThrow();
   expect(readCatalog(data, year).items).toEqual(data.clasificadores);
   expect(() => readCatalog({ ...data, ejercicioId: "2001" }, year)).toThrow();
   expect(() => readCatalog({ ...data, moneda: "USD" }, year)).toThrow();
