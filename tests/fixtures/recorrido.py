@@ -109,8 +109,6 @@ class Recorrido(EscenarioEjecucion):
             password = secrets.token_hex(24)
             change_password(browser, issuer, email, mailbox, index, password)
             self.tokens[actor] = sign_in(browser, issuer, email, password)["access_token"]
-            self.session(actor, "sin_rol")
-            ui.grant(page, role)
             self.session(actor, role)
             if actor == OTRO:
                 self.authority = (email, password)

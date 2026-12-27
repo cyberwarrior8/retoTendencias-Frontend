@@ -6,6 +6,7 @@ import { display, toggle, type Problem } from "../model/users";
 export type Editor = { kind: "profile"; user: Account | null } | { kind: "grant"; user: Account };
 type Props = {
   edit: Editor;
+  allowInitial: boolean;
   data: Snapshot;
   issue?: Problem;
   busy: boolean;
@@ -13,8 +14,9 @@ type Props = {
   save: (input: Profile | Grant) => void;
 };
 
-export function UserEditor({ edit, data, issue, busy, cancel, save }: Props) {
+export function UserEditor({ edit, allowInitial, data, issue, busy, cancel, save }: Props) {
   const { user } = edit;
+  const inviting = !user && allowInitial;
   const roles = data.roles.filter(item => item.rol !== "sin_rol");
   const [profile, setProfile] = useState({
     nombre: user?.nombre ?? "", correo: user?.correo ?? "",
@@ -31,7 +33,8 @@ export function UserEditor({ edit, data, issue, busy, cancel, save }: Props) {
   useEffect(() => { title.current?.focus(); }, []);
   useEffect(() => {
     if (!failure || busy) return;
-    const field = failure.field && form.current?.elements.namedItem(failure.field);
+    const field = failure.field === "permisos" ? form.current?.querySelector(".permission-set")
+      : failure.field && form.current?.elements.namedItem(failure.field);
     const target = field instanceof HTMLElement && !field.matches(":disabled, [readonly]")
       ? field : form.current?.querySelector("[role=alert]");
     if (target instanceof HTMLElement) target.focus();
@@ -41,24 +44,30 @@ export function UserEditor({ edit, data, issue, busy, cancel, save }: Props) {
     return { name, "aria-invalid": failure?.field === name,
       "aria-describedby": failure?.field === name ? "user-error" : undefined };
   }
+  function selectAccess(next: Grant) {
+    if (local?.field === "permisos" || local?.field === "rol") invalid(undefined);
+    setGrant(next);
+  }
   function submit(event: FormEvent) {
     event.preventDefault();
     if (busy || issue?.reload) return;
     invalid(undefined);
-    if (edit.kind === "grant") {
-      if (!role) return invalid({ message: "Selecciona un rol.", field: "rol" });
-      if (!grant.permisos.length || !grant.permisos.every(permission => role.permisos.includes(permission)))
-        return invalid({ message: "Elige al menos un permiso de este rol." });
-      save(grant);
-    } else {
+    if (edit.kind === "profile") {
       const nombre = profile.nombre.trim();
       const correo = profile.correo.trim();
       if (!nombre || nombre.length > 150) return invalid({ message: "Escribe un nombre de hasta 150 caracteres.", field: "nombre" });
       if (!user && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo) || correo.length > 254))
         return invalid({ message: "Escribe un correo válido.", field: "correo" });
       if (!profile.departamentoId) return invalid({ message: "Elige un departamento vigente.", field: "departamentoId" });
-      save({ ...profile, nombre, correo });
     }
+    if (edit.kind === "grant" || (inviting && grant.rol)) {
+      if (!role) return invalid({ message: "Selecciona un rol.", field: "rol" });
+      if (!grant.permisos.length || !grant.permisos.every(permission => role.permisos.includes(permission)))
+        return invalid({ message: "Elige al menos un permiso de este rol.", field: "permisos" });
+    }
+    if (edit.kind === "grant") save(grant);
+    else save({ ...profile, nombre: profile.nombre.trim(), correo: profile.correo.trim(),
+      ...(inviting && role && { accesoInicial: grant }) });
   }
 
   return <form className="user-editor surface" noValidate onSubmit={submit} ref={form}>
@@ -66,28 +75,8 @@ export function UserEditor({ edit, data, issue, busy, cancel, save }: Props) {
       : user ? "Editar perfil" : "Invitar usuario"}</h2>
     {user && <p>{user.nombre} · {user.correo}</p>}
     {failure && <p className="error" role="alert" id="user-error" tabIndex={-1}>{failure.message}</p>}
-    <fieldset disabled={busy}>
-      {edit.kind === "grant" ? <>
-        <p>Se sustituirá la asignación actual. Para retirar todos los permisos usa «Retirar permisos» en la cuenta.</p>
-        <label>Rol
-          <WrappedSelect {...field("rol")} value={grant.rol} required
-            onChange={event => setGrant({ rol: event.target.value, permisos: [] })}>
-            <option value="">Elige un rol</option>
-            {roles.map(row => <option value={row.rol} key={row.rol}>{display(row.rol)}</option>)}
-          </WrappedSelect>
-        </label>
-        {role && <fieldset className="permission-set">
-          <legend>Permisos de {display(role.rol)}</legend>
-          <small>Alcance {role.ambito === "institucion" ? "de toda la institución" : "del departamento"}.
-            Cada acción incluye la consulta del módulo. Si quitas la consulta, también quitas sus acciones.</small>
-          {role.permisos.map(permission =>
-            <label key={permission}>
-              <input type="checkbox" value={permission} checked={grant.permisos.includes(permission)}
-                onChange={() => setGrant({ ...grant, permisos: toggle(role, grant.permisos, permission) })} />
-              {display(permission)}
-            </label>)}
-        </fieldset>}
-      </> : <>
+    <fieldset disabled={busy} className={inviting ? "invitation-fields" : undefined}>
+      {edit.kind === "profile" && <>
         <label>Nombre
           <input {...field("nombre")} required value={profile.nombre}
             onChange={event => setProfile({ ...profile, nombre: event.target.value })} />
@@ -97,7 +86,8 @@ export function UserEditor({ edit, data, issue, busy, cancel, save }: Props) {
             onChange={event => setProfile({ ...profile, correo: event.target.value })} />
         </label>
         <label>Departamento
-          <WrappedSelect {...field("departamentoId")} required value={profile.departamentoId}
+          <WrappedSelect {...field("departamentoId")} required disabled={!!user?.accesoInicial && !allowInitial}
+            value={profile.departamentoId}
             onChange={event => setProfile({ ...profile, departamentoId: event.target.value })}>
             <option value="">Elige un departamento</option>
             {data.departments.map(item => <option value={item.id} key={item.id}>{item.label}</option>)}
@@ -105,7 +95,32 @@ export function UserEditor({ edit, data, issue, busy, cancel, save }: Props) {
               <option value={user.departamentoId}>Departamento {user.departamentoId}</option>}
           </WrappedSelect>
         </label>
-        {!user && <small>El proveedor enviará un enlace al correo indicado. Podrás asignar el rol después del primer acceso.</small>}
+        {!user && !inviting && <small>La persona recibirá un enlace para activar su cuenta.</small>}
+      </>}
+      {edit.kind === "grant" && <p>Se sustituirá la asignación actual. Para retirar todos los permisos usa «Retirar permisos» en la cuenta.</p>}
+      {(edit.kind === "grant" || inviting) && <>
+        <label>Rol
+          <WrappedSelect {...field("rol")} value={grant.rol} required={!inviting}
+            onChange={event => selectAccess({ rol: event.target.value, permisos: [] })}>
+            <option value="">{inviting ? "Asignar más adelante" : "Elige un rol"}</option>
+            {roles.map(row => <option value={row.rol} key={row.rol}>{display(row.rol)}</option>)}
+          </WrappedSelect>
+        </label>
+        {inviting && <small className="invitation-help">
+          {role ? "Los permisos se activarán al iniciar sesión por primera vez."
+            : "Puedes elegir un rol ahora o asignarlo después del primer acceso."}
+        </small>}
+        {role && <fieldset className="permission-set" tabIndex={-1} aria-describedby={failure?.field === "permisos" ? "user-error" : undefined}>
+          <legend>Permisos de {display(role.rol)}</legend>
+          <small>Alcance {role.ambito === "institucion" ? "de toda la institución" : "del departamento"}.
+            Cada acción requiere la consulta del módulo. Si quitas la consulta, también quitas sus acciones.</small>
+          <div className="permission-options">{role.permisos.map(permission =>
+            <label key={permission}>
+              <input type="checkbox" value={permission} checked={grant.permisos.includes(permission)}
+                onChange={() => selectAccess({ ...grant, permisos: toggle(role, grant.permisos, permission) })} />
+              {display(permission)}
+            </label>)}</div>
+        </fieldset>}
       </>}
       <div className="actions">
         <button type="button" onClick={() => cancel(false)}>Cancelar</button>

@@ -83,6 +83,48 @@ test("RF-002 · alta real, duplicado, cambio de departamento y desactivación", 
   await expect(button("Desbloquear")).toHaveCount(0);
 });
 
+test("RF-002 y RF-003 · la invitación guarda el acceso inicial sin concederlo antes de activar", async ({ page }, info) => {
+  test.skip(mode !== "online", "Solo en el entorno desechable con Mailpit");
+  const { button, confirm, detail } = await open(page);
+  await button("Invitar usuario").click();
+  await page.getByLabel("Nombre").fill("Ana Rivera");
+  await page.getByLabel("Correo electrónico").fill("ana-" + Date.now() + "@example.invalid");
+  await page.getByLabel("Departamento").selectOption("11");
+  const role = page.getByRole("combobox", { name: "Rol", exact: true });
+  await expect(role).toHaveValue("");
+  await role.selectOption("consultor");
+  await page.getByRole("checkbox", { name: "Usuarios · consultar" }).check();
+  await role.selectOption("planificador");
+  await expect(page.locator(".permission-set input:checked")).toHaveCount(0);
+  await button("Enviar invitación").click();
+  await expect(page.getByRole("alert")).toContainText("Elige al menos un permiso");
+  await expect(page.locator(".permission-set")).toBeFocused();
+  await page.getByRole("checkbox", { name: "Requerimientos · editar" }).check();
+  await expect(page.getByRole("checkbox", { name: "Requerimientos · consultar" })).toBeChecked();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.setViewportSize({ width: 1366, height: 880 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await inspect(page, info, "invitacion-con-permisos");
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await inspect(page, info, "invitacion-movil");
+  const result = page.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith("/usuarios"));
+  await button("Enviar invitación").click();
+  const response = await result;
+  expect(response.status()).toBe(201);
+  const expected = { rol: "planificador", permisos: ["requerimientos.consultar", "requerimientos.editar"] };
+  expect(response.request().postDataJSON().accesoInicial).toEqual(expected);
+  expect(await response.json()).toMatchObject({ estado: "invitado", rol: "sin_rol", permisos: [], accesoInicial: expected });
+  await expect(detail).toContainText("Rol al activar");
+  await expect(detail).toContainText("Requerimientos · editar");
+  await expect(button("Asignar rol y permisos")).toHaveCount(0);
+  await confirm("Reenviar invitación");
+  await expect(detail).toContainText("Permisos al activar");
+  await confirm("Desactivar");
+  await expect(detail).toContainText("Desactivado");
+  await expect(detail).not.toContainText("al activar");
+});
+
 test("RF-003 · cambiar rol, leer como consultor, retirar permisos y bloquear", async ({ page, browser }, info) => {
   test.skip(mode !== "online", "Solo en el entorno desechable con Mailpit");
   const { button, detail, confirm, planner, consultant } = await open(page);
@@ -91,7 +133,7 @@ test("RF-003 · cambiar rol, leer como consultor, retirar permisos y bloquear", 
   await expect(detail).toContainText("Consultor");
   const viewer = await browser.newPage();
   try {
-    await viewer.goto("http://localhost:5173/#usuarios");
+    await viewer.goto(new URL("/#usuarios", page.url()).href);
     await access(viewer, "planificador-a", "USER_A");
     await expect(viewer.getByRole("button", { name: "Invitar usuario" })).toHaveCount(0);
     await expect(viewer.getByRole("article", { name: "Otra unidad" })).toHaveCount(0);
@@ -177,6 +219,7 @@ test("administrador departamental y rechazo de asignación", async ({ page }) =>
   const { button, planner, consultant } = await open(page);
   await button("Invitar usuario").click();
   await expect(page.getByLabel("Departamento")).toHaveValue("11");
+  await expect(page.getByRole("combobox", { name: "Rol", exact: true })).toHaveCount(0);
   await expect(page.getByRole("option", { name: /Departamento 12/ })).toHaveCount(0);
   await button("Cancelar").click();
   await planner();
