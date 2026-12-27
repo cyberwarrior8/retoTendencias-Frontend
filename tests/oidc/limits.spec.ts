@@ -5,6 +5,7 @@ const phase = process.env.PACC_TECHOS;
 const row = (page: Page, name: string) => page.getByRole("article", { name, exact: true });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 async function open(page: Page, admin = true) {
+  page.setDefaultTimeout(10_000);
   await page.goto("/#techos");
   await access(page, admin ? "admin-a" : "planificador-a", admin ? "ADMIN_A" : "USER_A");
   await page.getByRole("combobox", { name: "Ejercicio fiscal" }).selectOption("1001");
@@ -19,9 +20,9 @@ test("GAP-01 · alta de los cuatro ámbitos por el portal", async ({ page }) => 
   test.skip(phase !== "crear");
   await open(page);
   for (const name of ["Institución", "Departamento", "Proyecto", "Proyecto por fuente"]) {
-    if (name === "Proyecto") await page.getByLabel("Proyecto", { exact: true }).selectOption(process.env.PACC_PROJECT!);
+    if (name === "Proyecto") await page.getByRole("combobox", { name: "Proyecto", exact: true }).selectOption(process.env.PACC_PROJECT!);
     if (name === "Proyecto por fuente")
-      await page.getByLabel("Fuente de financiamiento").selectOption(process.env.PACC_SOURCE!);
+      await page.getByRole("combobox", { name: "Fuente de financiamiento", exact: true }).selectOption(process.env.PACC_SOURCE!);
     const card = row(page, name);
     await card.getByRole("button", { name: "Crear techo" }).click();
     await save(page, "100,00");
@@ -39,6 +40,14 @@ test("GAP-01 · reserva, reducción rechazada, ajuste y revisión obsoleta", asy
       await expect(row(current, "Institución")).toContainText("40.00");
       await row(current, "Institución").getByRole("button", { name: "Ajustar techo" }).click();
     }
+    const writes: string[] = [];
+    page.on("request", req => {
+      if (req.method() === "PUT" && req.url().includes("/techos/")) writes.push(req.url());
+    });
+    await save(page, "1234567890123456.789");
+    await expect(page.getByLabel("Monto del techo")).toHaveValue("1234567890123456.789");
+    await expect(page.getByRole("alert")).toContainText("dos decimales");
+    expect(writes).toEqual([]);
     await save(page, "50");
     await expect(page.getByRole("alert")).toContainText("importe reservado");
     await save(page, "120");
