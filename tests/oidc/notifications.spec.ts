@@ -15,6 +15,7 @@ async function inbox(page: Page) {
 
 test("persiste la lectura, abre una revisión anterior y vuelve a la misma página", async ({ page }) => {
   const rows = await inbox(page);
+  await expect(page.getByText("Avisos sin leer en total 11")).toBeVisible();
   const first = rows.first();
   await expect(first).toContainText("Sin leer");
   const latest = await first.locator("span").innerText();
@@ -23,6 +24,7 @@ test("persiste la lectura, abre una revisión anterior y vuelve a la misma pági
   await expect(page.getByText(/Estado actual · Aprobado por el área · Revisión 4/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Historial de revisiones" })).toBeVisible();
   await page.getByText("Volver a los avisos").click();
+  await expect(page.getByText("Avisos sin leer en total 10")).toBeVisible();
   await page.reload();
   await expect(first).toContainText(latest);
   await expect(first).toContainText("Lectura confirmada");
@@ -31,6 +33,7 @@ test("persiste la lectura, abre una revisión anterior y vuelve a la misma pági
   const last = await first.locator("span").innerText();
   await first.getByRole("button", { name: /Marcar como leído/ }).click();
   await expect(first).toContainText("Lectura confirmada");
+  await expect(page.getByText("Avisos sin leer en total 9")).toBeVisible();
   await first.getByRole("button", { name: /Abrir requerimiento/ }).click();
   await expect(page.getByText(/Estado actual · En revisión · Revisión 3/)).toBeVisible();
   await page.getByText("Volver a los avisos").click();
@@ -77,4 +80,15 @@ test("no conserva datos al cambiar de institución y admite ampliación", async 
   await access(page, "planificador-b", "USER_B", "Cambiar cuenta");
   await expect(page.getByText("No tienes avisos.")).toBeVisible();
   await expect(page.getByText(key)).toHaveCount(0);
+});
+
+test("el administrador distingue las entregas de los avisos personales", async ({ page }) => {
+  await page.goto("/#inicio");
+  await access(page, "admin-a", "ADMIN_A");
+  const summary = page.getByRole("region", { name: "Avisos de la institución" });
+  await expect(summary.getByText("Pendiente de asignación")).toBeVisible();
+  await expect(summary.locator("dd")).toHaveText(["0", "12", "0"]);
+  await summary.getByRole("button", { name: "Actualizar avisos" }).click();
+  await expect(summary.locator("dd")).toHaveText(["0", "12", "0"]);
+  await expect(summary).not.toContainText("@");
 });

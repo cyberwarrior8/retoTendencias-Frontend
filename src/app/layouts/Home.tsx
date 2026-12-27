@@ -1,3 +1,4 @@
+import { DeliverySummary } from "../../features/notifications";
 import type { Period } from "../../features/periods";
 import { usePortal } from "../../shared/auth/context";
 import { SymbolIcon } from "../../shared/ui/Symbol";
@@ -41,6 +42,9 @@ export function Home({ menu, refresh, period }: {
       </dl>
       <button className="link" onClick={refresh}><SymbolIcon name="refresh" />Actualizar acceso</button>
     </div>
+    {!platform && session.rol === "administrador" && session.departamentoId === null &&
+      session.permisos.includes("organizacion.administrar") &&
+      <DeliverySummary key={JSON.stringify([session.tenantId, session.sujeto])} />}
     {next && <div className="home-task">
       <div>
         <h3>{next.label}</h3>

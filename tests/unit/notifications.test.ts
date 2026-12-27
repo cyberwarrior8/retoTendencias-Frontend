@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { navigation } from "../../src/app/routes/protected";
-import { readInbox, readNotice } from "../../src/features/notifications/api/notices";
+import { readDelivery, readInbox, readNotice } from "../../src/features/notifications/api/notices";
 import { parseExact } from "../../src/shared/api/contract/numbers";
 
 const sample = {
@@ -45,13 +45,23 @@ test("solo se confirma una lectura del mismo evento y con fecha", () => {
 test("se conserva int64 y se rechazan páginas repetidas, fuera de orden o con cursor incorrecto", () => {
   const avisos = Array.from({ length: 10 }, (_, i) => ({ ...sample, id: String(BigInt(sample.id) - BigInt(i)) }));
   const siguiente = avisos[9].id;
-  const raw = JSON.stringify({ avisos, siguiente }).replace(/"(\d+)"/g, "$1");
+  const raw = JSON.stringify({ noLeidos: 18, avisos, siguiente }).replace(/"(\d+)"/g, "$1");
   const page = readInbox(parseExact(raw));
+  expect(page.noLeidos).toBe(18);
   expect(page.siguiente).toBe(siguiente);
   expect(page.avisos[0].id).toBe(sample.id);
-  expect(() => readInbox({ avisos, siguiente }, sample.id)).toThrow();
-  expect(() => readInbox({ avisos, siguiente: "19" })).toThrow();
-  expect(() => readInbox({ avisos: [sample, sample], siguiente: null })).toThrow();
-  expect(() => readInbox({ avisos: avisos.reverse(), siguiente: null })).toThrow();
-  expect(readInbox({ avisos: [], siguiente: null }).avisos).toHaveLength(0);
+  expect(() => readInbox({ noLeidos: 18, avisos, siguiente }, sample.id)).toThrow();
+  expect(() => readInbox({ noLeidos: 18, avisos, siguiente: "19" })).toThrow();
+  expect(() => readInbox({ noLeidos: 0, avisos: [sample, sample], siguiente: null })).toThrow();
+  expect(() => readInbox({ noLeidos: 0, avisos: avisos.reverse(), siguiente: null })).toThrow();
+  expect(readInbox({ noLeidos: 0, avisos: [], siguiente: null }).avisos).toHaveLength(0);
+});
+
+test("la gestión separa las solicitudes sin asignar de los correos y rechaza totales inválidos", () => {
+  const counts = { sinAsignar: 1, pendientes: 2, fallidos: 0 };
+  expect(readDelivery(counts)).toEqual(counts);
+  for (const n of [-1, 1.5, null, undefined, "1"]) {
+    expect(() => readDelivery({ ...counts, pendientes: n })).toThrow();
+    expect(() => readInbox({ avisos: [], siguiente: null, noLeidos: n })).toThrow();
+  }
 });

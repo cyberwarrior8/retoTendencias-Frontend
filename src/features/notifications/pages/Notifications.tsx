@@ -68,7 +68,10 @@ export function Notifications() {
       let confirmed = view?.fresh ?? item;
       if (!confirmed.leido) confirmed = await service.mark(confirmed);
       if (signal.aborted) return;
-      setInbox(data => data && { ...data, avisos: data.avisos.map(n => n.id === item.id ? confirmed : n) });
+      setInbox(data => data && {
+        ...data, avisos: data.avisos.map(n => n.id === item.id ? confirmed : n),
+        noLeidos: item.leido ? data.noLeidos : Math.max(0, data.noLeidos - 1),
+      });
       if (view) setDetail({ item: confirmed, events: view.events });
       setStatus("Lectura confirmada para la revisión " + confirmed.revision + ".");
     } catch (e) {
@@ -97,6 +100,7 @@ export function Notifications() {
       </button>
     </div>
     <p className="inbox-scope">{session.institucion} · Hora de Santo Domingo</p>
+    {inbox && !detail && !busy && <p aria-live="polite">Avisos sin leer en total <strong>{inbox.noLeidos}</strong></p>}
     <div role="status">{busy ? "Consultando…" : status}</div>
     {error && <p role="alert">{error}</p>}
     {detail && latest ? <>
