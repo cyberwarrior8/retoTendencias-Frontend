@@ -14,13 +14,13 @@ import { ReviewAuthor, ReviewHistory, ReviewLines } from "./ReviewHistory";
 import "./corrections.css";
 
 type Props = {
-  ticket: Ticket; service: CorrectionsService; forms: Service; details: Details;
+  tick: number; ticket: Ticket; service: CorrectionsService; forms: Service; details: Details;
   verify: () => Promise<boolean>; warn: (message: string | null) => void; back: string; close: () => void;
 };
 type Tool = "lines" | { header: Header; options: Options };
 type Pending = { decision: Decision; missing?: boolean; revision?: string };
 
-export function ReviewCase({ ticket, service, forms, details, verify, warn, back, close }: Props) {
+export function ReviewCase({ tick, ticket, service, forms, details, verify, warn, back, close }: Props) {
   const { session } = usePortal();
   const [file, show] = useState<ReviewFile>();
   const [tool, edit] = useState<Tool>();
@@ -37,7 +37,20 @@ export function ReviewCase({ ticket, service, forms, details, verify, warn, back
   const input = useRef<HTMLTextAreaElement>(null);
   const action = file && nextAction(session, file.state);
   const editable = file && canWrite(session) && ["observado", "corregido"].includes(file.state);
-  const locked = busy || !!pending || blocked;
+  const [period, setPeriod] = useState<string | undefined>(ticket.estadoPeriodo);
+  const eligible = file?.state === "observado" || file?.state === "corregido";
+  const frozen = eligible && period !== "abierto";
+  const locked = busy || !!pending || blocked || frozen;
+  useEffect(() => {
+    if (!eligible || !file || tool || busy) return;
+    let active = true;
+    service.list().then(rows => {
+      const current = rows.find(row => row.requerimientoId === ticket.requerimientoId &&
+        row.periodoId === ticket.periodoId && row.revisionActual === file.revision);
+      if (active) setPeriod(current?.estadoPeriodo);
+    }).catch(() => { if (active) setPeriod(undefined); });
+    return () => { active = false; };
+  }, [eligible, file, service, ticket, tick, tool, busy]);
   const warning = toolWarning ?? (pending || busy && !!file
     ? "Hay una operación pendiente. Al salir podrías perder la referencia local. ¿Quieres salir?"
     : Object.values(comments).some(text => !!text.trim()) ? "Se perderá el comentario sin guardar. ¿Quieres salir?" : null);
@@ -122,7 +135,7 @@ export function ReviewCase({ ticket, service, forms, details, verify, warn, back
   }
 
   async function submit(decision: Decision, lookup = false) {
-    if (!file) return;
+    if (!file || (!lookup && frozen)) return;
     track({ decision });
     try {
       const result = await service.execute(file, decision, lookup);
@@ -183,6 +196,8 @@ export function ReviewCase({ ticket, service, forms, details, verify, warn, back
       {file.state === "rechazado" && <p>El rechazo cierra el trámite. Solo puedes consultar el expediente y su historial.</p>}
       {file.state === "corregido" && <p>La corrección está guardada. Al editar de nuevo, tendrás que confirmar otra corrección.</p>}
     </>}
+    {frozen && !busy && <p aria-live="polite">{period ? "Periodo " + period + ". Solo consulta. Conservamos tus comentarios."
+      : "No se pudo confirmar la vigencia de la solicitud. Actualiza el expediente."}</p>}
     {busy && <p role="status">Consultando al servidor…</p>}
     {!busy && !!(notice || issue) && <p id="review-feedback" tabIndex={-1} ref={message}
       className={issue ? "error" : ""} role={issue ? "alert" : "status"}>{issue?.message ?? notice}</p>}
@@ -193,7 +208,7 @@ export function ReviewCase({ ticket, service, forms, details, verify, warn, back
           ? confirmed(pending.decision, pending.revision) : submit(pending.decision, true))}>
           {pending.revision ? "Consultar versión actual" : "Consultar operación"}
         </button>
-        {pending.missing && <button disabled={busy} onClick={() => run(() => submit(pending.decision))}>
+        {pending.missing && <button disabled={busy || frozen} onClick={() => run(() => submit(pending.decision))}>
           Reintentar el mismo envío
         </button>}
       </div>
@@ -231,7 +246,8 @@ export function ReviewCase({ ticket, service, forms, details, verify, warn, back
       <p>Se enviará la revisión {file.revision} al área responsable por {file.annual} {file.currency}.</p>
       <div className="actions">
         <button onClick={() => confirm(false)}>Cancelar</button>
-        <button className="primary" onClick={() => { confirm(false); start(); }}>Confirmar reenvío</button>
+        {frozen && <p role="alert">El periodo no admite reenvíos.</p>}
+        <button disabled={locked} className="primary" onClick={() => { confirm(false); start(); }}>Confirmar reenvío</button>
       </div>
     </Dialog>}
   </section>;

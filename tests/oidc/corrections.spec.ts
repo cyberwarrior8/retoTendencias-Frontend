@@ -47,6 +47,20 @@ test.describe("Correcciones en una base desechable", () => {
     await expect(reason(page)).toBeFocused();
     await expect(page.getByRole("alert")).toContainText("1 000");
     await reason(page).fill("El lote cubre las necesidades de los dos trimestres");
+    let phase = "suspendido";
+    await page.route("**/api/v1/requerimientos/correcciones", async route => {
+      const response = await route.fetch();
+      const rows = await response.json();
+      await route.fulfill({ response, json: rows.map((row: object) => ({ ...row, estadoPeriodo: phase })) });
+    });
+    const foreground = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await foreground();
+    await expect(button(page, "Guardar corrección")).toBeDisabled();
+    await expect(button(page, "Editar líneas")).toBeDisabled();
+    await expect(reason(page)).toHaveValue("El lote cubre las necesidades de los dos trimestres");
+    phase = "abierto";
+    await foreground();
+    await expect(button(page, "Guardar corrección")).toBeEnabled();
     const operations: string[] = [];
     await page.route(endpoint + "acciones", async route => {
       const data = route.request().postDataJSON();
@@ -65,6 +79,13 @@ test.describe("Correcciones en una base desechable", () => {
     expect(operations).toHaveLength(1);
     await page.getByLabel("Comentario de reenvío").fill("Revisar la respuesta");
     await button(page, "Reenviar a revisión").click();
+    phase = "cerrado";
+    await foreground();
+    await expect(button(page, "Confirmar reenvío")).toBeDisabled();
+    await expect(page.getByLabel("Comentario de reenvío")).toHaveValue("Revisar la respuesta");
+    phase = "abierto";
+    await foreground();
+    await expect(button(page, "Confirmar reenvío")).toBeEnabled();
     await button(page, "Confirmar reenvío").click();
     await expect(page.getByRole("alert")).toContainText("aún no aparece");
     await button(page, "Reintentar el mismo envío").click();

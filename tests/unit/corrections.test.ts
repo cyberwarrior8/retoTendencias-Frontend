@@ -10,7 +10,7 @@ import { readHistory } from "../../src/features/requisitions/api/reviews";
 const actor = { tenantId: "101", departamentoId: "11", rol: "planificador", sujeto: "plan", institucion: "A",
   permisos: ["sesion.consultar", "requerimientos.consultar", "requerimientos.editar", "requerimientos.enviar"] };
 const stamp = "2026-02-02T12:00:00Z";
-const row = { departamentoId: 11, periodoId: "9007199254740993", anio: 2026, requerimientoId: "R-1",
+const row = { estadoPeriodo: "abierto", departamentoId: 11, periodoId: "9007199254740993", anio: 2026, requerimientoId: "R-1",
   numeroLineas: 1, revisionActual: 4, estado: "observado", montoAnual: "20.03", moneda: "DOP", instante: stamp };
 const [ticket] = readCorrections([row], actor);
 const history = ["Crear", "GuardarLineas", "EnviarRevision", "Observar"].map((accion, i) => ({

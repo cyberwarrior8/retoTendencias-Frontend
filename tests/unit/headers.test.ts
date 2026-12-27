@@ -20,7 +20,7 @@ const refs = readOptions(data, actor);
 const row = readHeader({
   ...scope, proyectoId: 1, fuenteId: 2, areaId: 3, responsableId: 4, numeroLineas: 3,
   montoAnual: "9999999999999999.99", requerimientoId: "A-001", revision: "9007199254740993",
-  estado: "borrador", departamentoId: "11",
+  estado: "borrador", estadoPeriodo: "abierto", departamentoId: "11",
 }, actor);
 const info = values(row);
 

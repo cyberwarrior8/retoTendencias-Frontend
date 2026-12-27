@@ -10,7 +10,7 @@ const session = {
 const header = readHeader({
   ejercicioId: "9007199254740993", periodoId: 2, anio: 2026, proyectoId: 1, fuenteId: 2, areaId: 3, responsableId: 4,
   montoAnual: "20.03", numeroLineas: 1, moneda: "DOP", requerimientoId: "R-1", revision: "9007199254740993",
-  estado: "borrador", departamentoId: "11",
+  estado: "borrador", estadoPeriodo: "abierto", departamentoId: "11",
 }, session);
 const file = new File(["PACC-REQ-V1"], "muestra.CSV");
 const request: Upload = { header, file, format: "csv", reference: crypto.randomUUID() };

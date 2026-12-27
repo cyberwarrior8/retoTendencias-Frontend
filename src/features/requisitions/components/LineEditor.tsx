@@ -71,7 +71,7 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
   const [tick, check] = useState(0);
   useFiscalRefresh(() => check(n => n + 1), busy);
   useEffect(() => {
-    if (!source || busy || pending || receipt || (!writer && !session.permisos.includes("periodos.consultar"))) return;
+    if (!source || busy || receipt || (!writer && !canSend(session) && !session.permisos.includes("periodos.consultar"))) return;
     let active = true;
     service.periodOpen(source.header).then(available => {
       if (active) editor.block(!available);
@@ -146,7 +146,7 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
         <button onClick={() => editor.submit(pending.action, true)}>
           {pending.revision ? "Consultar versión actual" : "Consultar operación"}
         </button>
-        {pending.missing && <button onClick={() => editor.submit(pending.action)}>Reintentar el mismo envío</button>}
+        {pending.missing && <button disabled={blocked} onClick={() => editor.submit(pending.action)}>Reintentar el mismo envío</button>}
       </div>
     </>}
     {source && stale && !busy && (stale === "unknown" ?
@@ -163,7 +163,7 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
         </div>
       </div>)}
     {blocked && !issue && <p role="status">La captura no está disponible. Se conservan tus cambios.</p>}
-    {blocked && (writer || session.permisos.includes("periodos.consultar")
+    {blocked && (writer || canSend(session) || session.permisos.includes("periodos.consultar")
       ? <button onClick={editor.checkPeriod} disabled={busy}>Comprobar vigencia</button>
       : <p>Vuelve a abrir el detalle cuando se reanude el periodo.</p>)}
     {source && <>
