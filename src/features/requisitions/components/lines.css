@@ -23,10 +23,9 @@
 .line-editor input, .line-navigation select {
   width: 100%;
 }
-.line-editor textarea {
-  min-height: 68px;
-  margin-bottom: 8px;
-}
+.line-editor textarea { min-height: 68px; }
+#line-hint-quantity { margin-top: 20px; }
+#line-hint-quantity + .line-quarters { margin-top: 8px; }
 .line-fields, .line-quarters, .line-codes {
   display: grid;
   gap: 12px;

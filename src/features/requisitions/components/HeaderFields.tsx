@@ -18,16 +18,20 @@ export function HeaderFields({ source, data, options, errors, change }: Props) {
       const message = errors?.[field] || (missing ? "Esta referencia ya no está disponible." : "");
       const fallback = field === "ejercicioId" && source ? source.anio + " · " + source.moneda : "ID " + data[field];
       const name = "draft-" + field;
+      const hint = locked ? undefined : field === "ejercicioId" ? "Selecciona el ejercicio fiscal."
+        : field === "periodoId" ? "Elige un periodo abierto del ejercicio seleccionado." : undefined;
+      const description = [message && name + "-error", hint && name + "-hint"].filter(Boolean).join(" ");
       return <div key={field}>
         <label htmlFor={name}>{labels[field]}</label>
         <WrappedSelect id={name} name={field} required={fixed(field)} value={data[field]}
           onChange={event => change(field, event.target.value)}
-          aria-invalid={!!message} aria-describedby={message ? name + "-error" : undefined}
+          aria-invalid={!!message} aria-describedby={description || undefined}
           disabled={!!locked || !list.length && !missing}>
           <option value="">{fixed(field) ? "Selecciona una opción" : "Sin asignar"}</option>
           {missing && <option disabled value={data[field]}>{fallback} · No disponible</option>}
           {list.map(row => <option key={row.id} value={row.id}>{row.label}</option>)}
         </WrappedSelect>
+        {hint && <small className="draft-hint" id={name + "-hint"}>{hint}</small>}
         {message && <small className="error" id={name + "-error"}>{message}</small>}
       </div>;
     })}
