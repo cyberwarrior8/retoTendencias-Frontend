@@ -121,6 +121,7 @@ export function usersService(api: ApiClient, session: Session, lifetime: AbortSi
     action: (user: Account, accion: Action) =>
       write(user, resource(user) + "/acciones", "POST", { accion, revisionEsperada: user.revision }),
     assign: (user: Account, { rol, permisos }: Grant) =>
-      write(user, resource(user) + "/permisos", "PUT", { rol, permisos, revisionEsperada: user.revision }),
+      write(user, resource(user) + (user.estado === "invitado" ? "/acceso-inicial" : "/permisos"), "PUT",
+        { rol, permisos, revisionEsperada: user.revision }),
   };
 }

@@ -4,11 +4,11 @@ import { usePortal } from "../../../shared/auth/context";
 import { Badge, Dialog } from "../../../shared/ui";
 import { usersService, type Account, type Grant, type Profile, type Snapshot } from "../api/users";
 import { UserEditor, type Editor } from "../components/UserEditor";
-import { actionLabels, canDelegate, canManage, consequences, controls, display, outcome, problem,
+import { actionLabels, canDelegate, canManage, consequences, controls, display, grantLabel, outcome, problem,
   type Decision, type Problem } from "../model/users";
 import "./users.css";
 
-const destructive = (action: Decision) => ["desactivar", "bloquear", "revocar"].includes(action);
+const destructive = (action: Decision) => ["desactivar", "bloquear", "revocar", "retirarInicial"].includes(action);
 
 export function Users({ refreshAccess }: { refreshAccess: () => void }) {
   const { api, session } = usePortal();
@@ -77,7 +77,7 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
     if ("nombre" in input && editor.kind === "profile") void apply(() => service.profile(editor.user, input));
   }
   function execute(user: Account, action: Decision) {
-    void apply(() => action === "revocar"
+    void apply(() => action === "revocar" || action === "retirarInicial"
       ? service.assign(user, { rol: "sin_rol", permisos: [] })
       : service.action(user, action));
   }
@@ -133,7 +133,7 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
         {capabilities.edit && <button disabled={issue?.reload}
           onClick={() => { setIssue(undefined); edit({ kind: "profile", user }); }}>Editar perfil</button>}
         {capabilities.assign && <button disabled={issue?.reload}
-          onClick={() => { setIssue(undefined); edit({ kind: "grant", user }); }}>Asignar rol y permisos</button>}
+          onClick={() => { setIssue(undefined); edit({ kind: "grant", user }); }}>{grantLabel(user)}</button>}
         {capabilities.actions.map(action =>
           <button key={action} disabled={issue?.reload}
             className={destructive(action) ? "danger" : ""}
