@@ -43,9 +43,7 @@
 }
 .home-task small { margin-top: 4px; }
 .home-task h3 { margin: 0; }
-@media (prefers-color-scheme: dark) {
-  .home-summary::after { filter: brightness(.74) saturate(.75); }
-}
+:where(:root[data-theme="dark"]) .home-summary::after { filter: brightness(.74) saturate(.75); }
 @container module (max-width: 44rem) {
   .home-summary { padding: 20px 20px 12px; }
   .home-summary::after { display: none; }

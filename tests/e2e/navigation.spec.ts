@@ -83,6 +83,7 @@ test("acceso directo, filtros, paginación y saldo", async ({ page }) => {
 });
 test("reflujo y preferencias", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("combobox", { name: "Tema" }).selectOption("system");
   for (const width of [320, 390, 834, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({
@@ -120,4 +121,32 @@ test("reflujo y preferencias", async ({ page }) => {
     ).toBe(true);
     await page.keyboard.press("Escape");
   }
+});
+
+test("el tema es local, sincroniza pestañas y tolera fallos del navegador", async ({ page, context }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  const picker = page.getByRole("combobox", { name: "Tema" });
+  await expect(picker).toHaveValue("light");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  await page.evaluate(() => localStorage.setItem("pacc.tema", "desconocido"));
+  await page.reload();
+  await expect(picker).toHaveValue("light");
+  const other = await context.newPage();
+  await other.goto("/");
+  const second = other.getByRole("combobox", { name: "Tema" });
+  await expect(second).toHaveValue("light");
+  await picker.selectOption("dark");
+  await expect(second).toHaveValue("dark");
+  await expect(other.locator("html")).toHaveCSS("color-scheme", "dark");
+  await other.evaluate(() => localStorage.clear());
+  await expect(picker).toHaveValue("light");
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", { get() { throw Error("No disponible"); } });
+  });
+  await page.reload();
+  await expect(picker).toHaveValue("light");
+  await picker.selectOption("dark");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  await expect(page.locator(".theme-picker [role=status]")).toBeVisible();
 });

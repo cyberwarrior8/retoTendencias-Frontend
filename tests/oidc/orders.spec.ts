@@ -169,7 +169,7 @@ test.describe("FE-07-02 · ESC-044", () => {
     await expect(page.getByText("2 de 3")).toBeVisible();
     await expect(page.locator("time")).toHaveText(stamp);
     await page.setViewportSize({ width: 320, height: 740 });
-    await page.emulateMedia({ colorScheme: "dark" });
+    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
     await page.locator("summary").first().focus();
     await page.keyboard.press("Enter");
     await inspect(page, info, "consultor-movil");

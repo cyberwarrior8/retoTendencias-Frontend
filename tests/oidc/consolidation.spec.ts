@@ -53,7 +53,7 @@ test("recupera el resultado del corte y concilia cada aporte sin repetir la vers
   expect(await (await read).json()).toEqual(original.version);
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.emulateMedia({ colorScheme: "dark" });
+  await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
 });

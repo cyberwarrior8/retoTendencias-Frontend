@@ -36,7 +36,7 @@ test.describe("Correcciones en una base desechable", () => {
     await expect(button(page, "Reenviar a revisión")).toHaveCount(0);
     await inspect(page, info, "observacion");
     await page.setViewportSize({ width: 320, height: 780 });
-    await page.emulateMedia({ colorScheme: "dark" });
+    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
     await button(page, "Guardar corrección").focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("alert")).toContainText("Explica la corrección");

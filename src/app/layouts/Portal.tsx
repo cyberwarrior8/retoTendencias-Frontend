@@ -1,3 +1,4 @@
+import { ThemePicker } from "../../shared/theme/ThemePicker";
 import { Brand, SymbolIcon } from "../../shared/ui/Symbol";
 import { Navigation } from "./Navigation";
 import { Home } from "./Home";
@@ -83,6 +84,7 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
           <b>{session.institucion}</b>
           <small>{session.rol}{period?.tenantId === session.tenantId && " · Ejercicio seleccionado " + period.anio}</small>
         </div>
+        <ThemePicker session={session} />
         <div className="session-tools">
         <button onClick={() => { if (!warning || window.confirm(warning)) changeAccount(); }}><SymbolIcon name="swap" />Cambiar cuenta</button>
         <button onClick={() => { if (!warning || window.confirm(warning)) logout(); }}><SymbolIcon name="exit" />Cerrar sesión</button>

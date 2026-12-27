@@ -1,5 +1,15 @@
 # Acceso y diseño del portal PACC
 
+## Tema del portal
+
+En la cabecera, el selector «Tema» ofrece «Claro», «Oscuro» y «Seguir al sistema». Una cuenta nueva comienza en claro incluso si el equipo usa el modo oscuro. Solo la tercera opción reacciona a cambios del sistema. El cambio es inmediato, sin recargar la página ni descartar formularios.
+
+La selección se guarda en este navegador para la cuenta y la institución. La clave local usa una huella del emisor, la institución y el sujeto. Los valores almacenados se limitan a `light`, `dark` y `system`. Las pestañas de la misma cuenta se sincronizan. Si el navegador no permite guardar la elección, se informa en pantalla. Al borrar los datos del sitio se vuelve al modo claro.
+
+Antes de identificar la cuenta, ambas entradas usan la última elección del navegador. Al abrir Keycloak se transmite solo la preferencia visual en `pacc_tema`. Después del acceso se recupera la selección propia. No hay sincronización entre dispositivos.
+
+Se comprueba con `npm test`, `npm run test:e2e` y `python tests/fixtures/entradas.py ../retoB`. Esta última prueba usa el tema PACC actualizado en Keycloak. Para revertir, restaure el portal y los archivos del tema anterior. No hay cambios en los datos de la institución.
+
 ## Entradas
 
 Desde el backend, ejecute `python infra/dev.py up` para aplicar la migración 039 y publicar el gateway en el puerto 15080. Desde el frontend, siga el [arranque local](../README.md). Las cuentas de ejemplo pertenecen al entorno sintético.

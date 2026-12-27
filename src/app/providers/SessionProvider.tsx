@@ -3,6 +3,7 @@ import type { User, UserManager } from "oidc-client-ts";
 import { createClient, type AccessFailure } from "../../shared/api/client";
 import { readSession } from "../../shared/api/contract/session";
 import type { PortalAccess } from "../../shared/auth/context";
+import { currentTheme } from "../../shared/theme/preference";
 import { explicitEntry } from "../../shared/auth/entry";
 import { Access } from "../../features/auth";
 import { destination } from "../routes/protected";
@@ -161,7 +162,7 @@ export function SessionProvider({ manager, base }: Props) {
         await manager.signinRedirect({
           state: { entry: platform ? reference : "seleccion." + reference, target },
           prompt: "login", redirectMethod: "replace",
-          extraQueryParams: { pacc_entrada: reference, pacc_destino: target },
+          extraQueryParams: { pacc_entrada: reference, pacc_destino: target, pacc_tema: currentTheme() },
         });
       }
     } catch {

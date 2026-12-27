@@ -115,7 +115,7 @@ test.describe("FE-05-02 · bandejas sobre un corte sintético", () => {
     } finally { await context.close(); }
 
     await page.setViewportSize({ width: 320, height: 740 });
-    await page.emulateMedia({ colorScheme: "dark" });
+    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
     await choose(page, 1, "AprobarPresupuesto", "Sujeto a saldo");
     await submit(page);
     await expect(page.getByRole("alert")).toContainText("Saldo insuficiente · PROYECTO");

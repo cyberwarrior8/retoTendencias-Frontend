@@ -55,11 +55,9 @@
   font-size: .9375rem;
 }
 .entry-switch:hover, .entry-switch:active { text-decoration: underline; }
-@media (prefers-color-scheme: dark) {
-  .access-scene { background-color: #1c3455; background-blend-mode: luminosity; color: #fff; }
-  .access-scene::before { content: ""; position: absolute; inset: 0; background: #08192f99; z-index: -1; }
-  .access-scene { isolation: isolate; position: relative; }
-}
+:where(:root[data-theme="dark"]) .access-scene { background-color: #1c3455; background-blend-mode: luminosity; color: #fff; }
+:where(:root[data-theme="dark"]) .access-scene::before { content: ""; position: absolute; inset: 0; background: #08192f99; z-index: -1; }
+:where(:root[data-theme="dark"]) .access-scene { isolation: isolate; position: relative; }
 @media (prefers-contrast: more) {
   .access-scene :is(p, .brand) { background: var(--surface); color: var(--ink); }
 }

@@ -29,6 +29,7 @@ for (const { user, key, expected } of accounts) {
     test.setTimeout(120_000);
     await page.goto("/");
     await access(page, user, key);
+    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("system");
     const menu = page.getByRole("navigation", { name: "Principal" });
     const links = await menu.getByRole("link").all();
     const sections = await menu.locator("a").evaluateAll(items => items.map(a => a.getAttribute("href")?.slice(1)));
@@ -124,6 +125,7 @@ if (!reports) {
     test("Los formularios de " + user + " admiten texto ampliado y teclado", async ({ page }) => {
       await page.goto("/");
       await access(page, user, key);
+      await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("system");
       for (const [id, action] of forms) {
         await page.locator('nav a[href="#' + id + '"]').press("Enter");
         await page.getByRole("button", { name: action, exact: true }).press("Enter");

@@ -108,7 +108,7 @@ test("RF-007 · estados, dos administradores y comprobación del planificador", 
     await expect(readonly.year).toHaveValue("1001");
     await expect(readonly.row).toContainText("Cerrado");
     await planner.setViewportSize({ width: 320, height: 720 });
-    await planner.emulateMedia({ colorScheme: "dark" });
+    await planner.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
     await inspect(planner, info, "consulta-periodos-movil");
     await previous.change("Reabrir");
     await expect(previous.row).toContainText("Revisión 6");

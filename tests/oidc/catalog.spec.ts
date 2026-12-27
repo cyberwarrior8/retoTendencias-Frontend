@@ -24,8 +24,8 @@ async function open(page: Page, account = "admin-a", key = "ADMIN_A") {
 
 test("catálogo institucional de solo lectura en móvil", async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.emulateMedia({ colorScheme: "dark" });
   const button = await open(page, "planificador-b", "USER_B");
+  await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
   await expect(page.getByText("30.00 DOP")).toBeVisible();
   await expect(button("Gestionar referencias")).toHaveCount(0);
   await expect(button("Nuevo insumo")).toHaveCount(0);
