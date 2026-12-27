@@ -40,7 +40,7 @@ export function TemporaryPassword({ preview, label, cancel, submit }: Props) {
   return <section className="temporary" aria-labelledby="temporary-title">
     <h3 tabIndex={-1} id="temporary-title" ref={title}>Contraseña temporal</h3>
     <p>Guárdala ahora. No volverá a mostrarse.</p>
-    <p className="muted">Tienes 5 minutos para confirmar. Entrégala a la persona por un canal privado.</p>
+    <p className="muted">Tienes 5 minutos para confirmar. Entrégala por un canal privado solo después de confirmar la operación.</p>
     <div className="temporary-value">
       <code dir="ltr" aria-label={visible ? undefined : "Contraseña oculta"}>
         {visible ? preview.claveTemporal : "••••••••••••"}

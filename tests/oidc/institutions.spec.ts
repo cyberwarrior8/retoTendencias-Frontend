@@ -214,6 +214,8 @@ test("01 · primer administrador sin departamento, reanudación y cambio obligat
   const current = await prepare("Confirmar restablecimiento");
   const member = await browser.newPage();
   try {
+    await member.emulateMedia({ colorScheme: "light" });
+    await member.addInitScript(() => localStorage.setItem("pacc.tema", "system"));
     await member.goto("/institucion");
     await member.locator("#institution").fill(key);
     await expect(member.locator("#verified")).toBeVisible();
@@ -227,6 +229,9 @@ test("01 · primer administrador sin departamento, reanudación y cambio obligat
     await member.locator("#password").fill(current);
     await member.locator("#kc-login").click();
     await expect(member.getByRole("heading", { name: "Crea tu contraseña" })).toBeVisible();
+    await expect(member.locator("html")).toHaveAttribute("data-theme", "light");
+    await member.emulateMedia({ colorScheme: "dark" });
+    await expect(member.locator("html")).toHaveAttribute("data-theme", "dark");
     const password = crypto.randomUUID() + "Az9!";
     await member.locator("#password-new").fill(password);
     await member.locator("#password-confirm").fill(password);
