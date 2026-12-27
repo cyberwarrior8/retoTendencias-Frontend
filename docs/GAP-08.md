@@ -12,7 +12,7 @@ En la corrida del 27 de diciembre de 2026, institución 304, lote `682361ce-7796
 
 La plataforma crea la institución, el ejercicio y su primer administrador sin departamento. Tras el cambio obligatorio de contraseña, el administrador registra la dirección, el departamento y la unidad y crea las cinco cuentas con su rol y sus permisos. El portal comprueba que las selecciones aún no conceden acceso. Las claves temporales solo viven en la memoria del ensayo y se comprueba que Mailpit no reciba invitaciones. Tras el cambio personal en Keycloak, la primera sesión de cada cuenta recibe el rol seleccionado. El área queda a cargo del director.
 
-En el portal se registran UNSPSC 14111507, auxiliar 211101, unidad RES e insumo PAPEL. Se dan de alta partida, programa, subprograma, actividad, proyecto, fondo, fuente, financiador y su combinación con el auxiliar. Se crean los cuatro techos y se abre el periodo del 1 de enero al 31 de diciembre.
+En el portal se registran UNSPSC 14111507, auxiliar 211101, unidad RES e insumo PAPEL. Se dan de alta partida, programa, subprograma, actividad, proyecto, fondo, fuente, financiador y su combinación con el auxiliar. Se crean los cinco techos, incluida la participación departamental, y se abre el periodo del 1 de enero al 31 de diciembre.
 
 | Comprobación | Esperado | Observado |
 | --- | --- | --- |
