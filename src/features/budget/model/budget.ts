@@ -26,3 +26,12 @@ export function money(amount: string) {
   const [whole, fraction] = amount.split(".");
   return BigInt(whole).toLocaleString("en-US") + "." + fraction;
 }
+
+export function hierarchy(items: Classifier[], row: Classifier, compact = false): string {
+  const label = compact ? row.codigo : name(row);
+  const type = row.tipo === "actividad" ? "subprograma" : row.tipo === "subprograma" ? "programa" : null;
+  if (!type) return label;
+  const parent = items.find(i => i.tipo === type && i.id === row.padreId);
+  if (!parent) throw new Error("Falta el clasificador superior");
+  return hierarchy(items, parent, compact) + " → " + label;
+}
