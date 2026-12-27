@@ -88,7 +88,7 @@ export function failure(error: unknown): Failure | undefined {
     case "CONFLICTO_IDEMPOTENCIA":
       return { reload: true, locked: true, message: "La referencia pertenece a otra operación. Revisa el historial." };
     case "PERIODO_NO_DISPONIBLE":
-      return { reload: true, message: "El periodo está cerrado, suspendido o fuera de plazo. Comprueba su vigencia." };
+      return { reload: true, message: "El periodo no admitía la decisión al confirmar. Revisa su estado actualizado." };
     case "UBICACION_INVALIDA": return { message: "La ubicación no corresponde a esta revisión. Revisa la línea y el trimestre." };
     case "MOTIVO_REQUERIDO": return { message: "Escribe el motivo de la decisión." };
     case "AUDITORIA_NO_DISPONIBLE": return { message: "La auditoría falló. Se revirtió la decisión. Vuelve a intentarlo." };

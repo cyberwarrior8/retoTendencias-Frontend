@@ -52,9 +52,30 @@ test.describe("FE-05-02 · bandejas sobre un corte sintético", () => {
   });
 
   test("director · aprobación sin motivo, observación, rechazo y recuperación de respuesta", async ({ page }, info) => {
+    // La consulta inicial representa un periodo suspendido. Al volver al primer plano
+    // llega el estado abierto del servidor para la misma revisión, sin reabrir el panel.
+    const queue = "**/api/v1/requerimientos/en-revision";
+    async function suspend() {
+      await page.route(queue, async route => {
+        const response = await route.fetch();
+        const rows = await response.json();
+        for (const row of rows) row.estadoPeriodo = "suspendido";
+        await route.fulfill({ response, json: rows });
+      });
+    }
+    async function resume() {
+      await page.unroute(queue);
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    }
+    await suspend();
     await open(page, "director-a", "AREA_DEMO");
     await expect(page.getByText("5 solicitudes pendientes")).toBeVisible();
-    await choose(page, 0, "AprobarArea");
+    await entry(page, 0).click();
+    await expect(page.locator(".approval-detail")).toContainText("Periodo suspendido. Solo consulta.");
+    await expect(page.locator(".approval-overview")).toBeVisible();
+    await expect(action(page)).toHaveCount(0);
+    await resume();
+    await action(page).selectOption("AprobarArea");
     await expect(action(page).locator("option")).toHaveText(["Selecciona una acción", "Aprobar", "Solicitar cambios", "Rechazar"]);
     await expect(page.locator(".review-lines dd")).toHaveText(["5.01 DOP", "15.02 DOP", "0.00 DOP", "0.00 DOP"]);
     await expect(page.locator(".approval-overview")).toContainText("En revisión · Revisión 3");
@@ -80,12 +101,25 @@ test.describe("FE-05-02 · bandejas sobre un corte sintético", () => {
     await button(page, "Revisar decisión").click();
     await expect(reason(page)).toBeFocused();
     await expect(reason(page)).toHaveAccessibleDescription("Escribe el motivo de la decisión.");
-    await reason(page).fill("Revise el material");
+    await reason(page).selectText();
+    await reason(page).pressSequentially("Revise el material");
+    await expect(reason(page)).toBeFocused();
     await page.getByLabel("¿Qué debe corregirse?").selectOption("cabecera");
     page.once("dialog", dialog => dialog.dismiss());
     await page.getByRole("link", { name: "Periodos", exact: true }).click();
     await expect(page).toHaveURL(/#bandeja$/);
     await expect(reason(page)).toHaveValue("Revise el material");
+    await suspend();
+    await page.route(endpoint, route => route.fulfill({
+      status: 409, json: { code: "PERIODO_NO_DISPONIBLE" },
+    }), { times: 1 });
+    await submit(page);
+    await expect(page.locator(".approval-previous")).toContainText("Revise el material");
+    await expect(page.locator(".approval-previous")).toContainText("Cabecera");
+    await expect(action(page)).toHaveCount(0);
+    await resume();
+    await expect(reason(page)).toHaveValue("Revise el material");
+    await expect(page.getByLabel("¿Qué debe corregirse?")).toHaveValue("cabecera");
     await submit(page);
     await confirmed(page, 3, "Observado");
     await choose(page, 4, "Rechazar", "Fuera del programa");
@@ -139,7 +173,10 @@ test.describe("FE-05-02 · bandejas sobre un corte sintético", () => {
     await button(page, "Revisar decisión").click();
     await expect(reason(page)).toHaveAccessibleDescription(/1 000/);
     await expect(page.getByLabel("Trimestre afectado")).toHaveValue("3");
-    await reason(page).fill("Aclare la cantidad");
+    await reason(page).selectText();
+    await reason(page).pressSequentially("Aclare la cantidad");
+    await expect(reason(page)).toBeFocused();
+    await expect(reason(page)).toHaveValue("Aclare la cantidad");
     await button(page, "Revisar decisión").click();
     await expect(page.getByRole("dialog")).toContainText("Línea 1, cantidad del T3");
     await button(page, "Cancelar").click();
