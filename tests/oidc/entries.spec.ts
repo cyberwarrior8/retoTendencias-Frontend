@@ -478,7 +478,7 @@ test("06 · solo se descartan los cambios tras la confirmación y el cierre se e
   await access(page, "admin-a", "ADMIN_A");
   await page.locator("nav").getByRole("link", { name: "Usuarios y roles", exact: true }).click();
   await page.getByRole("button", { name: "Crear usuario" }).click();
-  const name = page.getByLabel("Nombre", { exact: true });
+  const name = page.getByRole("textbox", { name: "Nombre de la persona", exact: true });
   await name.fill("Edición pendiente");
   const gear = page.getByRole("link", { name: "Configuración", exact: true });
   let sent = 0;
