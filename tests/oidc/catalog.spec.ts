@@ -187,8 +187,17 @@ test("GAP-03 · alta, selección, baja e historial de referencias", async ({ pag
   const unit = other.getByLabel("Unidad de medida");
   await expect(unit.locator('option[value="UND"]')).toHaveCount(0);
   await expect(unit).toHaveValue("");
+  await other.route("**/catalogo/referencias", route => route.abort(), { times: 1 });
+  await other.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(other.getByRole("alert")).toContainText("No se pudieron comprobar");
+  await expect(second("Guardar insumo")).toBeDisabled();
+  await second("Reintentar consulta de referencias").click();
+  await expect(unit).toBeEnabled();
   await expect(unit.locator("option:checked")).toHaveText(/UND sin vigencia/);
   await expect(other.getByLabel("Nombre del insumo")).toHaveValue("Borrador de la segunda sesión");
+  await second("Cancelar").click();
+  await expect(other.getByLabel("Fecha de consulta")).toHaveValue("2027-01-15");
+  await expect(other.getByRole("article").filter({ hasText: "PRUEBA-GAP" })).toContainText("UND · Sin vigencia");
   await other.close();
   await button("Volver a insumos").click();
   await expect(page.getByText("UND · Sin vigencia")).toBeVisible();

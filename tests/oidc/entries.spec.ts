@@ -116,7 +116,7 @@ test("acepta barras finales y descarta una sesión del otro acceso", async ({ pa
 test("al limpiar la búsqueda sin resultados el foco vuelve al campo de borradores", async ({ page }) => {
   await page.route("**/api/v1/requerimientos", route => route.fulfill({ json: [{
     requerimientoId: "A-101", ejercicioId: 1001, periodoId: 1, anio: 2026, moneda: "DOP",
-    revision: 1, estado: "borrador", departamentoId: 11, montoAnual: "0.00", numeroLineas: 0,
+    revision: 1, estado: "borrador", estadoPeriodo: "abierto", departamentoId: 11, montoAnual: "0.00", numeroLineas: 0,
     proyectoId: null, fuenteId: null, areaId: null, responsableId: null,
   }] }));
   await page.goto("/institucion/#requerimientos");

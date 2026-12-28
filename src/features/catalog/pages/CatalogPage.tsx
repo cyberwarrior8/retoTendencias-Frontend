@@ -114,7 +114,7 @@ export function CatalogPage() {
           {missing && <button onClick={() => submit(pending)}>Reintentar el mismo envío</button>}
         </div>
       </>}
-      <Editor mode={mode} locked={busy || !!pending} loadReferences={service.references} date={page.fecha} cancel={() => open()} send={submit} />
+      <Editor mode={mode} locked={busy || !!pending} loadReferences={service.references} date={page.fecha} cancel={() => refresh(query)} send={submit} />
     </> : <>
       <div className="toolbar">
         <h2>Insumos</h2>
