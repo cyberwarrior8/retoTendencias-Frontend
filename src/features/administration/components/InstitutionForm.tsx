@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Input, Institution } from "../api/institutions";
-import { draft, failure, validate, type Draft, type Failure } from "../model/institutions";
+import { accessConflicts, draft, failure, validate, type Draft, type Failure } from "../model/institutions";
 
 type Props = {
   row: Institution | null;
   editable: boolean;
+  directory: Institution[];
   close: (reload: boolean) => void;
   save: (input: Input) => Promise<void>;
 };
 
-export function InstitutionForm({ row, editable, close, save }: Props) {
+export function InstitutionForm({ row, editable, directory, close, save }: Props) {
   const [form, setForm] = useState(() => draft(row));
   const [original] = useState(form);
+  const conflicts: NonNullable<Failure["fields"]> = editable ? accessConflicts(form, directory, row?.tenantId) : {};
+  const ambiguous = Object.keys(conflicts).length > 0;
   const changed = (Object.keys(original) as (keyof Draft)[]).some(key => form[key] !== original[key]);
   const [busy, setBusy] = useState(false);
   const [issue, setIssue] = useState<Failure>();
@@ -59,7 +62,7 @@ export function InstitutionForm({ row, editable, close, save }: Props) {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy || !editable || issue?.reload) return;
+    if (busy || !editable || issue?.reload || ambiguous) return;
     const result = validate(form);
     if ("fields" in result || fileError) {
       focusError.current = true;
@@ -78,7 +81,7 @@ export function InstitutionForm({ row, editable, close, save }: Props) {
   }
 
   function field(key: Exclude<keyof Draft, "logoPng">, label: string, hint?: string) {
-    const message = issue?.fields?.[key];
+    const message = conflicts[key] || issue?.fields?.[key];
     const props = {
       id: key, name: key, required: true,
       readOnly: !editable || (key === "codigo" && !!row),
@@ -92,7 +95,7 @@ export function InstitutionForm({ row, editable, close, save }: Props) {
           ? <textarea {...props} rows={5} spellCheck={false} onChange={e => update(key, e.target.value)} />
           : <input {...props} inputMode={key === "anio" ? "numeric" : undefined}
               onChange={e => update(key, e.target.value)} />}
-        {(message || hint) && <small id={key + "-help"} className={message ? "error" : ""}>{message || hint}</small>}
+        {(message || hint) && <small id={key + "-help"} role={conflicts[key] ? "status" : undefined} className={message ? "error" : ""}>{message || hint}</small>}
       </div>
     );
   }
@@ -147,7 +150,7 @@ export function InstitutionForm({ row, editable, close, save }: Props) {
           {issue?.reload ? "Descartar y actualizar" : editable ? "Cancelar" : "Volver"}
         </button>
         {editable && !issue?.reload &&
-          <button type="submit" className="primary" disabled={busy}>{busy ? "Procesando…" : "Guardar cambios"}</button>}
+          <button type="submit" className="primary" disabled={busy || ambiguous}>{busy ? "Procesando…" : "Guardar cambios"}</button>}
       </div>
     </form>
   );

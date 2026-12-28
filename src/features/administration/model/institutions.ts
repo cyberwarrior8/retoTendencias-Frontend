@@ -18,6 +18,16 @@ export type Draft = ReturnType<typeof draft>;
 type Fields = Partial<Record<keyof Draft, string>>;
 export type Failure = { message: string; fields?: Fields; reload?: boolean };
 
+export function accessConflicts(values: Pick<Draft, "codigo" | "nombre">, rows: Institution[], own?: string): Fields {
+  const key = (value: string) => value.trim().toLowerCase();
+  const taken = new Set(rows.filter(row => row.activa && row.tenantId !== own)
+    .flatMap(row => [key(row.codigo), key(row.nombre)]));
+  const fields: Fields = {};
+  if (taken.has(key(values.codigo))) fields.codigo = "El código coincide con otro acceso institucional.";
+  if (taken.has(key(values.nombre))) fields.nombre = "El nombre coincide con otro acceso institucional.";
+  return fields;
+}
+
 export function validate(form: Draft): { fields: Fields } | { input: Input } {
   const fields: Fields = {};
   const codigo = form.codigo.trim().toUpperCase();
@@ -59,6 +69,8 @@ export function failure(error: unknown): Failure {
     const details = problem?.errors?.[key];
     if (Array.isArray(details) && typeof details[0] === "string") fields[key] = details[0];
   }
+  if (error.status === 409 && problem?.code === "ACCESO_AMBIGUO")
+    return { message: "El código o el nombre coincide con otro acceso institucional. Revisa los datos antes de continuar.", fields };
   if (error.status === 409)
     return { message: "La configuración entra en conflicto con un registro existente.", fields };
   if (error.status === 422 || error.status === 400)
