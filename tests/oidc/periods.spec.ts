@@ -91,6 +91,7 @@ test("RF-007 · estados, dos administradores y comprobación del planificador", 
   await dialog.getByRole("button", { name: "Eliminar copia de esta sesión" }).press("Enter");
   await expect(dialog.getByLabel("Motivo del cambio")).toHaveValue("Revisión del calendario");
   await expect(dialog.getByRole("button", { name: "Guardar para después" })).toBeFocused();
+  await expect(dialog.locator('[aria-live="polite"]')).toContainText("Copia eliminada.");
   await dialog.getByRole("button", { name: "Cancelar" }).click();
   await admin.change("Suspender");
   await expect(admin.row.locator('[data-tone="attention"]')).toHaveText("Suspendido");
@@ -163,6 +164,33 @@ test("RF-007 · estados, dos administradores y comprobación del planificador", 
     await secondSession.close();
     await plannerSession.close();
   }
+});
+
+test("el error al guardar un periodo solo se muestra en el ejercicio afectado", async ({ page }) => {
+  await page.route("**/api/v1/periodos/ejercicios", async route => {
+    const response = await route.fetch();
+    const years = await response.json();
+    await route.fulfill({ response, json: [...years, { ejercicioId: 1099, anio: Number(fiscal) + 3, moneda: "DOP" }] });
+  });
+  await page.route("**/api/v1/periodos?ejercicioId=1099", route => route.fulfill({ json: [] }));
+  const admin = await calendar(page);
+  await admin.from.fill(fiscal + "-12-01");
+  await admin.button("Guardar para después").click();
+  await admin.year.selectOption("1099");
+  await expect(admin.from).toHaveValue("");
+  await page.evaluate(() => {
+    const save = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key !== "pacc.formularios.v1") return save.call(this, key, value);
+      Storage.prototype.setItem = save;
+      throw new DOMException("Sin espacio", "QuotaExceededError");
+    };
+  });
+  await admin.button("Guardar para después").click();
+  await expect(page.getByRole("alert")).toContainText("No se pudo guardar");
+  await admin.year.selectOption(exercise);
+  await expect(admin.from).toHaveValue(fiscal + "-12-01");
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
 test("el ámbito de otra institución no contiene los periodos de A", async ({ page }) => {
