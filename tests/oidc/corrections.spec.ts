@@ -47,6 +47,9 @@ test.describe("Correcciones en una base desechable", () => {
     await expect(reason(page)).toBeFocused();
     await expect(page.getByRole("alert")).toContainText("1 000");
     await reason(page).fill("El lote cubre las necesidades de los dos trimestres");
+    await button(page, "Guardar para después").click();
+    await card(page, "AREA").getByRole("button", { name: "Ver expediente" }).click();
+    await expect(reason(page)).toHaveValue("El lote cubre las necesidades de los dos trimestres");
     let phase = "suspendido";
     await page.route("**/api/v1/requerimientos/correcciones", async route => {
       const response = await route.fetch();

@@ -115,16 +115,15 @@ export function Drafts({ period, refreshAccess, children, warn }: Props) {
       (!rows || busy) && <p aria-live="polite">Consultando datos…</p>}
     {rows?.length === 0 && <div className="draft-empty">
       <p>Aún no hay borradores en tu ámbito.</p>
-      {writer && <small>Selecciona Nuevo requerimiento para comenzar con el periodo y el departamento.</small>}
     </div>}
     {!!rows?.length && <div className="toolbar draft-search">
       <div className="request-search">
         <SymbolIcon name="search" />
-        <input ref={searchInput} type="search" aria-label="Buscar borradores" placeholder="Buscar borradores" aria-describedby="draft-scope"
+        <input ref={searchInput} type="search" aria-label="Buscar borradores" placeholder="Departamento, fecha, ejercicio o ID" aria-describedby="draft-scope"
           value={query} onChange={e => search(e.target.value)} />
       </div>
       <span aria-live="polite">{filtered?.length} de {rows.length}</span>
-      <small id="draft-scope">Por departamento, fecha, ejercicio o ID</small>
+      <small hidden id="draft-scope">Por departamento, fecha, ejercicio o ID</small>
     </div>}
     {!!rows?.length && !filtered?.length && <p>Sin coincidencias. <button className="link"
       onClick={() => { searchInput.current?.focus(); search(""); }}>Limpiar búsqueda</button></p>}

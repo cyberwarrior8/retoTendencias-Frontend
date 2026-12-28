@@ -97,6 +97,15 @@ test.describe("Cabeceras en una base desechable", () => {
     await year.selectOption(annual);
     for (const field of [period, project, fund]) await field.selectOption({ index: 1 });
     const selectedFund = await fund.inputValue();
+    const selectedPeriod = await period.inputValue();
+    await ui.button("Guardar para después").click();
+    await expect(page.getByText("Aún no hay borradores en tu ámbito.")).toBeVisible();
+    await ui.button("Nuevo requerimiento").click();
+    await expect(year).toHaveValue(annual);
+    await expect(period).toHaveValue(selectedPeriod);
+    await expect(fund).toHaveValue(selectedFund);
+    await expect(owner).toHaveValue(responsible);
+    await expect(page.locator('[id^="draft-"][id$="-hint"]:visible')).toHaveCount(0);
 
     await page.setViewportSize({ width: 320, height: 720 });
     await page.route(endpoint, async route => {

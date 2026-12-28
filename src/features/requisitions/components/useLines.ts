@@ -1,3 +1,5 @@
+import { useFormDraft, useFormReader } from "../../../shared/ui/FormDraft";
+import { resumeLines } from "../model/lineDraft";
 import { useEffect, useMemo, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import type { Details, Result } from "../api/lines";
@@ -7,9 +9,13 @@ import { rejection } from "../model/rejection";
 type Pending = { action: Intent; missing?: boolean; revision?: string };
 type Sent = Extract<Result, { type: "send" }>["receipt"];
 
-export function useLines(id: string, service: Details, verify: () => Promise<boolean>) {
+export function useLines(id: string, service: Details, verify: () => Promise<boolean>, writer: boolean) {
   const [source, load] = useState<Snapshot>();
+  const copy = useFormDraft(["lineas", id], source?.header.revision);
+  const read = useFormReader();
+  const [reason, explain] = useState("");
   const [proposal, set] = useState<Line[]>([]);
+  const [resumed, restore] = useState<Line[]>();
   const lines = useMemo(() => source ? editedLines(source.lines, proposal) : proposal, [source, proposal]);
   const [row, select] = useState(0);
   const [issue, fail] = useState<Issue>();
@@ -27,7 +33,15 @@ export function useLines(id: string, service: Details, verify: () => Promise<boo
     async function open() {
       if (!await verify() || !active) return;
       const data = await service.snapshot(id);
-      if (active) { load(data); set(data.lines); block(data.header.estadoPeriodo !== "abierto"); }
+      if (!active) return;
+      const saved = read(["lineas", id], data.header.revision);
+      const proposed = writer ? resumeLines(saved, data.lines) : undefined;
+      load(data);
+      set(proposed?.lines ?? data.lines);
+      restore(proposed?.lines);
+      select(proposed?.row ?? 0);
+      explain(saved?.motivo ?? "");
+      block(data.header.estadoPeriodo !== "abierto");
     }
     wait("read");
     fail(undefined);
@@ -36,7 +50,7 @@ export function useLines(id: string, service: Details, verify: () => Promise<boo
         "El requerimiento ya no está disponible como borrador." : "No se pudo consultar el detalle vigente. Vuelve a intentarlo." });
     }).finally(() => { if (active) wait(false); });
     return () => { active = false; };
-  }, [attempt, id, service, verify]);
+  }, [attempt, id, service, verify, read, writer]);
 
   function change(next: Line[], index: number) {
     set(next);
@@ -46,6 +60,10 @@ export function useLines(id: string, service: Details, verify: () => Promise<boo
   }
 
   function apply(snapshot: Snapshot) {
+    if (source?.header.revision !== snapshot.header.revision) {
+      copy.forget();
+      explain("");
+    }
     load(snapshot);
     change(snapshot.lines, 0);
   }
@@ -70,6 +88,8 @@ export function useLines(id: string, service: Details, verify: () => Promise<boo
 
   function resolve(keep: boolean) {
     if (!source || !stale || stale === "unknown" || keep && !sameLines(source.lines, stale.lines)) return;
+    copy.forget();
+    if (!keep) explain("");
     change(keep ? lines : stale.lines, row);
     load(stale);
     compare(undefined);
@@ -149,6 +169,7 @@ export function useLines(id: string, service: Details, verify: () => Promise<boo
         await submit(action, true);
         return;
       }
+      copy.forget();
       if (result.type === "send") sent(result.receipt);
       else await afterSave(action, result.revision);
     } finally { wait(false); }
@@ -162,7 +183,7 @@ export function useLines(id: string, service: Details, verify: () => Promise<boo
   }
 
   return {
-    source, row, lines, busy, writing: operation === "write", blocked, receipt, stale, pending, issue, notice,
+    source, row, lines, copy, reason, explain, resumed, busy, writing: operation === "write", blocked, receipt, stale, pending, issue, notice,
     block, apply, change, select, start, submit, resolve, conflict, checkPeriod, retry: () => refresh(n => n + 1),
   };
 }

@@ -29,11 +29,12 @@ export function HeaderFields({ source, data, options, errors, change }: Props) {
           onChange={event => change(field, event.target.value)}
           aria-invalid={!!message} aria-describedby={description || undefined}
           disabled={!!locked || !list.length && !missing}>
-          <option value="">{fixed(field) ? "Selecciona una opción" : "Sin asignar"}</option>
+          <option value="">{field === "ejercicioId" ? "Selecciona el ejercicio" : field === "periodoId"
+            ? "Elige un periodo abierto" : fixed(field) ? "Selecciona una opción" : "Sin asignar"}</option>
           {missing && <option disabled value={data[field]}>{fallback} (no disponible)</option>}
           {list.map(row => <option key={row.id} value={row.id}>{row.label}</option>)}
         </WrappedSelect>
-        {hint && <small className="draft-hint" id={name + "-hint"}>{hint}</small>}
+        {hint && <small hidden id={name + "-hint"}>{hint}</small>}
         {message && <small className="error" id={name + "-error"}>{message}</small>}
       </div>;
     })}

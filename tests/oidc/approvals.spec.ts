@@ -97,7 +97,18 @@ test.describe("FE-05-02 · bandejas sobre un corte sintético", () => {
       await submit(page);
       await confirmed(page, i, "Revisión 4");
     }
-    await choose(page, 3, "Observar", "    ");
+    await choose(page, 3, "Observar", "Revisar el trimestre");
+    await page.getByLabel("¿Qué debe corregirse?").selectOption("cantidad");
+    await page.getByLabel("Línea afectada").selectOption("1");
+    await page.getByLabel("Trimestre afectado").selectOption("3");
+    await button(page, "Guardar para después").click();
+    await entry(page, 3).click();
+    await expect(action(page)).toHaveValue("Observar");
+    await expect(reason(page)).toHaveValue("Revisar el trimestre");
+    await expect(page.getByLabel("Línea afectada")).toHaveValue("1");
+    await expect(page.getByLabel("Trimestre afectado")).toHaveValue("3");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await reason(page).fill("    ");
     await button(page, "Revisar decisión").click();
     await expect(reason(page)).toBeFocused();
     await expect(reason(page)).toHaveAccessibleDescription("Escribe el motivo de la decisión.");

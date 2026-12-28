@@ -1,3 +1,4 @@
+import { SaveForLater, useFormDraft, useFormReader } from "../../../shared/ui/FormDraft";
 import { requestContext, shortKey } from "../../../shared/references";
 import { RequestRefs } from "../../../shared/ui/References";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -34,6 +35,8 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
   const [dialog, confirm] = useState(false);
   const [issue, fail] = useState<Failure>();
   const [notice, report] = useState("");
+  const read = useFormReader();
+  const copy = useFormDraft(["respuesta", ticket.requerimientoId], file?.revision);
   const [comments, write] = useState({ Corregir: "", EnviarRevision: "" });
   const heading = useRef<HTMLHeadingElement>(null);
   const message = useRef<HTMLParagraphElement>(null);
@@ -56,7 +59,8 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
   }, [eligible, file, service, ticket, tick, tool, busy]);
   const warning = toolWarning ?? (pending || operation === "write"
     ? "Hay una operación pendiente. Al salir podrías perder la referencia local. ¿Quieres salir?"
-    : Object.values(comments).some(text => !!text.trim()) ? "Se perderá el comentario sin guardar. ¿Quieres salir?" : null);
+    : Object.entries(comments).some(([key, value]) => value !== (copy.saved?.[key] ?? ""))
+      ? "Se perderá el comentario sin guardar. ¿Quieres salir?" : null);
 
   useLayoutEffect(() => {
     warn(warning);
@@ -70,6 +74,8 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
       if (!await verify() || !active) return;
       const result = await service.current(ticket);
       if (!active) return;
+      const saved = read(["respuesta", ticket.requerimientoId], result.revision);
+      if (saved) write({ Corregir: saved.Corregir ?? "", EnviarRevision: saved.EnviarRevision ?? "" });
       show(result);
       if (result.revision !== ticket.revisionActual) report("La solicitud cambió. Se muestra la revisión vigente.");
     }
@@ -77,7 +83,7 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
       if (active) fail({ message: "No se pudo abrir el expediente. Actualiza la consulta o vuelve a la lista." });
     }).finally(() => { if (active) wait(false); });
     return () => { active = false; };
-  }, [service, ticket, verify]);
+  }, [service, ticket, verify, read]);
 
   useEffect(() => {
     if (busy || tool) return;
@@ -120,6 +126,7 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
   }
 
   async function confirmed(decision: Decision, revision: string) {
+    copy.forget();
     track({ decision, revision });
     try {
       const latest = await service.current(ticket, revision);
@@ -227,17 +234,19 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
     {previous && <p className="review-preserved">Comentario anterior sin enviar<small>{previous[1]}</small></p>}
     {action && <div className="review-action">
       <label>{action === "Corregir" ? "Respuesta a la observación" : "Comentario de reenvío"}
-        <textarea ref={input} aria-invalid={!!issue?.field} aria-describedby={issue?.field ? "review-feedback" : "review-hint"}
+        <textarea ref={input} placeholder={action === "Corregir" ? "Explica la corrección realizada" : "Comentario opcional"}
+          aria-invalid={!!issue?.field} aria-describedby={issue?.field ? "review-feedback" : "review-hint"}
           value={comments[action]} disabled={locked} onChange={e => {
             write({ ...comments, [action]: e.target.value });
             fail(undefined);
             report("");
           }} />
       </label>
-      <small id="review-hint">{action === "Corregir"
+      <small hidden id="review-hint">{action === "Corregir"
         ? "Explica la corrección si no cambiaste la cabecera ni las líneas. El reenvío es un paso posterior."
         : "Opcional. El requerimiento volverá al área responsable."} Hasta 1 000 caracteres.</small>
       <div className="actions">
+        {!pending && !blocked && <SaveForLater draft={copy} fields={comments} disabled={busy} leave={close} />}
         <button className="primary" disabled={locked} onClick={() => action === "Corregir" ? start() : confirm(true)}>
           {action === "Corregir" ? "Guardar corrección" : "Reenviar a revisión"}
         </button>

@@ -1,3 +1,5 @@
+import { SaveForLater } from "../../../shared/ui/FormDraft";
+import { lineFields } from "../model/lineDraft";
 import { requestContext, shortKey } from "../../../shared/references";
 import { RequestRefs } from "../../../shared/ui/References";
 import { useFiscalRefresh } from "../../periods";
@@ -69,7 +71,7 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
   const back = correction ? "Volver al expediente" : "Volver a borradores";
   const writer = canWrite(session);
   const catalog = writer && session.permisos.includes("catalogo.consultar");
-  const editor = useLines(id, service, verify);
+  const editor = useLines(id, service, verify, writer);
   const { source, lines, receipt, row, change, busy, issue, notice, stale, pending, blocked } = editor;
   const [tick, check] = useState(0);
   useFiscalRefresh(() => check(n => n + 1), busy);
@@ -84,15 +86,17 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
 
   const [modal, open] = useState<DialogName>();
   const [importing, showImport] = useState(false);
-  const [reason, explain] = useState("");
+  const { copy, reason, explain } = editor;
+  const keep = () => writer ? lineFields(lines, row, reason) : { motivo: reason };
   const title = useRef<HTMLHeadingElement>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
   const fields = useRef<HTMLFieldSetElement>(null);
   const totals = useMemo(() => preview(lines), [lines]);
   const dirty = !!source && source.lines !== lines;
+  const unsaved = dirty && (!copy.saved || editor.resumed !== lines) || reason !== (copy.saved?.motivo ?? "");
   const warning = receipt ? null : pending || editor.writing
     ? "Hay una operación pendiente de comprobación. Al salir se perderá la referencia local. ¿Quieres salir?"
-    : dirty || reason.trim() ? "Se perderán los cambios sin guardar del detalle. ¿Quieres salir?" : null;
+    : unsaved ? "Se perderán los cambios sin guardar del detalle. ¿Quieres salir?" : null;
 
   useLayoutEffect(() => {
     if (importing) return;
@@ -208,9 +212,9 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
           <dl className="line-codes">{quarters.map(q => <div key={q}>
             <dt>Total T{q}</dt><dd>{totals.parts[q - 1]}</dd>
           </div>)}</dl>}
-        <small>El anual suma los importes de cada trimestre redondeados a centavos por línea.</small>
       </div>
       <div className="actions">
+        {writer && !pending && !stale && <SaveForLater draft={copy} fields={keep} disabled={busy} leave={close} />}
         {writer && <button disabled={!dirty || locked} className={dirty ? "primary" : ""}
           onClick={() => editor.start()}>Guardar detalle</button>}
         {!correction && canSend(session) && <button className={!dirty && lines.length ? "primary" : ""}
@@ -234,9 +238,10 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
     {modal === "send" && source && <Dialog title="Enviar a revisión" close={cancel}>
       <p>{lineCount(lines.length)} por {source.header.montoAnual} {currency}. Revisión {source.header.revision}</p>
       <p>Si el periodo y los techos permiten el envío, el requerimiento saldrá de tus borradores.</p>
-      <label>Motivo opcional<textarea value={reason} maxLength={1000} onChange={e => explain(e.target.value)} /></label>
+      <label>Motivo opcional<textarea placeholder="Motivo del envío" value={reason} maxLength={1000} onChange={e => explain(e.target.value)} /></label>
       <div className="actions">
         <button onClick={cancel}>Cancelar</button>
+        <SaveForLater draft={copy} fields={keep} leave={close} />
         {blocked && <p role="alert">El periodo no admite envíos. Conservamos tu propuesta.</p>}
         <button disabled={blocked} className="primary" onClick={() => { cancel(); editor.start(reason); }}>Confirmar envío</button>
       </div>
