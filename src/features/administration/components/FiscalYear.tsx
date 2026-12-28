@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../../shared/ui";
 import { nextYear, type Institution, type registry } from "../api/institutions";
 import { currencies, failure, type Failure } from "../model/institutions";
@@ -18,6 +18,14 @@ export function FiscalYear({ row, service, close, saved }: Props) {
   const [money, select] = useState<Currency>(row.moneda === "USD" ? "USD" : "DOP");
   const [busy, sending] = useState(false);
   const [issue, explain] = useState<Failure>();
+
+  const currency = useRef<HTMLSelectElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!issue || busy) return;
+    if (!issue.reload && issue.fields?.moneda && currency.current) currency.current.focus();
+    else back.current?.focus();
+  }, [issue, busy]);
 
   async function submit() {
     if (busy || issue?.reload) return;
@@ -42,7 +50,7 @@ export function FiscalYear({ row, service, close, saved }: Props) {
         <p>Podrás configurar techos y periodos para {year} sin cambiar el ejercicio vigente.
           La moneda quedará fija al confirmar.</p>
         <label>Moneda del nuevo ejercicio
-          <select value={money} disabled={busy || issue?.reload} aria-invalid={!!issue?.fields?.moneda}
+          <select ref={currency} value={money} disabled={busy || issue?.reload} aria-invalid={!!issue?.fields?.moneda}
             aria-describedby={issue?.fields?.moneda ? "year-problem" : "year-hint"}
             onChange={e => { select(e.target.value as Currency); explain(undefined); }}>
             {Object.entries(currencies).map(([code, name]) =>
@@ -54,7 +62,7 @@ export function FiscalYear({ row, service, close, saved }: Props) {
       </>}
     {issue && <p role="alert" id="year-problem" className="error">{issue.message}</p>}
     <div className="actions">
-      <button disabled={busy} onClick={() => close(!!issue?.reload)}>{issue?.reload ? "Actualizar lista" : "Cancelar"}</button>
+      <button ref={back} disabled={busy} onClick={() => close(!!issue?.reload)}>{issue?.reload ? "Actualizar lista" : "Cancelar"}</button>
       <button className="primary" disabled={busy || issue?.reload} onClick={submit}>
         {next ? "Confirmar vigencia" : "Confirmar preparación"}
       </button>
