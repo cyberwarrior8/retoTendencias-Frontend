@@ -8,7 +8,7 @@ type Props = {
 };
 
 export function LineFields({ line, currency, editable, dirty, issue, previewIssue, update }: Props) {
-  const [typing, setTyping] = useState<Field>();
+  const [typing, setTyping] = useState<{ name: Field; value: string }>();
   const result = dirty ? calculate(line) : null;
   const annual = !result ? line.importeAnual : result.field ? "—" : amount(result.annual);
   function field(name: Field) {
@@ -19,10 +19,11 @@ export function LineFields({ line, currency, editable, dirty, issue, previewIssu
     const quantity = name.startsWith("cantidad");
     const value = line[name] ?? "";
     return {
-      name, value: quantity && typing !== name ? displayQuantity(value) : value, readOnly: !editable, "aria-invalid": !!error,
+      name, value: typing?.name === name ? typing.value : quantity ? displayQuantity(value) : value,
+      readOnly: !editable, "aria-invalid": !!error,
       "aria-describedby": description || undefined,
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        if (quantity) setTyping(name);
+        if (quantity) setTyping({ name, value: e.target.value });
         update(name, e.target.value);
       },
       onBlur: () => setTyping(undefined),

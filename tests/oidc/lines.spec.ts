@@ -315,6 +315,19 @@ test.describe("Detalle y envío en base desechable", () => {
     await button(page, "Guardar detalle").click();
     await expect(page.getByRole("main").getByText(/Detalle guardado/)).toBeVisible();
     await expect(field).toHaveValue("7");
+    await field.fill("8");
+    await expect(button(page, "Guardar detalle")).toBeEnabled();
+    await field.fill("7.0");
+    await expect(field).toHaveValue("7.0");
+    await expect(button(page, "Guardar detalle")).toBeDisabled();
+    await field.pressSequentially("1");
+    await expect(field).toHaveValue("7.01");
+    await expect(button(page, "Guardar detalle")).toBeEnabled();
+    await field.fill("7");
+    await field.press("Tab");
+    await expect(button(page, "Guardar detalle")).toBeDisabled();
+    await expect(button(page, "Importar líneas")).toBeEnabled();
+    await expect(button(page, "Enviar a revisión")).toBeEnabled();
     expect(writes).toBe(1);
   });
 

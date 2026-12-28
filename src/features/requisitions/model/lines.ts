@@ -1,4 +1,5 @@
 import type { components } from "../../../shared/api/contract/openapi";
+import { displayQuantity } from "../../../shared/decimal";
 import type { Session } from "../../../shared/api/contract/session";
 import type { CatalogItem } from "../../catalog";
 import type { Header } from "../api/headers";
@@ -108,13 +109,16 @@ export function intent(source: Snapshot, lines: Line[], reason?: string): Intent
 }
 
 // Si la edición se deshizo por completo, recuperar también los importes confirmados.
-// Comparar el texto tal como se escribe para permitir espacios dentro del rubro.
+// Ignorar solo los ceros que la interfaz oculta en las cantidades. Conservar el texto del rubro.
 export function editedLines(original: Line[], proposal: Line[]) {
   if (original === proposal) return original;
   const restored = original.length === proposal.length && original.every((line, i) => {
     const next = proposal[i];
     return line === next || (line.lineaId === next.lineaId && line.codigoInsumo === next.codigoInsumo &&
-      line.revisionInsumo === next.revisionInsumo && editable.every(key => (line[key] ?? "") === (next[key] ?? "")));
+      line.revisionInsumo === next.revisionInsumo && editable.every(key => {
+        const before = line[key] ?? "", after = next[key] ?? "";
+        return before === after || (key.startsWith("cantidad") && displayQuantity(before) === displayQuantity(after));
+      }));
   });
   return restored ? original : proposal;
 }
