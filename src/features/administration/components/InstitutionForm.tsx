@@ -11,6 +11,8 @@ type Props = {
 
 export function InstitutionForm({ row, editable, close, save }: Props) {
   const [form, setForm] = useState(() => draft(row));
+  const [original] = useState(form);
+  const changed = (Object.keys(original) as (keyof Draft)[]).some(key => form[key] !== original[key]);
   const [busy, setBusy] = useState(false);
   const [issue, setIssue] = useState<Failure>();
   const [fileError, setFileError] = useState("");
@@ -97,7 +99,7 @@ export function InstitutionForm({ row, editable, close, save }: Props) {
 
   const logoError = fileError || issue?.fields?.logoPng;
   return (
-    <form onSubmit={submit} noValidate className="institution-form surface" ref={panel}>
+    <form data-unsaved={changed} onSubmit={submit} noValidate className="institution-form surface" ref={panel}>
       <h2 tabIndex={-1} ref={title}>{row ? (editable ? "Editar institución" : "Detalles de la institución") : "Nueva institución"}</h2>
       <p>{row ? <><strong>{row.nombre}</strong><small>{row.activa ? "Activa" : "Inactiva"}. Revisión {row.revision}</small></>
         : "La institución se activará al guardar su primer ejercicio."}</p>

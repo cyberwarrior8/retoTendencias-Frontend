@@ -21,7 +21,7 @@ test("PKCE, retorno, navegación protegida, recarga y salida", async ({ page }) 
   await page.getByText("Volver al inicio").click();
   await expect(page.locator("h1")).toHaveText("Mi acceso");
   await page.getByText("Cerrar sesión").click();
-  await page.locator("#kc-logout").click();
+  await expect(page.locator("#institution")).toHaveValue("");
   await expect(page.getByRole("button", { name: "Iniciar sesión" })).toBeVisible();
   await page.reload();
   await expect(page.locator("header")).toHaveCount(0);

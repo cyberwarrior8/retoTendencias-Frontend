@@ -52,7 +52,9 @@ export function NodeForm({ tree, node, parent, cancel, save }: Props) {
     }
   }
 
-  return <form ref={form} className="node-form" noValidate onSubmit={submit}>
+  const original = draft(node, parent);
+  const changed = (Object.keys(original) as (keyof typeof original)[]).some(key => data[key] !== original[key]);
+  return <form data-unsaved={changed} ref={form} className="node-form" noValidate onSubmit={submit}>
     <h2 tabIndex={-1} ref={title}>{node ? "Editar " + node.codigo : "Nuevo nivel"}</h2>
     {node && <small>Ubicación actual {tree.path(node).map(item => item.nombre).join(" › ")}</small>}
     {issue && <p id="node-error" className="error" role="alert" tabIndex={-1}>{issue.message}</p>}

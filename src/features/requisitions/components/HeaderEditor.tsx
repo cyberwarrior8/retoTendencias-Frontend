@@ -46,7 +46,8 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
   const correction = opened && opened.estado !== "borrador";
   const retryAllowed = pending && refs.periodos.some(p => p.id === String(pending.request.data.periodoId) &&
     p.parent === String(pending.request.data.ejercicioId));
-  const dirty = source && fields.some(f => values(source)[f] !== draft[f]);
+  const original = source ? values(source) : initial(options, period);
+  const dirty = fields.some(f => original[f] !== draft[f]);
   const warning = pending || busy ? "Falta verificar una operación de cabecera. ¿Quieres salir?" :
     dirty ? "Se perderán los cambios de cabecera sin guardar. ¿Quieres salir?" : null;
   useLayoutEffect(() => {
@@ -155,7 +156,7 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
     report(keep ? "Revisa la propuesta combinada. Aún no se ha guardado." : "Se cargó la versión actual.");
   }
 
-  return <form className="surface draft-editor" ref={form} noValidate onSubmit={event => {
+  return <form data-unsaved={!!warning} className="surface draft-editor" ref={form} noValidate onSubmit={event => {
     event.preventDefault();
     if (pending || busy || stale || unavailable) return;
     const invalid = validate(refs, draft);

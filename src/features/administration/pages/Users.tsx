@@ -122,7 +122,7 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
     ? <section className="surface"><p className="error" role="alert">{issue.message}</p>
         <button onClick={() => refresh()}>Reintentar consulta</button></section>
     : <p role="status">Consultando cuentas y permisos…</p>;
-  const credential = preview && <section className="surface">
+  const credential = preview && <section className="surface" data-unsaved="true">
     <h2>{preview.user ? "Restablecer contraseña temporal" : "Crear usuario"}</h2>
     <p>{preview.correo}</p>
     <TemporaryPassword preview={preview.value} label={preview.user ? "Confirmar restablecimiento" : "Confirmar creación"}

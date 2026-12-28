@@ -3,8 +3,9 @@ import type { User, UserManager } from "oidc-client-ts";
 import { createClient, type AccessFailure } from "../../shared/api/client";
 import { readSession } from "../../shared/api/contract/session";
 import type { PortalAccess } from "../../shared/auth/context";
-import { entryKey as themeKey, readTheme } from "../../shared/theme/preference";
+import { currentTheme, entryKey as themeKey, readTheme } from "../../shared/theme/preference";
 import { explicitEntry, forgetReturn, readReturn, rememberReturn } from "../../shared/auth/entry";
+import { clearExit, confirmExit, followExit, pendingExit, rememberExit, ticket, type Entry, type Ticket } from "../../shared/auth/logout";
 import { Access } from "../../features/auth";
 import { destination } from "../routes/protected";
 import { forgetSelection, savedSelection } from "../../shared/auth/reportSelection";
@@ -37,12 +38,16 @@ function clearTab() {
   }
 }
 
-type Status = "loading" | "anonymous" | "failed" | AccessFailure;
+type Status = "closing" | "closeFailed" | "loading" | "anonymous" | "failed" | AccessFailure;
 type Props = { manager: UserManager; base: string };
 
 export function SessionProvider({ manager, base }: Props) {
   const [state, render] = useState<Status | PortalAccess>("loading");
   const active = useRef<AbortController | null>(null);
+
+  const current = useRef<Ticket | undefined>(undefined);
+  const channel = useRef<BroadcastChannel | undefined>(undefined);
+  const exiting = useRef<Entry | undefined>(undefined);
 
   function reset(next: Status) {
     active.current?.abort();
@@ -51,6 +56,8 @@ export function SessionProvider({ manager, base }: Props) {
   }
 
   function invalidate(reason: AccessFailure) {
+    if (exiting.current) return;
+    disconnect();
     reset(reason);
     clearTab();
     void manager.removeUser().catch(() => { /* El portal ya se desmontó. */ });
@@ -62,6 +69,15 @@ export function SessionProvider({ manager, base }: Props) {
     active.current = controller;
     const { signal } = controller;
     const callback = location.pathname === "/callback";
+    const pending = pendingExit();
+    if (pending) {
+      lock(pending);
+      try {
+        const stored = await manager.getUser();
+        if (stored) watch(stored, pending);
+      } catch { /* Reintentar desde la vista protegida. */ }
+      return reset("closeFailed");
+    }
     if (!callback && window.name.endsWith(pendingClose)) {
       try {
         await manager.removeUser();
@@ -73,7 +89,7 @@ export function SessionProvider({ manager, base }: Props) {
       }
       if (signal.aborted) return;
       if (window.name.endsWith(pendingClose)) return reset("anonymous");
-      return redirect(false, true);
+      return redirect(true);
     }
     const href = location.href;
     if (callback) {
@@ -98,7 +114,7 @@ export function SessionProvider({ manager, base }: Props) {
     if (signal.aborted) return;
     try {
       if (!user) {
-        return redirect(false, true);
+        return redirect(true);
       }
       const resumed = user.state as { entry?: unknown; target?: unknown } | undefined;
       const requestedEntry = callback ? resumed?.entry : sessionStorage.getItem(entryKey);
@@ -109,7 +125,7 @@ export function SessionProvider({ manager, base }: Props) {
       const platform = entry === "plataforma";
       const requested = explicitEntry(location.pathname);
       if (!callback && requested && (requested === "plataforma") !== platform) {
-        return redirect(false);
+        return redirect();
       }
       if (callback) {
         sessionStorage.setItem(entryKey, entry);
@@ -119,6 +135,7 @@ export function SessionProvider({ manager, base }: Props) {
         history.replaceState(null, "", "/plataforma" + destination(location.hash));
       if (!user.access_token || !user.expires_at || user.expired)
         return invalidate("expired");
+      watch(user, platform ? "plataforma" : "institucion");
       if (entry.startsWith("seleccion.")) {
         // La sigla se confirma en Identidad tras volver de Keycloak. Nunca se toma de la URL.
         const request = createClient(base, user.access_token, signal, invalidate);
@@ -151,25 +168,99 @@ export function SessionProvider({ manager, base }: Props) {
     }
   }
 
-  async function redirect(exit: boolean, empty = false) {
+  function disconnect() {
+    channel.current?.close();
+    channel.current = undefined;
+    current.current = undefined;
+  }
+
+  function lock(entry: Entry) {
+    exiting.current = entry;
+    rememberExit(entry);
+    forgetSelection();
+    history.replaceState(null, "", entry === "plataforma" ? "/plataforma" : "/");
+    reset("closing");
+  }
+
+  function watch(user: User, entry: Entry) {
+    disconnect();
+    current.current = ticket(user);
+    channel.current = followExit(current.current.sid, signal => {
+      if (signal === "closed") {
+        lock(entry);
+        void finishExit();
+      } else if (signal === "failed" || !active.current || !exiting.current) {
+        lock(entry);
+        if (signal === "failed") reset("closeFailed");
+        else {
+          // Si la otra pestaña desaparece, ofrecer un reintento sin reabrir la vista.
+          const pending = new AbortController();
+          active.current = pending;
+          const timeout = window.setTimeout(() => reset("closeFailed"), 16_000);
+          pending.signal.addEventListener("abort", () => window.clearTimeout(timeout));
+        }
+      }
+    });
+  }
+
+  async function finishExit() {
+    disconnect();
+    clearTab();
+    try {
+      await manager.removeUser();
+      finishClose();
+    } catch {
+      // Si el almacenamiento se bloquea, mantener oculta la vista hasta la limpieza.
+      try {
+        if (await manager.getUser()) return reset("closeFailed");
+      } catch { return reset("closeFailed"); }
+    }
+    clearExit();
+    exiting.current = undefined;
+    await redirect(true, currentTheme());
+  }
+
+  async function logout() {
+    if (exiting.current && active.current) return;
+    const entry = exiting.current ?? (explicitEntry(location.pathname) === "plataforma" ? "plataforma" : "institucion");
+    lock(entry);
+    const controller = new AbortController();
+    active.current = controller;
+    try {
+      if (!current.current) {
+        const stored = await manager.getUser();
+        if (controller.signal.aborted) return;
+        if (stored) watch(stored, entry);
+      }
+      if (current.current) {
+        channel.current?.postMessage("closing");
+        await confirmExit(base, current.current, controller.signal);
+        if (controller.signal.aborted) return;
+        channel.current?.postMessage("closed");
+      }
+      await finishExit();
+    } catch {
+      if (controller.signal.aborted) return;
+      channel.current?.postMessage("failed");
+      reset("closeFailed");
+    }
+  }
+
+  async function redirect(empty = false, theme = readTheme(themeKey)) {
     reset("loading");
+    disconnect();
     clearTab();
     const target = destination(location.hash);
     try {
       if (!empty) await manager.removeUser();
       const platform = explicitEntry(location.pathname) === "plataforma";
-      if (exit) await manager.signoutRedirect({
-        post_logout_redirect_uri: location.origin + (platform ? "/plataforma" : "/"),
+      const reference = platform ? "plataforma" : crypto.randomUUID();
+      rememberReturn(platform, target);
+      await manager.signinRedirect({
+        state: { entry: platform ? reference : "seleccion." + reference, target },
+        prompt: "login", redirectMethod: "replace",
+        extraQueryParams: { pacc_entrada: reference, pacc_tema: theme },
       });
-      else {
-        const reference = platform ? "plataforma" : crypto.randomUUID();
-        rememberReturn(platform, target);
-        await manager.signinRedirect({
-          state: { entry: platform ? reference : "seleccion." + reference, target },
-          prompt: "login", redirectMethod: "replace",
-          extraQueryParams: { pacc_entrada: reference, pacc_tema: readTheme(themeKey) },
-        });
-      }
     } catch {
       forgetReturn();
       reset("failed");
@@ -184,6 +275,7 @@ export function SessionProvider({ manager, base }: Props) {
     window.addEventListener("pageshow", resume);
     void restore();
     return () => {
+      disconnect();
       unsubscribe();
       window.removeEventListener("pageshow", resume);
       active.current?.abort();
@@ -191,12 +283,13 @@ export function SessionProvider({ manager, base }: Props) {
   }, [manager, base]);
 
   if (typeof state === "string") {
-    return <Access status={state} login={() => redirect(false)} retry={restore} />;
+    if (state === "closing" || state === "closeFailed") return <Access status={state} retry={logout} />;
+    return <Access status={state} login={() => redirect()} retry={restore} />;
   }
   return (
     <Suspense fallback={<Access status="loading" />}>
-      <Portal {...state} refresh={restore} logout={() => redirect(true)}
-        changeAccount={() => redirect(false)} />
+      <Portal {...state} refresh={restore} logout={logout}
+        changeAccount={() => redirect()} />
     </Suspense>
   );
 }
