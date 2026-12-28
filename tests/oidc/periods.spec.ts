@@ -220,3 +220,36 @@ test("una lectura de primer plano pendiente impide altas simultáneas y mantiene
   await expect(ui.from).toHaveValue(fiscal + "-09-01");
   await expect(ui.to).toHaveValue(fiscal + "-09-30");
 });
+
+test("un día en común impide guardar y se corrige sin perder la propuesta", async ({ page }, info) => {
+  test.skip(!process.env.PACC_CALENDARIO, "Calendario desechable");
+  await page.setViewportSize({ width: 320, height: 720 });
+  const ui = await calendar(page);
+  const prior = String(Number(fiscal) - 1);
+  const original = "15/11/" + prior + " – 10/12/" + prior;
+  const alert = page.getByRole("alert");
+  async function attempt(start: string, end: string, error?: string) {
+    await ui.from.fill(prior + "-" + start);
+    await ui.to.fill(prior + "-" + end);
+    const result = page.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith("/periodos"));
+    await ui.button("Crear periodo").click();
+    expect((await result).status()).toBe(error ? 409 : 201);
+    await expect(ui.year).toBeEnabled();
+    if (!error) return;
+    await expect(alert).toContainText(error);
+    await expect(alert).toContainText(original);
+    await expect(ui.from).toBeFocused();
+    await expect(ui.from).toHaveValue(prior + "-" + start);
+    await expect(ui.to).toHaveValue(prior + "-" + end);
+  }
+  await attempt("11-15", "12-10");
+  await attempt("11-15", "12-10", "Ya existe un periodo");
+  await attempt("12-01", "12-20", "se superponen");
+  await attempt("12-10", "12-20", "límite compartido");
+  await inspect(page, info, "limite-inclusivo");
+  await ui.from.fill(prior + "-12-11");
+  await ui.button("Crear periodo").click();
+  await expect(page.getByRole("article", { name: "11/12/" + prior + " – 20/12/" + prior })).toBeVisible();
+  await expect(page.getByRole("article", { name: original })).toHaveCount(1);
+  await expect(alert).toHaveCount(0);
+});

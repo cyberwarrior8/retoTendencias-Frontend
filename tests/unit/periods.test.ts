@@ -97,3 +97,15 @@ it("descarta una lista de otro ejercicio y una transición sin nueva revisión",
   expect(problem(new ApiError(409, { code: "REVISION_OBSOLETA" })).reload).toBe(true);
   expect(problem(new ApiError(409, { code: "PERIODO_EXISTENTE" })).field).toBe("desde");
 });
+
+it("expone el intervalo en conflicto y no presenta detalles incompatibles", () => {
+  const dates = "15/11/2026 – 10/12/2026";
+  for (const code of ["PERIODO_EXISTENTE", "PERIODO_LIMITE_COMPARTIDO", "PERIODO_SOLAPADO"]) {
+    const text = "El periodo " + dates + " coincide con las fechas.";
+    const conflict = problem(new ApiError(409, { code, errors: { desde: [text] } }));
+    expect(conflict).toEqual({ message: text + " Se conservó tu propuesta.", field: "desde", reload: true });
+    const fallback = problem(new ApiError(409, { code, errors: { desde: [{ causa: "interna" }] } }));
+    expect(fallback.message).not.toContain("object");
+    expect(fallback.reload).toBe(true);
+  }
+});
