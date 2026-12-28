@@ -26,6 +26,8 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
   const [year, setYear] = useState("");
   const [periods, setPeriods] = useState<Period[]>([]);
   const [period, setPeriod] = useState("");
+  const [afterCut, setAfterCut] = useState<"initial" | "updated" | "unavailable">("initial");
+  const calendarRead = useRef<AbortController | null>(null);
   const [preview, setPreview] = useState<Preview>();
   const [batch, setBatch] = useState<Batch>();
   const [result, setResult] = useState<Receipt>();
@@ -39,7 +41,8 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
   const selected = periods.find(p => p.periodoId === period);
   // La elegibilidad se consulta después del calendario y puede reflejar un cambio de estado.
   function periodLabel(row: Period) {
-    const state = preview?.periodoId === row.periodoId && preview.ejercicioId === row.ejercicioId
+    if (afterCut === "unavailable") return interval(row) + " (Estado sin actualizar)";
+    const state = afterCut === "initial" && preview?.periodoId === row.periodoId && preview.ejercicioId === row.ejercicioId
       ? preview.estadoPeriodo : row.estado;
     return interval(row) + " (" + stateNames[state] + ")";
   }
@@ -60,6 +63,7 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
   }, [busy, error, result]);
 
   function begin(message: string) {
+    calendarRead.current?.abort();
     request.current?.abort();
     request.current = new AbortController();
     setBusy(message);
@@ -71,6 +75,7 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
     const signal = begin("Consultando periodos y elegibilidad…");
     const samePeriod = !!preview && nextYear === year && nextPeriod === period;
     setBatch(undefined);
+    setAfterCut("initial");
     setResult(undefined);
     if (!samePeriod) {
       setPreview(undefined);
@@ -115,11 +120,38 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
   }
   useEffect(() => {
     void choose();
-    return () => request.current?.abort();
+    return () => {
+      request.current?.abort();
+      calendarRead.current?.abort();
+    };
   }, [api]);
 
+  // Al volver a la pestaña, conservar la operación, su revisión y el detalle asociado al corte.
+  async function refreshCalendar(row: Period) {
+    calendarRead.current?.abort();
+    const controller = new AbortController();
+    calendarRead.current = controller;
+    const { signal } = controller;
+    try {
+      const rows = await calendar(api, session, signal).periods(row);
+      if (signal.aborted) return;
+      const current = rows.find(p => p.periodoId === row.periodoId);
+      if (!current || BigInt(current.revision) < BigInt(row.revision) ||
+          (preview && BigInt(current.revision) < BigInt(preview.revisionPeriodo))) {
+        setAfterCut("unavailable");
+        return;
+      }
+      setPeriods(rows);
+      setAfterCut("updated");
+    } catch {
+      if (!signal.aborted) setAfterCut("unavailable");
+    }
+  }
+
   useFiscalRefresh(() => {
-    if (selected && !batch) void choose(year, period);
+    if (!selected) return;
+    if (batch) void refreshCalendar(selected);
+    else void choose(year, period);
   }, !!busy);
 
   async function execute(kind: "new" | "retry" | "check" | "read") {
@@ -194,6 +226,7 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
         </button>
       </div>
       {!busy && !error && !period && <p>Selecciona un ejercicio con un periodo disponible.</p>}
+      {afterCut === "unavailable" && <p role="status">No se pudo actualizar el calendario. Se conserva la operación.</p>}
       {batch && !result?.version && <p>Referencia de operación {batch.referenciaOperacion}</p>}
       <div ref={outcome} tabIndex={-1} role="status">{busy || (result?.version ? "Versión confirmada." :
         result?.estado === "en_proceso" ? "El corte sigue en proceso." :
@@ -211,7 +244,7 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
     </section>
     {result?.version && selected ? <PlanSnapshot plan={result.version} period={selected}
       estimate={preview && summarize(preview.requerimientos).amount} /> :
-      selected && preview && <PlanPreview key={period} preview={preview} year={selected.anio}>
+      selected && preview && <PlanPreview key={period} preview={preview} year={selected.anio} frozen={!!batch}>
         {!ready && <p>El corte requiere un periodo abierto o cerrado con aprobaciones de Presupuesto.</p>}
         {!batch && <button className="primary" disabled={!!busy || !ready} onClick={() => void execute("new")}>
           Generar consolidado
