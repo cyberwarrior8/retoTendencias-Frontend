@@ -36,6 +36,7 @@ test("catálogo institucional de solo lectura en móvil", async ({ page }, info)
   const query = page.getByLabel("Buscar por código o nombre");
   const save = button("Guardar filtros del catálogo para después");
   await query.fill("INS-\t0001");
+  await expect(page.getByText("30.00 DOP")).toHaveCount(0);
   await save.click();
   await page.reload();
   await expect(query).toHaveValue("INS-\t0001");
@@ -46,6 +47,16 @@ test("catálogo institucional de solo lectura en móvil", async ({ page }, info)
   await page.reload();
   await expect(query).toHaveValue("INS-0001");
   await expect(page.getByText("30.00 DOP")).toBeVisible();
+  await page.route("**/api/v1/catalogo/insumos?*", route => route.abort(), { times: 1 });
+  await page.reload();
+  await expect(button("Reintentar consulta")).toBeVisible();
+  await query.fill("INS-0002");
+  await expect(button("Reintentar consulta")).toHaveCount(0);
+  const request = page.waitForRequest(r => r.url().includes("/catalogo/insumos?"));
+  await button("Buscar").click();
+  expect(new URL((await request).url()).searchParams.get("texto")).toBe("INS-0002");
+  await expect(query).toHaveValue("INS-0002");
+  await query.fill("INS-0001");
   await button("Eliminar la copia de filtros del catálogo").click();
   await expect(query).toHaveValue("INS-0001");
 });

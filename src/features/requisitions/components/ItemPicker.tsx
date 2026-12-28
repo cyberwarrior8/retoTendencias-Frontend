@@ -55,7 +55,7 @@ export function ItemPicker({ service, verify, close, currency, choose }: Props) 
         <button className="primary">Buscar</button>
       </div>
     </form>
-    {query.text === null ? null : error ? <p role="alert" className="error">No se pudo consultar el catálogo. Vuelve a buscar.</p> :
+    {query.text === null || catalogTerm(text) === null ? null : error ? <p role="alert" className="error">No se pudo consultar el catálogo. Vuelve a buscar.</p> :
       !data ? <p role="status">Consultando…</p> : <>
         <p role="status">{data.total === "1" ? "1 resultado" : data.total + " resultados"}. Página {query.page} al {data.fecha}</p>
         {data.moneda !== currency && <p role="status">{data.moneda ? "El catálogo está en " + data.moneda : "La moneda de referencia no está disponible"}. Indica el precio en {currency} para este ejercicio. No hay conversión automática.</p>}

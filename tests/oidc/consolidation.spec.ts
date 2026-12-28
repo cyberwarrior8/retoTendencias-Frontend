@@ -245,8 +245,14 @@ test("el periodo coincide con el calendario y la elegibilidad prevalece al cambi
   await page.getByRole("button", { name: "Actualizar elegibilidad" }).click();
   await expect(period.locator("option:checked")).toHaveText(text + " (Suspendido)");
   await expect(generate).toBeDisabled();
+  await page.route("**/periodos/72/consolidaciones/elegibilidad", route => route.abort(), { times: 1 });
+  await page.reload();
+  await expect(page.getByRole("alert")).toContainText("No se pudo consultar el periodo");
   await page.getByRole("button", { name: "Eliminar la copia de periodo de consolidación" }).click();
   await expect(period).toHaveValue("72");
+  await page.getByRole("button", { name: "Actualizar elegibilidad" }).click();
+  await expect(period.locator("option:checked")).toHaveText(text + " (Suspendido)");
+  await expect(generate).toBeDisabled();
   await page.setViewportSize({ width: 320, height: 720 });
   const shown = page.locator(".wrapped-select").filter({ has: period }).locator("span[aria-hidden=true]");
   await expect(shown).toHaveText(text + " (Suspendido)");
