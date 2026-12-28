@@ -4,6 +4,7 @@ import { access, appearance } from "./support";
 
 // Los recorridos con efectos sobre el proveedor solo se habilitan para un entorno desechable.
 const mode = process.env.PACC_USERS_DEMO;
+const personName = (page: Page) => page.getByRole("textbox", { name: "Nombre de la persona", exact: true });
 
 async function inspect(page: Page, info: TestInfo, label: string) {
   const modal = await page.getByRole("dialog").isVisible();
@@ -28,7 +29,7 @@ async function open(page: Page) {
     await expect(detail).toBeVisible();
   };
   const planner = async () => {
-    await page.getByRole("article", { name: "Planificador A" }).getByRole("button").click();
+    await page.getByRole("article", { name: "Lucía Tejada" }).getByRole("button").click();
     await expect(detail).toContainText("Planificador");
   };
   const issue = async (reset = false) => {
@@ -55,7 +56,7 @@ async function open(page: Page) {
   };
   const invite = async (email: string, duplicate = false) => {
     await button("Crear usuario").click();
-    await page.getByLabel("Nombre").fill("Usuario de ensayo");
+    await personName(page).fill("Paula Herrera");
     await page.getByLabel("Correo electrónico").fill(email);
     await page.getByRole("combobox", { name: "Departamento" }).selectOption("11");
     await button("Generar contraseña temporal").click();
@@ -63,6 +64,7 @@ async function open(page: Page) {
   };
   const consultant = async () => {
     await button("Asignar rol y permisos").click();
+    await expect(personName(page)).toHaveCount(0);
     await page.getByRole("combobox", { name: "Rol", exact: true }).selectOption("consultor");
     await page.getByRole("checkbox", { name: "Consultar usuarios" }).check();
     await button("Guardar permisos").click();
@@ -83,16 +85,16 @@ test("RF-002 · alta real, duplicado, cambio de departamento y desactivación", 
   await invite(email, true);
   await expect(page.getByLabel("Correo electrónico")).toBeFocused();
   await expect(page.getByRole("alert")).toContainText("Ya existe una cuenta");
-  await expect(page.getByLabel("Nombre")).toHaveValue("Usuario de ensayo");
+  await expect(personName(page)).toHaveValue("Paula Herrera");
   await button("Cancelar").click();
-  await page.getByRole("article", { name: "Usuario de ensayo" }).getByRole("button").click();
+  await page.getByRole("article", { name: "Paula Herrera" }).getByRole("button").click();
   await button("Editar perfil").click();
   await expect(page.getByLabel("Correo electrónico")).toHaveAttribute("readonly", "");
-  await page.getByLabel("Nombre").fill("Otra unidad");
+  await personName(page).fill("Paula Benítez");
   await page.getByRole("combobox", { name: "Departamento" }).selectOption("12");
   await button("Guardar perfil").click();
   await expect(detail).toContainText("Departamento A2");
-  await expect(page.getByRole("heading", { name: "Otra unidad" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Paula Benítez" })).toBeFocused();
   await expect(button("Reenviar invitación")).toHaveCount(0);
   await reset();
   await expect(detail).toContainText("Pendiente de cambio de contraseña");
@@ -111,10 +113,10 @@ test("RF-002 y RF-003 · la cuenta con clave temporal guarda el acceso inicial s
   test.skip(mode !== "online", "Solo en el entorno desechable con Mailpit");
   const { button, confirm, detail, issue, reset } = await open(page);
   await button("Crear usuario").click();
-  await page.getByLabel("Nombre").fill("Ana Rivera");
+  await personName(page).fill("Ana Rivera");
   await page.getByLabel("Correo electrónico").fill("ana-" + Date.now() + "@example.invalid");
   await page.getByRole("combobox", { name: "Departamento" }).selectOption("11");
-  const role = page.getByRole("combobox", { name: "Rol", exact: true });
+  const role = page.getByRole("combobox", { name: "Rol inicial", exact: true });
   await expect(role).toHaveValue("");
   await expect(page.locator(".invitation-help")).toContainText("incluso antes del primer acceso");
   await role.selectOption("consultor");
@@ -148,6 +150,17 @@ test("RF-002 y RF-003 · la cuenta con clave temporal guarda el acceso inicial s
   await expect(detail).toContainText("Rol al activar");
   await expect(detail).toContainText("Editar requerimientos");
   await expect(button("Editar rol y permisos")).toBeEnabled();
+  await button("Editar perfil").click();
+  await expect(personName(page)).toHaveValue("Ana Rivera");
+  await expect(page.getByRole("combobox", { name: /^Rol(?: inicial)?$/ })).toHaveCount(0);
+  await personName(page).fill("Ana Peña");
+  const rename = page.waitForResponse(r => r.request().method() === "PUT" && /\/usuarios\/\d+$/.test(r.url()));
+  await button("Guardar perfil").click();
+  expect(await (await rename).json()).toMatchObject({
+    nombre: "Ana Peña", estado: "invitado", rol: "sin_rol", permisos: [], accesoInicial: expected,
+  });
+  await expect(page.getByRole("heading", { name: "Ana Peña", exact: true })).toBeFocused();
+  await expect(detail).toContainText("Editar requerimientos");
   await expect(button("Reenviar invitación")).toHaveCount(0);
   await reset();
   await expect(detail).toContainText("Permisos al activar");
@@ -229,10 +242,10 @@ test("al corregir el acceso inicial se retira solo el error de permisos", async 
   test.skip(mode !== "online", "Solo en el entorno desechable");
   const { button } = await open(page);
   await button("Crear usuario").click();
-  await page.getByLabel("Nombre").fill("Cuenta de ensayo");
+  await personName(page).fill("Iris Paredes");
   await page.getByLabel("Correo electrónico").fill("seleccion@example.invalid");
   await page.getByRole("combobox", { name: "Departamento" }).selectOption("11");
-  const role = page.getByRole("combobox", { name: "Rol", exact: true });
+  const role = page.getByRole("combobox", { name: "Rol inicial", exact: true });
   const select = async () => {
     await role.selectOption("consultor");
     await page.getByRole("checkbox", { name: "Consultar usuarios" }).check();
@@ -255,6 +268,40 @@ test("al corregir el acceso inicial se retira solo el error de permisos", async 
   }
 });
 
+test("RF-002 y RF-003 · editar el nombre conserva el rol y los permisos activos", async ({ page }) => {
+  test.skip(mode !== "online", "Solo se edita en un entorno desechable");
+  const directory = () => page.waitForResponse(r => r.request().method() === "GET" && r.url().endsWith("/api/v1/usuarios"));
+  const changes: string[] = [];
+  page.on("request", request => {
+    if (request.method() !== "GET" && request.method() !== "OPTIONS" && request.url().includes("/api/v1/usuarios"))
+      changes.push(request.method() + " " + new URL(request.url()).pathname);
+  });
+  const initial = directory();
+  const { button, planner } = await open(page);
+  await planner();
+  const account = (await (await initial).json()).find((row: { nombre: string }) => row.nombre === "Lucía Tejada");
+  expect(account).toMatchObject({ estado: "activo", rol: "planificador" });
+  const { id, correo, departamentoId, rol, permisos } = account;
+  expect(permisos.length).toBeGreaterThan(0);
+  const path = "/api/v1/usuarios/" + id;
+  for (const nombre of ["Lucía Cruz", "Lucía Tejada"]) {
+    await button("Editar perfil").click();
+    await expect(page.getByRole("combobox", { name: /^Rol(?: inicial)?$/ })).toHaveCount(0);
+    await personName(page).fill(nombre);
+    const updated = directory();
+    const save = page.waitForResponse(r => r.request().method() === "PUT" && r.url().endsWith(path));
+    await button("Guardar perfil").click();
+    const result = await save;
+    expect(result.status()).toBe(200);
+    expect(Object.keys(result.request().postDataJSON()).sort()).toEqual(["departamentoId", "nombre", "revisionEsperada"]);
+    const expected = { id, nombre, correo, departamentoId, rol, permisos };
+    expect(await result.json()).toMatchObject(expected);
+    expect(await (await updated).json()).toContainEqual(expect.objectContaining(expected));
+    await expect(page.getByRole("heading", { name: nombre, exact: true })).toBeFocused();
+  }
+  expect(changes).toEqual(["PUT " + path, "PUT " + path]);
+});
+
 test("RF-003 · cambiar rol, leer como consultor, retirar permisos y bloquear", async ({ page, browser }, info) => {
   test.skip(mode !== "online", "Solo en el entorno desechable con Mailpit");
   const { button, detail, confirm, planner, consultant } = await open(page);
@@ -266,8 +313,8 @@ test("RF-003 · cambiar rol, leer como consultor, retirar permisos y bloquear", 
     await viewer.goto(new URL("/#usuarios", page.url()).href);
     await access(viewer, "planificador-a", "USER_A");
     await expect(viewer.getByRole("button", { name: "Crear usuario" })).toHaveCount(0);
-    await expect(viewer.getByRole("article", { name: "Otra unidad" })).toHaveCount(0);
-    await viewer.getByRole("article", { name: "Planificador A" }).getByRole("button").click();
+    await expect(viewer.getByRole("article", { name: "Paula Benítez" })).toHaveCount(0);
+    await viewer.getByRole("article", { name: "Lucía Tejada" }).getByRole("button").click();
     await expect(viewer.locator("dl")).toContainText("D1 - Departamento A1");
     await expect(viewer.getByRole("button", { name: /Editar|Asignar|Bloquear|Desactivar|Retirar/ })).toHaveCount(0);
     await confirm("Retirar permisos");
@@ -352,7 +399,7 @@ test("administrador departamental y rechazo de asignación", async ({ page }) =>
   const { button, planner, consultant } = await open(page);
   await button("Crear usuario").click();
   await expect(page.getByRole("combobox", { name: "Departamento" })).toHaveValue("11");
-  await expect(page.getByRole("combobox", { name: "Rol", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: /^Rol(?: inicial)?$/ })).toHaveCount(0);
   await expect(page.getByRole("option", { name: "D1 - Departamento A1" })).toHaveCount(1);
   await expect(page.getByRole("option", { name: /Departamento 12|Departamento A2/ })).toHaveCount(0);
   await button("Cancelar").click();
@@ -365,22 +412,22 @@ test("administrador departamental y rechazo de asignación", async ({ page }) =>
   await consultant();
   await expect(page.locator("h1")).toHaveText("Acceso denegado");
   await expect(page.getByRole("navigation")).toHaveCount(0);
-  await expect(page.getByText("Planificador A")).toHaveCount(0);
+  await expect(page.getByText("Lucía Tejada")).toHaveCount(0);
 });
 
 test("una respuesta incierta conserva la edición sin reenviarla", async ({ page }, info) => {
   const { button, planner } = await open(page);
   await planner();
   await button("Editar perfil").click();
-  await page.getByLabel("Nombre").fill("Borrador de prueba");
+  await personName(page).fill("Elena Alba");
   await page.route("**/api/v1/usuarios/*", route => route.abort(), { times: 1 });
   await button("Guardar perfil").click();
   await expect(page.getByRole("alert")).toContainText("No se pudo confirmar");
   await expect(button("Guardar perfil")).toBeDisabled();
-  await expect(page.getByLabel("Nombre")).toHaveValue("Borrador de prueba");
+  await expect(personName(page)).toHaveValue("Elena Alba");
   await inspect(page, info, "perfil");
   await button("Descartar y actualizar").click();
-  await expect(page.getByRole("heading", { name: "Planificador A" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lucía Tejada" })).toBeVisible();
   await button("Editar perfil").click();
   await page.route("**/api/v1/usuarios/*", route =>
     route.fulfill({ status: 409, json: { code: "REVISION_OBSOLETA" } }), { times: 1 });
@@ -389,18 +436,18 @@ test("una respuesta incierta conserva la edición sin reenviarla", async ({ page
   const refreshed = page.waitForResponse("**/api/v1/usuarios");
   await button("Cancelar").click();
   expect((await refreshed).status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "Planificador A" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lucía Tejada" })).toBeVisible();
 });
 
 test("12 · vista vencida conserva el alta y un fallo posterior retira la confirmación anterior", async ({ page }) => {
   test.skip(mode !== "online", "Requiere el proveedor de ensayo");
   const { button, issue, reset, detail } = await open(page);
   await button("Crear usuario").click();
-  await page.getByLabel("Nombre").fill("Prueba de expiración");
+  await personName(page).fill("David Carrasco");
   const correo = "expira-" + Date.now() + "@example.invalid";
   await page.getByLabel("Correo electrónico").fill(correo);
   await page.getByRole("combobox", { name: "Departamento" }).selectOption("11");
-  const role = page.getByRole("combobox", { name: "Rol", exact: true });
+  const role = page.getByRole("combobox", { name: "Rol inicial", exact: true });
   await role.selectOption("consultor");
   const permission = page.getByRole("checkbox", { name: "Consultar usuarios" });
   await permission.check();

@@ -295,7 +295,7 @@ test("01 · primer administrador sin departamento, reanudación y cambio obligat
   await row.getByText("Crear primer administrador").click();
   await page.setViewportSize({ width: 320, height: 780 });
   await inspect(page, info, "primer-administrador-movil");
-  await page.getByLabel("Nombre completo").fill("Administración");
+  await page.getByRole("textbox", { name: "Nombre de la persona", exact: true }).fill("Julia Medina");
   await page.getByLabel("Correo electrónico").fill(email);
 
   async function prepare(label: string) {

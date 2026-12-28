@@ -89,7 +89,7 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
     {failure && <p className="error" role="alert" id="user-error" tabIndex={-1}>{failure.message}</p>}
     <fieldset disabled={busy} className={inviting ? "invitation-fields" : undefined}>
       {edit.kind === "profile" && <>
-        <label>Nombre
+        <label>Nombre de la persona
           <input {...field("nombre")} required value={profile.nombre}
             onChange={event => setProfile({ ...profile, nombre: event.target.value })} />
         </label>
@@ -115,7 +115,7 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
       {adjusted && <p role="status">La matriz cambió. Se excluyeron las opciones que ya no están disponibles.
         Revisa el rol y los permisos antes de guardar.</p>}
       {(edit.kind === "grant" || inviting) && <>
-        <label>Rol
+        <label>{inviting ? "Rol inicial" : "Rol"}
           <WrappedSelect {...field("rol")} value={grant.rol} required={!inviting}
             onChange={event => selectAccess({ rol: event.target.value, permisos: [] })}>
             <option value="">{inviting ? "Asignar más adelante" : "Elige un rol"}</option>
