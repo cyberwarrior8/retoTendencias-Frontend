@@ -1,4 +1,4 @@
-import { titleOf, periodDates } from "../../../shared/references";
+import { labelKey, titleOf, periodDates } from "../../../shared/references";
 import { References } from "../../../shared/ui/References";
 import { useState } from "react";
 import { Pager } from "../../../shared/ui";
@@ -14,8 +14,9 @@ export function PurchaseLists({ data, enabled, disabled, select, start }: Props)
   const [files, showFiles] = useState(false);
   const [query, search] = useState("");
   const [page, go] = useState(1);
+  const term = labelKey(query);
   const filter = (values: (string | number | undefined)[]) =>
-    values.join(" ").toLowerCase().includes(query.trim().toLowerCase());
+    labelKey(values.join(" ")).includes(term);
   const groups = data.lines.filter(l => filter([l.rubro, l.codigoUnspsc, l.codigoUnidad, l.codigoAuxiliar,
     titleOf(l.contexto?.departamento, ""), periodDates(l.contexto), l.contexto?.desde, l.contexto?.hasta,
     l.anio, l.versionId, l.grupoId, l.periodoId, l.departamentoId, "T" + l.trimestre]));
