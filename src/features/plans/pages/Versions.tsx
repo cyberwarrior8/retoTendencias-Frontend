@@ -218,7 +218,7 @@ export function Versions({ refreshAccess, warn }: Props) {
         {diff && <PlanComparison comparison={diff} />}
       </>}
     </section>
-    {view && <PlanSnapshot plan={view.content} />}
+    {view && <PlanSnapshot plan={view.content} year={view.history.period.anio} />}
     {dialog && view && <PlanDialog view={view} action={dialog} close={() => ask(undefined)} send={value => void submit(value)} />}
   </div>;
 }

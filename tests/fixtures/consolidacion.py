@@ -10,13 +10,18 @@ BACK = Path(sys.argv[1]).resolve(strict=True)
 sys.path.insert(0, str(BACK / "tests/Pacc.IntegrationTests"))
 from escenario_consolidacion import A, ROUTE, EscenarioConsolidacion
 from test_cabeceras import operation
-from test_oidc import ORIGIN, dev
+from test_oidc import dev
+
+ORIGIN = "http://localhost:5217"
 
 
 class Ensayo(EscenarioConsolidacion):
     def configure(self, realm, passwords):
         super().configure(realm, passwords)
         self.passwords = passwords
+        client = next(c for c in realm["clients"] if c["clientId"] == "pacc-spa")
+        client["redirectUris"].append(ORIGIN + "/*")
+        client["webOrigins"].append(ORIGIN)
 
     def prepare(self, db, issuer):
         self.issuer = issuer

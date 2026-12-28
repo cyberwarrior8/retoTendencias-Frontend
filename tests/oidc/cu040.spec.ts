@@ -15,10 +15,10 @@ test.skip(!first || !previous, "Ejecutar tests/fixtures/cu040.py con una base te
 async function recovered(page: Page) {
   const result = view(page);
   await expect(result).toContainText("50.06 DOP");
-  await expect(result).toContainText("Grupos · 7 / Aportes de origen · 8 / Exclusiones · 2");
+  await expect(result.locator(".plan-metrics dd")).toHaveText(["50.06 DOP", "7", "8", "2"]);
   await expect(result).toContainText("Repeticiones adicionales 1");
-  await expect(result).toContainText(late + " · Revisión 4 · aprobado area");
-  await expect(result).toContainText(draft + " · Revisión 1 · borrador");
+  await expect(result.locator("ul li").filter({ hasText: late })).toContainText("Revisión 4, Aprobado por el área");
+  await expect(result.locator("ul li").filter({ hasText: draft })).toContainText("Revisión 1, Borrador");
   const group = result.locator("details").filter({ hasText: "7.51 DOP" });
   await expect(group.locator("li")).toHaveCount(2);
   for (const id of process.env.CU040_LINES!.split(",")) await expect(group).toContainText(id);
@@ -27,7 +27,7 @@ async function recovered(page: Page) {
 test("paso 1 · repetir el marco, comparar y recuperar el primer corte publicado", async ({ page }) => {
   await page.goto("/#consolidacion");
   await access(page, "admin-a", "CU040_ADMIN");
-  await expect(page.getByText(/3 elegibles de 4/)).toBeVisible();
+  await expect(page.locator(".plan-preview dd").filter({ hasText: /^3 de 4$/ })).toBeVisible();
   const posts: string[] = [];
   await page.route("**/consolidaciones", async route => {
     posts.push(route.request().postDataJSON().referenciaOperacion);
@@ -39,8 +39,8 @@ test("paso 1 · repetir el marco, comparar y recuperar el primer corte publicado
   const receipt = page.waitForResponse(r => posts.length === 1 && r.url().endsWith("/consolidaciones/" + posts[0]));
   await button(page, "Generar consolidado").click();
   expect((await receipt).status()).toBe(200);
-  await expect(view(page)).toContainText("Grupos · 7 / Aportes de origen · 10 / Exclusiones · 1");
-  await expect(view(page)).toContainText(draft + " · Revisión 1 · borrador");
+  await expect(view(page).locator(".plan-metrics dd")).toHaveText(["70.09 DOP", "7", "10", "1"]);
+  await expect(view(page).locator("ul li").filter({ hasText: draft })).toContainText("Revisión 1, Borrador");
   await expect(view(page)).toContainText("Sin repeticiones.");
   await expect(view(page).locator("ol li")).toHaveCount(10);
   await expect(view(page).locator("ol li").filter({ hasText: late })).toHaveCount(2);
