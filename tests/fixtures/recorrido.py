@@ -19,7 +19,7 @@ from escenario_ejecucion import EscenarioEjecucion, documento, ruta
 from local_db import database
 from test_aprobacion_presupuesto import decision
 from test_area import approve
-from test_exportaciones import Exportaciones
+from test_exportaciones import Exportaciones, TIPOS
 from test_operacional import totales
 from test_resoluciones import decide
 from test_cabeceras import OPTIONS, ROOT, ROUTE, operation
@@ -277,28 +277,49 @@ class Recorrido(EscenarioEjecucion):
                                "POST", operation({"revisionEsperada": p["revision"]}))
         cab = self.request(COMPRAS, 200, ruta(receipt["solicitud"]["solicitudId"]))
         parent = None
+        registered = []
         for kind, number, qty in [("orden", "OC-1", "2"), ("recepcion", "REC-1", "2"),
                                   ("factura", "FAC-1", None), ("pago", "P-1", None)]:
             data = documento(cab, kind, number, "10.00" if kind == "pago" else "25.00", qty, parent)
             record = self.registrar(cab, data)
             self.assertEqual(self.registrar(cab, data), record)
             parent = record["registroId"]
-        self.assertEqual(len(self.historial(cab)["registros"]), 4)
+            registered.append(parent)
+        history = self.historial(cab)["registros"]
+        self.assertEqual(len(set(registered)), 4)
+        self.assertCountEqual([r["registroId"] for r in history], registered)
         report = self.request(OTRO, 200, "/api/v1/reportes/panel?periodoId=" + str(period["periodoId"]))
         self.assertEqual(report["versionId"], version["versionId"])
         total = report["total"]
         self.assertEqual([total[k] for k in ("planificado", "ejecutado", "pendientePago",
                                              "lineasPendientesInicio", "importePendienteInicio")],
                          ["100.00", "10.00", "15.00", 3, "75.00"])
-        exports = Exportaciones()
-        exports.base, exports.tokens, exports.periodo_a = self.base, self.tokens, period["periodoId"]
-        exports.conciliar(OTRO, 4, totales(orden="25.00", recepcion="25.00", factura="25.00", pago="10.00"),
-                          corte=report["corte"])
+        self.exports(period["periodoId"], report, history)
         print("Cuatro filas conciliadas en CSV, DIGECOG de ensayo, XLSX y PDF al corte del panel")
         self.audit(db, accepted.split("/")[-1])
         self.assertEqual(self.publicada(), published)
         self.assertEqual(balances(), reserved)
         print("Panel", report["corte"], total, "saldo institucional 400.00 DOP")
+
+    def exports(self, period, panel, history):
+        exports = Exportaciones()
+        exports.base, exports.tokens, exports.periodo_a = self.base, self.tokens, period
+        filters = {"periodoId": period, "corte": panel["corte"]}
+        purchases = exports.compras(OTRO, **filters)
+        self.assertEqual(purchases["corte"], panel["corte"])
+        self.assertEqual(purchases["versionId"], panel["versionId"])
+        self.assertEqual(purchases["totalFilas"], 4)
+        self.assertEqual(purchases["totales"],
+                         totales(orden="25.00", recepcion="25.00", factura="25.00", pago="10.00"))
+        fields = ("registroId", "origenId", "solicitudId", "expedienteId", "tipo", "numero", "fecha", "importe")
+        self.assertCountEqual([tuple(r[k] for k in fields) for r in purchases["filas"]],
+                              [tuple(r[k] for k in fields) for r in history])
+        for fmt in TIPOS:
+            content = exports.descargar(OTRO, fmt, filters)
+            if fmt == "pdf":
+                exports.pdf(content, purchases)
+            else:
+                exports.tabla(fmt, content, purchases)
 
     def audit(self, db, rid):
         self.assertEqual(db.sql(f"""SELECT count(*),count(DISTINCT t.revision)
