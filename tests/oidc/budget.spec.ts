@@ -39,7 +39,13 @@ test("RF-006 · el planificador solo consulta su departamento", async ({ page })
   await expect(page.locator("main")).not.toContainText("Departamento A2");
   await expect(page.locator("main")).not.toContainText("Institución B");
   await page.getByRole("link", { name: "Mi acceso" }).click();
-  await expect(page.locator("main")).toContainText("Departamento " + id);
+  await expect(page.locator("h1")).toHaveText("Mi acceso");
+  const scope = page.locator(".home-summary");
+  await expect(scope.getByText(name, { exact: true })).toBeVisible();
+  await scope.locator(".support-refs summary").press("Enter");
+  await expect(scope.getByRole("button", { name: "Copiar Departamento" })).toBeVisible();
+  await expect(scope.locator(".reference bdi")).toHaveText(id);
+  await expect(scope).not.toContainText("Departamento A2");
   await page.getByRole("link", { name: "Techos y disponibilidad" }).click();
   await expect(row("Departamento")).toContainText(name);
   const reload = page.waitForResponse(response => response.url().endsWith("disponibilidad?departamentoId=" + id));
