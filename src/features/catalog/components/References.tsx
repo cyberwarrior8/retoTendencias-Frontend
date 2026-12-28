@@ -113,11 +113,14 @@ export function ReferencesEditor({ initialKind, close }: { initialKind: Kind; cl
         <DraftDefaults draft={copy}>{initial =>
           <div className="catalog-fields">
             <label>Código de referencia<input name="codigo" required pattern={pattern} title={hint}
-              readOnly={!!editing} defaultValue={editing?.codigo ?? initial.codigo}
+              readOnly={!!editing} data-initial={editing?.codigo ?? copy.saved?.codigo ?? ""}
+              defaultValue={editing?.codigo ?? initial.codigo}
               placeholder={kind === "unspsc" ? "Ej. 14111507" : kind === "unidades" ? "Ej. RES" : "Ej. 211101"}
               aria-description={hint} /></label>
-            <label>Nombre de referencia<input ref={name} name="nombre" required maxLength={200} defaultValue={initial.nombre ?? editing?.nombre} /></label>
-            {editing && <label>Estado de la referencia<WrappedSelect name="activo" defaultValue={initial.activo ?? (editing.activo ? "si" : "no")}>
+            <label>Nombre de referencia<input ref={name} name="nombre" required maxLength={200}
+              data-initial={copy.saved?.nombre ?? editing?.nombre ?? ""} defaultValue={initial.nombre ?? editing?.nombre} /></label>
+            {editing && <label>Estado de la referencia<WrappedSelect name="activo"
+              data-initial={copy.saved?.activo ?? (editing.activo ? "si" : "no")} defaultValue={initial.activo ?? (editing.activo ? "si" : "no")}>
               <option value="si">Activa</option><option value="no">Inactiva</option>
             </WrappedSelect></label>}
           </div>

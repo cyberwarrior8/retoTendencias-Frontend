@@ -77,6 +77,9 @@ test.describe("Cambios de catálogo en base desechable", () => {
     await button("Nuevo insumo").click();
     await expect(page.getByLabel("Unidad de medida")).toHaveValue("RES");
     await button("Eliminar copia de esta sesión").press("Enter");
+    await page.getByRole("link", { name: "Configuración", exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveAccessibleName("Tienes cambios sin guardar");
+    await button("Seguir editando").click();
     await expect(name).toHaveValue("Hojas · A4 / B5");
     await expect(page.getByLabel("Precio de referencia")).toHaveValue("9999999999999999.99");
     await expect(page.getByLabel("Unidad de medida")).toHaveValue("RES");
@@ -222,6 +225,9 @@ test("GAP-03 · alta, selección, baja e historial de referencias", async ({ pag
   await expect(nameInput).toHaveValue("");
   await button("Eliminar copia de esta sesión").press("Enter");
   await expect(nameInput).toHaveValue("");
+  await page.getByRole("link", { name: "Configuración", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveAccessibleName("Tienes cambios sin guardar");
+  await button("Seguir editando").click();
   await expect(page.getByLabel("Estado de la referencia")).toHaveValue("no");
   await nameInput.fill("   ");
   await button("Guardar referencia").click();

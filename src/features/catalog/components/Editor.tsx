@@ -35,6 +35,12 @@ export function Editor({ copy, mode, loadReferences, date, locked, cancel, send 
   const ready = mode === "import" || state === "ready";
   const [message, setMessage] = useState("");
   const [fields] = useState(copy.saved);
+  const baseline = {
+    codigo: item?.codigo ?? "", nombre: item?.nombre ?? "", descripcion: item?.descripcionTecnica ?? "",
+    precio: item?.precioReferencia ?? "", estado: item?.estado ?? "ACTIVO", fecha: item?.vigenteDesde ?? date,
+    unspsc: item?.codigoUnspsc ?? "", auxiliar: item?.codigoAuxiliar ?? "", unidad: item?.codigoUnidad ?? "",
+    ...copy.saved,
+  };
   const [codes, changeCodes] = useState<Codes>(() => ({
     unspsc: fields?.unspsc ?? item?.codigoUnspsc ?? "",
     auxiliar: fields?.auxiliar ?? item?.codigoAuxiliar ?? "",
@@ -77,21 +83,21 @@ export function Editor({ copy, mode, loadReferences, date, locked, cancel, send 
           Descargar ejemplo CSV</a></p>
         <label>Archivo CSV o XLSX<input required type="file" name="archivo" accept=".csv,.xlsx" /></label>
       </> : <div className="catalog-fields">
-        <label>Código del insumo<input name="codigo" placeholder="Ej. INS-0002" defaultValue={item?.codigo ?? fields?.codigo} required readOnly={!!item}
+        <label>Código del insumo<input name="codigo" data-initial={baseline.codigo} placeholder="Ej. INS-0002" defaultValue={item?.codigo ?? fields?.codigo} required readOnly={!!item}
           pattern="[A-Z0-9_\-]{2,32}" title="De 2 a 32 letras mayúsculas, dígitos, guion o guion bajo" /></label>
-        <label>Nombre del insumo<textarea className="catalog-name" rows={1} name="nombre" placeholder="Ej. Papel reciclado A4" defaultValue={fields?.nombre ?? item?.nombre} required /></label>
-        <Options {...selection} label="UNSPSC" field="unspsc" code={fields?.unspsc ?? item?.codigoUnspsc} list={refs?.unspsc} />
-        <Options {...selection} label="Auxiliar presupuestario" field="auxiliar" code={fields?.auxiliar ?? item?.codigoAuxiliar} list={refs?.auxiliares} />
-        <Options {...selection} label="Unidad de medida" field="unidad" code={fields?.unidad ?? item?.codigoUnidad} list={refs?.unidades} />
-        <label>Precio de referencia<input name="precio" placeholder="0.00" inputMode="decimal" required
+        <label>Nombre del insumo<textarea className="catalog-name" rows={1} name="nombre" data-initial={baseline.nombre} placeholder="Ej. Papel reciclado A4" defaultValue={fields?.nombre ?? item?.nombre} required /></label>
+        <Options {...selection} label="UNSPSC" field="unspsc" code={baseline.unspsc} list={refs?.unspsc} />
+        <Options {...selection} label="Auxiliar presupuestario" field="auxiliar" code={baseline.auxiliar} list={refs?.auxiliares} />
+        <Options {...selection} label="Unidad de medida" field="unidad" code={baseline.unidad} list={refs?.unidades} />
+        <label>Precio de referencia<input name="precio" data-initial={baseline.precio} placeholder="0.00" inputMode="decimal" required
           pattern="[0-9]{1,16}([.][0-9]{1,2})?" title="Usa un punto y hasta dos decimales"
           defaultValue={fields?.precio ?? item?.precioReferencia} /></label>
-        <label>Estado del insumo<WrappedSelect name="estado" defaultValue={fields?.estado ?? item?.estado}>
+        <label>Estado del insumo<WrappedSelect name="estado" data-initial={baseline.estado} defaultValue={fields?.estado ?? item?.estado}>
           <option value="ACTIVO">Activo</option><option value="INACTIVO">Inactivo</option>
         </WrappedSelect></label>
-        <label>Vigente desde<input type="date" name="fecha" required max="9999-12-31"
+        <label>Vigente desde<input type="date" name="fecha" data-initial={baseline.fecha} required max="9999-12-31"
           defaultValue={fields?.fecha ?? item?.vigenteDesde ?? date} /></label>
-        <label className="catalog-wide">Descripción técnica<textarea name="descripcion" placeholder="Ej. 80 g/m², resma de 500 hojas" defaultValue={fields?.descripcion ?? item?.descripcionTecnica ?? ""} /></label>
+        <label className="catalog-wide">Descripción técnica<textarea name="descripcion" data-initial={baseline.descripcion} placeholder="Ej. 80 g/m², resma de 500 hojas" defaultValue={fields?.descripcion ?? item?.descripcionTecnica ?? ""} /></label>
       </div>}
       {!ready && !locked && (state === "loading" ? <p role="status">Consultando referencias vigentes…</p> : <>
         <p role="alert">No se pudieron comprobar las referencias. Se conservan los datos del insumo.</p>
