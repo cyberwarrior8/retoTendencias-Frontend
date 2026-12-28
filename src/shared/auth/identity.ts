@@ -1,9 +1,7 @@
 import { InMemoryWebStorage, type User, UserManager, WebStorageStateStore } from "oidc-client-ts";
+import { currentSessionPolicy } from "./session-policy";
 
-export function renewalEnabled(dev: boolean, configured?: string) {
-  return configured === undefined ? dev : configured === "true";
-}
-export const renewAccess = renewalEnabled(import.meta.env.DEV, import.meta.env.VITE_PACC_CONTINUIDAD);
+export const { renewAccess } = currentSessionPolicy;
 
 // Mantener solo lo necesario para recuperar esta pestaña hasta el vencimiento.
 class TabSession extends WebStorageStateStore {

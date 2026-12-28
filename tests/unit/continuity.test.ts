@@ -4,6 +4,7 @@ import { candidate } from "../../src/shared/auth/identity";
 import { sameAccess } from "../../src/shared/api/contract/session";
 import { continuity, type Reminder } from "../../src/shared/auth/continuity";
 import { createClient } from "../../src/shared/api/client";
+import { sessionPolicy } from "../../src/shared/auth/session-policy";
 
 vi.mock("../../src/shared/auth/identity", () => ({ candidate: vi.fn() }));
 const base = "https://pacc.example.invalid/api/v1";
@@ -103,10 +104,13 @@ it("permite reintentar una renovación fallida mientras el acceso anterior sea v
 
 it("al volver después del límite de inactividad se cierra antes de renovar", async () => {
   const { token, reject } = start();
-  vi.setSystemTime(now + 16 * 60 * second);
+  vi.setSystemTime(now + 2 * hours);
+  expect(await token()).toBe("renovada");
+  expect(reject).not.toHaveBeenCalled();
+  vi.setSystemTime(now + 4 * hours);
   await expect(token()).rejects.toThrow();
   expect(reject).toHaveBeenCalledWith("expired");
-  expect(candidate).not.toHaveBeenCalled();
+  expect(candidate).toHaveBeenCalledOnce();
 });
 
 it("cerrar el aviso de jornada permite reintentar un fallo de renovación posterior", async () => {
@@ -133,12 +137,11 @@ it("una renovación correcta no vuelve a presentar el aviso de jornada ya leído
   expect(remind.mock.calls.filter(([n]) => n?.reason === "limit")).toHaveLength(1);
 });
 
-it("solo activa la continuidad en producción con configuración explícita", async () => {
-  const { renewalEnabled } = await vi.importActual<typeof import("../../src/shared/auth/identity")>(
-    "../../src/shared/auth/identity");
-  expect(renewalEnabled(false)).toBe(false);
-  expect(renewalEnabled(false, "1")).toBe(false);
-  expect(renewalEnabled(false, "true")).toBe(true);
-  expect(renewalEnabled(true)).toBe(true);
-  expect(renewalEnabled(true, "false")).toBe(false);
+it("amplía la continuidad en desarrollo y ensayo y conserva la configuración de producción", () => {
+  expect(sessionPolicy(true, "development")).toEqual({ renewAccess: true, idleTimeout: 4 * hours });
+  expect(sessionPolicy(false, "ensayo")).toEqual({ renewAccess: true, idleTimeout: 4 * hours });
+  expect(sessionPolicy(false, "ensayo", "false").renewAccess).toBe(false);
+  expect(sessionPolicy(false, "production").renewAccess).toBe(false);
+  expect(sessionPolicy(false, "production", "1").renewAccess).toBe(false);
+  expect(sessionPolicy(false, "production", "true")).toEqual({ renewAccess: true, idleTimeout: 15 * 60 * second });
 });
