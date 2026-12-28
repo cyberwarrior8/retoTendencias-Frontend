@@ -420,8 +420,13 @@ test("DEC-04 · no cambia la moneda de los precios institucionales al pasar de a
   const reload = dialog.getByRole("button", { name: "Actualizar lista" });
   await expect(reload).toBeFocused();
   await expect(confirm).toBeDisabled();
+  await page.route("**/api/v1/instituciones", route => route.abort(), { times: 1 });
   await reload.press("Enter");
   await expect(dialog).toHaveCount(0);
+  const retry = page.getByRole("button", { name: "Reintentar" });
+  await expect(retry).toBeFocused();
+  await retry.press("Enter");
+  await expect(page.getByRole("heading", { name: "Configuración institucional" })).toBeFocused();
   await page.reload();
   await expect(page.getByRole("article")).toContainText("2026 DOP");
 });
