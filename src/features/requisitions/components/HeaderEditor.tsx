@@ -16,7 +16,8 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
   const [refs, replace] = useState(options);
   const [source, edit] = useState(opened);
   const [draft, setDraft] = useState(() => opened ? values(opened) : initial(options, period));
-  const [busy, wait] = useState(false);
+  const [operation, wait] = useState<false | "read" | "write">(false);
+  const busy = !!operation;
   const [issue, fail] = useState<Failure>();
   const [notice, report] = useState("");
   const [pending, track] = useState<Pending>();
@@ -48,7 +49,7 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
     p.parent === String(pending.request.data.ejercicioId));
   const original = source ? values(source) : initial(options, period);
   const dirty = fields.some(f => original[f] !== draft[f]);
-  const warning = pending || busy ? "Falta verificar una operación de cabecera. ¿Quieres salir?" :
+  const warning = pending || operation === "write" ? "Falta verificar una operación de cabecera. ¿Quieres salir?" :
     dirty ? "Se perderán los cambios de cabecera sin guardar. ¿Quieres salir?" : null;
   useLayoutEffect(() => {
     warn?.(warning);
@@ -63,14 +64,14 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
     else feedback.current?.focus();
   }, [busy, issue, notice]);
 
-  function start() {
+  function start(kind: "read" | "write" = "write") {
     fail(undefined);
     report("");
-    wait(true);
+    wait(kind);
   }
 
   async function reload(checkRevision = false) {
-    start();
+    start("read");
     try {
       const [next, latest] = await Promise.all([
         service.options(), checkRevision && source ? service.detail(source.requerimientoId) : undefined,
