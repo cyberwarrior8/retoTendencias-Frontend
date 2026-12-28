@@ -29,7 +29,7 @@ export function PlanGroups({ groups, currency }: { groups: Snapshot["grupos"]; c
     </div>
     <p className="plan-subtotal" role="status">{filtered &&
       <>Subtotal de los grupos visibles <strong>{displayAmount(total, currency)}</strong>.
-        Se muestran {visible.length} de {groups.length} grupos.</>}</p>
+        Grupos visibles {visible.length} de {groups.length}.</>}</p>
     {!visible.length && <p>No hay grupos que coincidan con los filtros.</p>}
     {visible.map(group => <details key={group.grupoId}>
       <summary>

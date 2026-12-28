@@ -53,7 +53,7 @@ export function PlanPreview({ preview, year, children }: Props) {
       </div>
       <p className="plan-subtotal" role="status">{filtered &&
         <>Subtotal elegible del filtro <strong>{displayAmount(subtotal.amount, moneda)}</strong>.
-          Se muestran {visible.length} de {rows.length} solicitudes. Los filtros no cambian el corte.</>}</p>
+          Solicitudes visibles {visible.length} de {rows.length}. Los filtros no cambian el corte.</>}</p>
       {!visible.length ? <p>No hay solicitudes que coincidan con los filtros.</p> :
         <ul className="plan-rows">{visible.map(row => <li key={row.requerimientoId}>
           <div><strong>Departamento {row.departamentoId}</strong><small>{row.requerimientoId}</small></div>

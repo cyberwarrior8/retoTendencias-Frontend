@@ -1,3 +1,4 @@
+import { fileSize } from "../../../shared/lib/fileSize";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
@@ -193,7 +194,7 @@ export function ImportEditor({ blocked, source, service, verify, warn, detailWar
         </button>
       </details>}
     </>}
-    {upload && <small>Archivo {upload.file.name} ({upload.file.size} bytes)</small>}
+    {upload && <small>Archivo {upload.file.name} ({fileSize(upload.file.size)})</small>}
     {reference && <small>Referencia {reference}</small>}
     {busy && <p role="status">{busy}</p>}
     {!busy && (issue || status) && <p ref={feedback} role={issue ? "alert" : "status"}

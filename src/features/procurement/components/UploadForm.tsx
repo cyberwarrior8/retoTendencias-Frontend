@@ -1,3 +1,4 @@
+import { fileSize } from "../../../shared/lib/fileSize";
 import { useEffect, useRef } from "react";
 import { commands, requiresFile, type Draft } from "../model/upload";
 
@@ -11,7 +12,7 @@ export function UploadForm({ draft, busy, change, cancel, send }: Props) {
     <h3 ref={title} tabIndex={-1}>{!target ? "Adjuntar documento" : target.version ? "Nueva versión" : "Revisar carga"}</h3>
     {target && <small>{target.nombre}. Documento {target.documentoId}. Revisión actual {target.revisionActual}</small>}
     {request && <div className="document-reference">
-      <strong>{request.body.nombre} ({request.body.longitud} bytes)</strong>
+      <strong>{request.body.nombre} ({fileSize(Number(request.body.longitud))})</strong>
       <small>Referencia {request.body.referenciaOperacion}</small>
       <small>SHA-256 {request.body.sha256}</small>
     </div>}
@@ -22,7 +23,7 @@ export function UploadForm({ draft, busy, change, cancel, send }: Props) {
         change({ ...draft, file: event.currentTarget.files?.[0] })} />
       <small id="format">PDF o texto UTF-8. Máximo 5 000 000 bytes. Nombre sencillo de hasta 120 caracteres.</small>
     </label>}
-    {file && <small>Se conserva {file.name} ({file.size.toLocaleString("es-DO")} bytes)</small>}
+    {file && <small>Se conserva {file.name} ({fileSize(file.size)})</small>}
     {request ? <small>Vigencia {draft.from || "Sin inicio"} — {draft.to || "Sin fin"}</small> : <>
       <div className="document-dates">
         <label>Vigente desde<input type="date" min="0001-01-01" max="9999-12-31" disabled={busy} value={draft.from}

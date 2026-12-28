@@ -8,7 +8,7 @@ if (import.meta.env.DEV) formats.push("digecog");
 
 function describe(data: Report) {
   const c = data.criteria;
-  return [data.count + " documentos", "periodo " + c.periodoId, data.period.moneda, c.corte,
+  return [data.count === 1 ? "1 documento" : data.count + " documentos", "periodo " + c.periodoId, data.period.moneda, c.corte,
     c.departamentoId ? "departamento " + c.departamentoId : "toda la institución",
     c.trimestre ? "T" + c.trimestre : "todos los trimestres",
     c.proyectoId ? "proyecto " + c.proyectoId : "todos los proyectos", c.proveedor ?? "todos los proveedores",

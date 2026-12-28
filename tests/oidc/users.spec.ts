@@ -297,8 +297,8 @@ test("RF-003 · cambiar rol, leer como consultor, retirar permisos y bloquear", 
   await expect(detail).toContainText("Sin rol");
   await button("Asignar rol y permisos").click();
   await page.getByRole("combobox", { name: "Rol", exact: true }).selectOption("planificador");
-  await page.getByRole("checkbox", { name: /editar/ }).check();
-  await expect(page.getByRole("checkbox", { name: /Consultar requerimientos/ })).toBeChecked();
+  await page.getByRole("checkbox", { name: "Editar requerimientos", exact: true }).check();
+  await expect(page.getByRole("checkbox", { name: "Consultar requerimientos", exact: true })).toBeChecked();
   await page.setViewportSize({ width: 320, height: 720 });
   await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
   await inspect(page, info, "permisos-movil");

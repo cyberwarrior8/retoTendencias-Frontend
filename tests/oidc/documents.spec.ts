@@ -58,6 +58,8 @@ test("paso 1 · confirmar sin repetir el PUT y recuperar dos versiones", async (
   expect(transfers).toHaveLength(0);
 
   await button(page, "Adjuntar documento").click();
+  await choose(page, "Nota.txt", Buffer.from("a"));
+  await expect(page.getByText("Se conserva Nota.txt (1 byte)")).toBeVisible();
   await choose(page, "Acta 1.pdf", original);
   await button(page, "Subir archivo").click();
   await expect(page.getByRole("alert")).toContainText("PDF");
@@ -69,7 +71,7 @@ test("paso 1 · confirmar sin repetir el PUT y recuperar dos versiones", async (
   await page.getByLabel("Vigente hasta").fill("2001-12-31");
   await button(page, "Subir archivo").click();
   await expect(page.getByRole("alert")).toContainText("Carga pendiente");
-  await expect(page.getByText(/Selección conservada/)).toContainText("Acta 1.txt");
+  await expect(page.getByText(/Se conserva /)).toContainText("Acta 1.txt");
   await expect(page.locator("input[type=file]")).toHaveCount(0);
   page.once("dialog", async dialog => { expect(dialog.message()).toContain("referencia"); await dialog.dismiss(); });
   await page.getByRole("link", { name: "Mi acceso" }).click();
@@ -132,7 +134,7 @@ test("paso 3 · caída del almacén, paginación y selección conservada", async
   await choose(page, "Sin recibo.txt", original);
   await button(page, "Subir archivo").click();
   await expect(page.getByRole("alert")).toContainText("Transferencia fallida", { timeout: 25_000 });
-  await expect(page.getByText(/Selección conservada/)).toContainText("Sin recibo.txt");
+  await expect(page.getByText(/Se conserva /)).toContainText("Sin recibo.txt");
   await expect(button(page, "Reiniciar con otra referencia")).toBeEnabled();
   await capture(page, info, "fallida");
   page.once("dialog", dialog => dialog.accept());

@@ -70,7 +70,7 @@ export function Corrections({ returnToQueue, lifetime, verify, warn, close }: Pr
     </div>
     {failure ? <p role="alert" ref={alert} tabIndex={-1} className="error">No se pudieron consultar las correcciones. Vuelve a intentarlo.</p>
       : <p role="status">{!filtered ? "Consultando correcciones…" : filtered.length ?
-        "Resultados " + filtered.length : "No hay solicitudes en este ámbito y estado."}</p>}
+        (filtered.length === 1 ? "1 resultado" : filtered.length + " resultados") : "No hay solicitudes en este ámbito y estado."}</p>}
     {filtered?.map(row => <article key={row.requerimientoId}>
       <div>
         <strong>{reviewStates[row.estado]}. Revisión {row.revisionActual}</strong>

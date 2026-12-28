@@ -10,7 +10,7 @@ export default defineConfig({
   outputDir: "test-results/documentos-" + process.env.DOCUMENT_STEP,
   use: { baseURL, trace: "off", video: "off" },
   webServer: {
-    command: "npm run dev -- --host localhost --strictPort --port " + port,
+    command: "npm run dev -- --bypass-lock --host localhost --strictPort --port " + port,
     url: baseURL,
   },
 });
