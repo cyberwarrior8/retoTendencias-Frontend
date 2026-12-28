@@ -14,7 +14,7 @@ export function Limits({ rows, filters, institution, refresh }: {
           <h3>{level}</h3>
           <small>{scope}</small>
         </div>
-        <Badge>{states[row.condicion]}</Badge>
+        <Badge tone={row.condicion === "DISPONIBLE" ? "positive" : "blocked"}>{states[row.condicion]}</Badge>
         {row.monto === null || row.disponible === null
           ? <p className="budget-missing">Falta configurar este límite para el ejercicio {filters.year.anio}.</p>
           : <dl>

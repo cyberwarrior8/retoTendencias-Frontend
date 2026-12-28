@@ -145,7 +145,7 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
                 : <span className="initials" aria-hidden="true">{row.codigo.slice(0, 2)}</span>}
               <div><h3>{row.nombre}</h3><small>{row.codigo}</small><small>{row.dominio}</small></div>
             </div>
-            <div><Badge>{row.activa ? "Activa" : "Inactiva"}</Badge>
+            <div><Badge tone={row.activa ? "positive" : "blocked"}>{row.activa ? "Activa" : "Inactiva"}</Badge>
               <small>Vigente {row.anio} {row.moneda}</small>
               {next && <small>Preparado {next.anio} {next.moneda}</small>}
             </div>

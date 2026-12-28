@@ -61,14 +61,6 @@
 .budget-limit .badge {
   justify-self: start;
 }
-.budget-limit .badge[data-state="Con saldo"] {
-  color: var(--success);
-  background: var(--success-bg);
-}
-.budget-limit .badge:not([data-state="Con saldo"]) {
-  color: var(--danger);
-  background: var(--failure-bg);
-}
 .budget-missing {
   font-size: var(--subhead);
   margin: 0;

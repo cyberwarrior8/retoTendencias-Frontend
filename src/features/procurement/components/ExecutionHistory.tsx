@@ -1,3 +1,4 @@
+import { Badge } from "../../../shared/ui";
 import { available, display, quantified, remaining, stages, type Execution, type Stage, type Target } from "../model/execution";
 
 const labels: Record<Stage, string> = {
@@ -28,6 +29,7 @@ function focusOrigin(id: string | null) {
 }
 
 export function ExecutionHistory({ data, select, disabled }: Props) {
+  const due = data.totals.factura - data.totals.pago;
   function actions(origin: string | null) {
     const b = data.balances.get(origin)!;
     if (!b.children.length) return null;
@@ -44,7 +46,9 @@ export function ExecutionHistory({ data, select, disabled }: Props) {
     <section className="surface" aria-label="Acumulados confirmados">
       <div className="purchase-heading">
         <h3>Acumulados confirmados en {data.moneda}</h3>
-        <strong className="badge">Pendiente de pago {display(data.totals.factura - data.totals.pago)} {data.moneda}</strong>
+        <Badge tone={due > 0n ? "pending" : data.totals.factura > 0n ? "positive" : "neutral"}>
+          {"Pendiente de pago " + display(due) + " " + data.moneda}
+        </Badge>
       </div>
       <dl className="execution-totals">
         {(Object.keys(stages) as Stage[]).map(key =>

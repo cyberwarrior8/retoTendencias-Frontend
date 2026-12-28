@@ -1,12 +1,20 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { SymbolIcon } from "./Symbol";
 
-export function Badge({ children }: { children: ReactNode }) {
+const statusIcons = {
+  positive: "check", pending: "clock", blocked: "cross", attention: "attention", neutral: "neutral",
+} as const;
+export type StatusTone = keyof typeof statusIcons;
+
+export function Badge({ tone, children }: { tone: StatusTone; children: string }) {
   return (
-    <span className="badge" data-state={children}>
+    <span className="badge" data-tone={tone}>
+      <SymbolIcon name={statusIcons[tone]} />
       {children}
     </span>
   );
 }
+
 export function Notice({
   title,
   children,

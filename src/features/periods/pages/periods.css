@@ -54,9 +54,6 @@
 .period-row .actions {
   margin-top: 0;
 }
-.period-row .badge[data-state="Cerrado"] {
-  color: var(--danger);
-}
 .capture-window {
   margin-bottom: 20px;
 }

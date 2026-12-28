@@ -17,6 +17,12 @@ type Props = {
   drafts: Record<string, string>;
   edit: (key: string, value: string) => void;
 };
+function RequestStatus({ state }: { state: Item["state"] }) {
+  const tone = state === "Aprobado Área" ? "positive" : state === "Observado" ? "attention"
+    : state === "En Revisión" ? "pending" : "neutral";
+  return <Badge tone={tone}>{state}</Badge>;
+}
+
 export function Requests({ rows, year, drafts, edit }: Props) {
   const searchInput = useRef<HTMLInputElement>(null);
   const [query, search] = useState(""),
@@ -111,7 +117,7 @@ export function Requests({ rows, year, drafts, edit }: Props) {
                       </small>
                     </th>
                     <td>
-                      <Badge>{row.state}</Badge>
+                      <RequestStatus state={row.state} />
                     </td>
                     {row.quarters.map((v, i) => (
                       <td key={i}>{v}</td>
@@ -136,7 +142,7 @@ export function Requests({ rows, year, drafts, edit }: Props) {
                   {drafts[row.id] ? " (en edición)" : ""}
                 </small>
                 <p>
-                  <Badge>{row.state}</Badge>
+                  <RequestStatus state={row.state} />
                 </p>
                 <strong>Anual {row.amount}</strong>
                 <details>
@@ -192,7 +198,7 @@ function Detail({
       <p>
         {row.id}<small>{row.department}</small>
       </p>
-      <Badge>{row.state}</Badge>
+      <RequestStatus state={row.state} />
       <Timeline
         events={[{ title: "Origen", detail: row.id + ". Revisión 1" }]}
       />

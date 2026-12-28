@@ -4,7 +4,7 @@ import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { readSession } from "../../../shared/api/contract/session";
 import { usePortal } from "../../../shared/auth/context";
-import { Badge, Dialog } from "../../../shared/ui";
+import { Badge, Dialog, type StatusTone } from "../../../shared/ui";
 import { calendar, canAdminister, type Action, type Dates, type Period, type Year } from "../api/periods";
 import { PeriodForm } from "../components/PeriodForm";
 import { availability, difference, effects, interval, labels, problem, stateNames, validate, type Failure } from "../model/periods";
@@ -18,6 +18,10 @@ type Props = {
 type Schedule = { years: Year[]; year?: Year; rows: Period[] };
 type Request = { id?: string; previous?: Period[]; saved?: Period };
 const blank = { desde: "", hasta: "" };
+
+const statusTone: Record<keyof typeof stateNames, StatusTone> = {
+  programado: "pending", abierto: "positive", suspendido: "attention", cerrado: "blocked",
+};
 
 export function Periods({ selection, update, refreshAccess }: Props) {
   const { api, session } = usePortal();
@@ -165,7 +169,7 @@ export function Periods({ selection, update, refreshAccess }: Props) {
             <References values={{ Periodo: row.periodoId }} />
           </div>
           <div>
-            <Badge>{stateNames[row.estado]}</Badge>
+            <Badge tone={statusTone[row.estado]}>{stateNames[row.estado]}</Badge>
             <small>{availability(row)}</small>
           </div>
           <div className="actions">

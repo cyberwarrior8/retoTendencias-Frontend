@@ -54,7 +54,7 @@ test("paso 1 · confirmar sin repetir el PUT y recuperar dos versiones", async (
   await expect(pending.getByRole("button", { name: /Descargar/ })).toHaveCount(0);
   await button(page, "Confirmar versión").click();
   await button(page, "Confirmar versión").click();
-  await expect(item(page, "Recibo.txt Versión 1")).toContainText("Disponible");
+  await expect(item(page, "Recibo.txt Versión 1").locator('[data-tone="positive"]')).toHaveText("Disponible");
   expect(transfers).toHaveLength(0);
 
   await button(page, "Adjuntar documento").click();
@@ -111,7 +111,7 @@ test("paso 2 · ausencia de la versión histórica y acceso denegado", async ({ 
   await page.setViewportSize({ width: 320, height: 760 });
   await login(page, true);
   await appearance(page, "dark");
-  await expect(item(page, first)).toContainText("Objeto ausente");
+  await expect(item(page, first).locator('[data-tone="blocked"]')).toHaveText("Objeto ausente");
   await expect(item(page, first).getByRole("button")).toHaveCount(0);
   await download(page, second, updated);
   await capture(page, info, "ausente");
