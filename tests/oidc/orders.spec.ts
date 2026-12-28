@@ -151,6 +151,30 @@ test.describe("FE-07-02 · ESC-044", () => {
     await writeFile(join(output, "seleccion.json"), JSON.stringify({ corte, vacio }));
   });
 
+  test("el reintento conserva el corte y el foco al modificar el periodo sin consultar", async ({ page }) => {
+    await enter(page);
+    const region = page.getByRole("region", { name: "Descargas" });
+    const cutoff = await page.locator("time").innerText();
+    await page.route(files, route => route.abort(), { times: 1 });
+    await download(page, "Excel").press("Enter");
+    await expect(region.getByRole("alert")).toContainText("No se pudo descargar Excel");
+    await field(page, "Periodo y moneda").selectOption(process.env.PACC_ORDER_USD!);
+    await expect(download(page, "Excel")).toHaveCount(0);
+
+    const pending = page.waitForRequest(files);
+    const receive = page.waitForEvent("download");
+    await action(page, "Reintentar descarga original").focus();
+    await page.keyboard.press("Enter");
+    const params = new URL((await pending).url()).searchParams;
+    expect(params.get("corte")).toBe(cutoff);
+    expect(params.get("moneda")).toBe("DOP");
+    expect((await receive).suggestedFilename()).toContain("-DOP-");
+    await expect(region.getByRole("status")).toContainText("Reintento 1. Selección original");
+    await expect(region.getByRole("alert")).toBeEmpty();
+    await expect(region).toBeFocused();
+    await expect(field(page, "Periodo y moneda")).toHaveValue(process.env.PACC_ORDER_USD!);
+  });
+
   test("un corte anterior a la primera orden conserva el proveedor al recargar y exportar", async ({ page }) => {
     await enter(page);
     const supplier = field(page, "Proveedor");
