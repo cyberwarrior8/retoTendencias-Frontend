@@ -2111,7 +2111,8 @@ export interface components {
             dominio: string;
             /** Format: int32 */
             anio: number | string;
-            moneda: string;
+            /** @enum {string} */
+            moneda: "DOP" | "USD";
             parametros: Record<string, unknown>;
             logoPng: null | string;
             /** Format: int64 */

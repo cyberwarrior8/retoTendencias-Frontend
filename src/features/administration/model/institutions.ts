@@ -24,6 +24,16 @@ export function regionField(source: string) {
   }
 }
 
+export const currencies = {
+  DOP: "Peso dominicano",
+  USD: "Dólar estadounidense",
+} satisfies Record<Input["moneda"], string>;
+
+function currency(raw: string): Input["moneda"] | undefined {
+  const code = raw.trim().toUpperCase();
+  return Object.hasOwn(currencies, code) ? code as Input["moneda"] : undefined;
+}
+
 export function draft(row: Institution | null) {
   return {
     codigo: row?.codigo ?? "",
@@ -75,7 +85,7 @@ export function validate(form: Draft): { fields: Fields } | { input: Input } {
   const codigo = codeKey(form.codigo);
   const nombre = form.nombre.trim();
   const dominio = form.dominio.trim().toLowerCase();
-  const moneda = form.moneda.trim().toUpperCase();
+  const moneda = currency(form.moneda);
   if (!/^[A-Z0-9_-]{1,32}$/.test(codigo))
     fields.codigo = "Usa de 1 a 32 letras, números, guiones o guiones bajos.";
   if (!nombre || nombre.length > 200) fields.nombre = "Escribe un nombre de hasta 200 caracteres.";
@@ -83,7 +93,7 @@ export function validate(form: Draft): { fields: Fields } | { input: Input } {
       dominio.split(".").some(label => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)))
     fields.dominio = "Escribe el dominio sin protocolo, puerto ni ruta.";
   if (!/^[1-9]\d{0,3}$/.test(form.anio)) fields.anio = "Indica un año del 1 al 9999.";
-  if (!/^[A-Z]{3}$/.test(moneda)) fields.moneda = "Usa tres letras para la moneda.";
+  if (!moneda) fields.moneda = "Selecciona una moneda disponible.";
   let parametros: Record<string, unknown> = {};
   try {
     const parsed = parseExact(form.parametros);
@@ -95,7 +105,7 @@ export function validate(form: Draft): { fields: Fields } | { input: Input } {
     fields.parametros = error instanceof PrecisionError ? error.message
       : "Revisa las comillas, llaves y comas del objeto JSON.";
   }
-  if (Object.keys(fields).length) return { fields };
+  if (!moneda || Object.keys(fields).length) return { fields };
   return { input: { codigo, nombre, dominio, anio: Number(form.anio), moneda, parametros, logoPng: form.logoPng } };
 }
 
@@ -111,6 +121,8 @@ export function failure(error: unknown): Failure {
     const details = problem?.errors?.[key];
     if (Array.isArray(details) && typeof details[0] === "string") fields[key] = details[0];
   }
+  if (error.status === 409 && problem?.code === "MONEDA_CATALOGO_INCOMPATIBLE")
+    return { message: "Los precios del catálogo conservan la moneda actual. No se aplicó ningún cambio.", fields };
   if (error.status === 409 && problem?.code === "ACCESO_AMBIGUO")
     return { message: "El código o el nombre coincide con otro acceso institucional. Revisa los datos antes de continuar.", fields };
   if (error.status === 409)

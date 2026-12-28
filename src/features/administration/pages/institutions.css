@@ -48,7 +48,7 @@
   gap: 16px;
 }
 .institution-fields .dominio, .institution-fields .parametros { grid-column: 1 / -1; }
-.institution-form input, .institution-form textarea { width: 100%; margin: 4px 0; }
+.institution-form input, .institution-form select, .institution-form textarea { width: 100%; margin: 4px 0; }
 .institution-technical { margin-top: 16px; }
 .institution-technical summary { cursor: pointer; font-weight: 600; padding-block: 10px; }
 .institution-technical p { max-width: 68ch; }
