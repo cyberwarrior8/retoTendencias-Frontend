@@ -6,6 +6,8 @@ import type { PortalAccess } from "../../shared/auth/context";
 import { applyTheme, currentTheme, entryKey as themeKey, readTheme } from "../../shared/theme/preference";
 import { explicitEntry, forgetReturn, readReturn, rememberReturn } from "../../shared/auth/entry";
 import { clearExit, confirmExit, followExit, pendingExit, rememberExit, ticket, type Entry, type Ticket } from "../../shared/auth/logout";
+import { continuity, forgetActivity, type Reminder } from "../../shared/auth/continuity";
+import { Dialog } from "../../shared/ui";
 import { Access } from "../../features/auth";
 import { destination } from "../routes/protected";
 import { forgetSelection, savedSelection } from "../../shared/auth/reportSelection";
@@ -26,6 +28,7 @@ function finishClose() {
 }
 
 function clearTab() {
+  forgetActivity();
   forgetSelection();
   try {
     sessionStorage.removeItem(entryKey);
@@ -43,6 +46,7 @@ type Props = { manager: UserManager; base: string };
 
 export function SessionProvider({ manager, base }: Props) {
   const [state, render] = useState<Status | PortalAccess>("loading");
+  const [reminder, remind] = useState<Reminder>();
   const active = useRef<AbortController | null>(null);
 
   const current = useRef<Ticket | undefined>(undefined);
@@ -52,6 +56,7 @@ export function SessionProvider({ manager, base }: Props) {
   function reset(next: Status) {
     active.current?.abort();
     active.current = null;
+    remind(undefined);
     render(next);
   }
 
@@ -154,15 +159,19 @@ export function SessionProvider({ manager, base }: Props) {
         entry = "institucion." + code;
         sessionStorage.setItem(entryKey, entry);
       }
-      const api = createClient(base, user.access_token, signal, invalidate, entry);
-      const session = await api("sesion", (data) => readSession(data, user.profile.sub), {
+      const verify = createClient(base, user.access_token, signal, invalidate, entry);
+      const session = await verify("sesion", (data) => readSession(data, user.profile.sub), {
         signal: AbortSignal.timeout(15_000),
       });
       if (!signal.aborted) {
         if ((session.tenantId === "0") !== platform) return invalidate("forbidden");
         if (callback) finishClose();
         savedSelection(session);
-        render({ session, api });
+        const token = continuity({
+          user, session, signal, manager, base, entry, fresh: callback, reject: invalidate, remind,
+          accept: next => { current.current = ticket(next); },
+        });
+        if (!signal.aborted) render({ session, api: createClient(base, token, signal, invalidate, entry) });
       }
     } catch {
       if (!signal.aborted) reset("failed");
@@ -271,7 +280,6 @@ export function SessionProvider({ manager, base }: Props) {
   }
 
   useEffect(() => {
-    const unsubscribe = manager.events.addAccessTokenExpired(() => invalidate("expired"));
     const resume = (event: PageTransitionEvent) => {
       if (event.persisted) void restore();
     };
@@ -279,7 +287,6 @@ export function SessionProvider({ manager, base }: Props) {
     void restore();
     return () => {
       disconnect();
-      unsubscribe();
       window.removeEventListener("pageshow", resume);
       active.current?.abort();
     };
@@ -294,6 +301,23 @@ export function SessionProvider({ manager, base }: Props) {
     <Suspense fallback={<Access status="loading" />}>
       <Portal {...state} refresh={restore} logout={logout}
         changeAccount={() => redirect()} />
+      {reminder && <Dialog title={reminder.reason === "renewing" ? "Comprobando tu sesión" :
+        reminder.reason === "failed" ? "No se pudo renovar la sesión" :
+        reminder.reason === "limit" ? "Fin de la jornada de acceso" : "Tu sesión está por vencer"}
+        close={reminder.dismiss}>
+        {reminder.reason === "renewing" ? <p role="status">Espera mientras verificamos tu acceso.</p> : <>
+          <p role="alert">{reminder.reason === "idle"
+            ? "La sesión se cerrará por inactividad en un minuto o menos. Continúa para conservar tu trabajo."
+            : "Queda un minuto o menos. Vuelve al formulario para guardar o conservar una copia antes de salir."}</p>
+          {reminder.reason !== "idle" && <p>Si ya enviaste un cambio, revisa su estado y el historial antes de repetirlo.</p>}
+          <div className="actions">
+            {reminder.reason !== "limit" && <button type="button" className="primary" onClick={reminder.resume}>
+              {reminder.reason === "failed" ? "Reintentar renovación" : "Continuar sesión"}
+            </button>}
+            {reminder.reason !== "idle" && <button type="button" onClick={reminder.dismiss}>Volver al formulario</button>}
+          </div>
+        </>}
+      </Dialog>}
     </Suspense>
   );
 }

@@ -16,7 +16,12 @@ if (import.meta.env.DEV && import.meta.env.MODE === "demo") {
 } else {
   try {
     const { api, authority, clientId } = accessConfig();
-    root.render(<SessionProvider manager={identity(authority, clientId)} base={api} />);
+    const manager = identity(authority, clientId);
+    if (location.pathname === "/callback/renovar" && window.parent !== window) {
+      await manager.signinSilentCallback();
+    } else {
+      root.render(<SessionProvider manager={manager} base={api} />);
+    }
   } catch {
     root.render(<Access status="configuration" />);
   }

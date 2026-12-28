@@ -11,7 +11,7 @@ export class ApiError extends Error {
 // Una instancia por sesión autorizada. Nunca reutilizarla al cambiar el contexto.
 export function createClient(
   base: string,
-  accessToken: string,
+  accessToken: string | (() => Promise<string>),
   signal: AbortSignal,
   rejectAccess: (reason: AccessFailure) => void,
   entry?: string,
@@ -29,7 +29,9 @@ export function createClient(
     if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname))
       throw new Error("Destino de API inválido");
     const headers = new Headers(init.headers);
-    headers.set("Authorization", "Bearer " + accessToken);
+    const token = typeof accessToken === "string" ? accessToken : await accessToken();
+    requestSignal.throwIfAborted();
+    headers.set("Authorization", "Bearer " + token);
     if (entry && url.pathname === root.pathname + "sesion") headers.set("X-Pacc-Entrada", entry);
     const response = await fetch(url, {
       ...init, headers, signal: requestSignal, cache: "no-store", redirect: "error", credentials: "omit",
