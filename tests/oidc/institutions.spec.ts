@@ -26,6 +26,9 @@ test("RF-001 · alta, edición, logo, conflictos y estado confirmado", async ({ 
   await page.getByLabel("Nombre").fill(name);
   await page.getByLabel("Dominio").fill("a.example.invalid");
   await page.getByLabel("Ejercicio fiscal").fill("2026");
+  const money = page.getByRole("combobox", { name: "Moneda", exact: true });
+  await expect(money).toHaveValue("DOP");
+  await expect(money.locator("option")).toHaveText(["DOP - Peso dominicano", "USD - Dólar estadounidense"]);
   await expect(page.getByLabel("Parámetros")).toBeHidden();
   await page.getByLabel("Región (opcional)").fill("Norte");
   await page.getByText("Datos técnicos", { exact: true }).click();
@@ -57,11 +60,14 @@ test("RF-001 · alta, edición, logo, conflictos y estado confirmado", async ({ 
   await row.getByRole("button", { name: "Editar" }).click();
   await expect(page.getByLabel("Código")).toHaveAttribute("readonly", "");
   expect(JSON.parse(await page.getByLabel("Parámetros").inputValue())).toEqual(parameters);
-  await page.getByLabel("Moneda").fill("USD");
-  await save.click();
-  await expect(page.getByText("Conserve la moneda del ejercicio.")).toBeVisible();
-  await expect(page.getByLabel("Moneda")).toHaveValue("USD");
+  await expect(page.getByLabel("Moneda")).toHaveAttribute("readonly", "");
+  await expect(page.getByLabel("Moneda")).toHaveValue("DOP");
   await page.getByLabel("Ejercicio fiscal").fill("2027");
+  await money.selectOption("USD");
+  await page.getByLabel("Ejercicio fiscal").fill("2026");
+  await expect(page.getByLabel("Moneda")).toHaveValue("DOP");
+  await page.getByLabel("Ejercicio fiscal").fill("2027");
+  await money.selectOption("USD");
   await expect(page.getByLabel("Región (opcional)")).toHaveValue("Norte");
   await page.getByLabel("Región (opcional)").fill("Sur");
   await save.click();
@@ -369,4 +375,20 @@ test("administración · alta con región sin escribir JSON y recuperación de u
   await expect(region).toHaveValue("Centro");
   await save.click();
   await expect(row).toContainText("Activa");
+});
+
+test("DEC-04 · no cambia la moneda de los precios institucionales al pasar de año", async ({ page }) => {
+  test.skip(!process.env.PACC_GESTION, "Con el catálogo de ensayo en DOP");
+  await page.goto("/#instituciones");
+  await access(page, "admin-a", "ADMIN_A");
+  await page.getByRole("button", { name: "Editar", exact: true }).click();
+  await expect(page.getByLabel("Moneda")).toHaveAttribute("readonly", "");
+  await page.getByLabel("Ejercicio fiscal").fill("2033");
+  await page.getByRole("combobox", { name: "Moneda" }).selectOption("USD");
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(page.getByRole("alert")).toContainText("Los precios del catálogo conservan la moneda actual");
+  await expect(page.getByLabel("Ejercicio fiscal")).toHaveValue("2033");
+  await expect(page.getByLabel("Moneda")).toHaveValue("USD");
+  await page.reload();
+  await expect(page.getByRole("article")).toContainText("2026 DOP");
 });

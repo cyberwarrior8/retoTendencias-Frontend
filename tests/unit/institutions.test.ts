@@ -5,7 +5,7 @@ import { accessConflicts, draft, failure, regionField, validate } from "../../sr
 
 const example = {
   tenantId: 101, ejercicioId: 1001, codigo: "A", nombre: "Institución A",
-  dominio: "a.example.invalid", moneda: "DOP", anio: 2026, activa: true,
+  dominio: "a.example.invalid", moneda: "DOP" as const, anio: 2026, activa: true,
   revision: "9007199254740993", logoPng: null,
   parametros: { region: "Norte", opciones: [true, 2, null], otros: { exigeFirma: false } },
 };
@@ -121,4 +121,16 @@ it("editar región conserva valores anidados y precisión sin interpretar el est
   expect(regionField(JSON.stringify(full))?.full).toBe(true);
   for (const invalid of ["[1]", "{", '{"region":null}', '{"region":{"zona":1}}', '{"region":"a\\nb"}'])
     expect(regionField(invalid)).toBeUndefined();
+});
+
+it("ofrece DOP y USD y rechaza códigos arbitrarios en el ejercicio", () => {
+  expect(draft(null).moneda).toBe("DOP");
+  for (const moneda of ["DOP", "USD"]) {
+    expect(validate({ ...draft(row), moneda })).toMatchObject({ input: { moneda } });
+  }
+  expect(validate({ ...draft(row), moneda: "XYZ" })).toMatchObject({ fields: { moneda: expect.any(String) } });
+  const issue = failure(new ApiError(409, { code: "MONEDA_CATALOGO_INCOMPATIBLE",
+    errors: { moneda: ["Conserve la moneda actual."] } }));
+  expect(issue.message).toContain("catálogo");
+  expect(issue.fields?.moneda).toContain("moneda actual");
 });

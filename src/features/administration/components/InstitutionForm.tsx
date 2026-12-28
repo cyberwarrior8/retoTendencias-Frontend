@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Input, Institution } from "../api/institutions";
-import { accessConflicts, draft, failure, regionField, validate, type Draft, type Failure } from "../model/institutions";
+import { accessConflicts, currencies, draft, failure, regionField, validate, type Draft, type Failure } from "../model/institutions";
 
 type Props = {
   row: Institution | null;
@@ -34,7 +34,10 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
   }, [issue]);
 
   function update<K extends keyof Draft>(key: K, value: Draft[K]) {
-    setForm(old => ({ ...old, [key]: value }));
+    setForm(old => ({
+      ...old, [key]: value,
+      ...(key === "anio" && row && value === String(row.anio) && { moneda: row.moneda }),
+    }));
     setIssue(old => {
       if (!old?.fields?.[key]) return old;
       const fields = { ...old.fields, [key]: undefined };
@@ -102,6 +105,8 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
     );
   }
 
+  const existingYear = row && form.anio === String(row.anio);
+  const currencyIssue = issue?.fields?.moneda;
   const region = regionField(form.parametros);
   const logoError = fileError || issue?.fields?.logoPng;
   return (
@@ -144,7 +149,21 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
         <legend>Configuración fiscal</legend>
         <div className="institution-fields">
           {field("anio", "Ejercicio fiscal")}
-          {field("moneda", "Moneda", "Cada ejercicio conserva su moneda de tres letras.")}
+          <div className="institution-field">
+            <label htmlFor="moneda">Moneda</label>
+            {existingYear || !editable
+              ? <input id="moneda" value={form.moneda} readOnly aria-describedby="moneda-help"
+                  aria-invalid={!!currencyIssue} />
+              : <select id="moneda" required value={form.moneda} aria-invalid={!!currencyIssue}
+                  aria-describedby="moneda-help" onChange={event => update("moneda", event.target.value)}>
+                  {!Object.hasOwn(currencies, form.moneda) && <option value={form.moneda} disabled>Selecciona una moneda</option>}
+                  {Object.entries(currencies).map(([code, name]) =>
+                    <option key={code} value={code}>{code} - {name}</option>)}
+                </select>}
+            <small id="moneda-help" className={currencyIssue ? "error" : ""}>{currencyIssue ||
+              (existingYear ? "La moneda de un ejercicio existente es fija."
+                : "Se aplica a los importes de este ejercicio. Los precios del catálogo no se convierten.")}</small>
+          </div>
         </div>
       </fieldset>
       <fieldset disabled={busy}>
