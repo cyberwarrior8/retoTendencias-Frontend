@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Brand, SymbolIcon } from "../../shared/ui/Symbol";
-import { explicitEntry } from "../../shared/auth/entry";
+import { explicitEntry, readReturn } from "../../shared/auth/entry";
 import "./access.css";
 
 const messages = {
@@ -17,7 +17,7 @@ export function Access({ status, login, retry }: {
   login?: () => void;
   retry?: () => void;
 }) {
-  const platform = explicitEntry(location.pathname) === "plataforma";
+  const platform = location.pathname === "/callback" ? readReturn().platform : explicitEntry(location.pathname) === "plataforma";
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (status !== "loading") title.current?.focus();
@@ -25,7 +25,9 @@ export function Access({ status, login, retry }: {
 
   const [heading, message] = platform && status === "anonymous"
     ? ["Acceso de plataforma", "Ingresa con tu cuenta de administración de plataforma."]
-    : messages[status];
+    : platform && status === "forbidden"
+      ? ["Acceso denegado", "Usa otra cuenta de administración de plataforma."]
+      : messages[status];
   return (
     <main className="access" data-entry={platform ? "platform" : "institution"}>
       <div className="access-scene">
