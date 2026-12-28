@@ -42,9 +42,15 @@ export function validate(year: Year, dates: Dates): Failure | undefined {
 
 export function problem(error: unknown): Failure {
   if (error instanceof ApiError) {
-    const body = error.problem as { code?: string } | null;
-    if (body?.code === "PERIODO_EXISTENTE")
-      return { message: "Ya existe un periodo con esas fechas. Se conservó tu propuesta.", field: "desde", reload: true };
+    const body = error.problem as { code?: string; errors?: { desde?: unknown } } | null;
+    if (body?.code === "PERIODO_EXISTENTE" || body?.code === "PERIODO_LIMITE_COMPARTIDO" ||
+        body?.code === "PERIODO_SOLAPADO") {
+      const details = body.errors?.desde;
+      const message = Array.isArray(details) && typeof details[0] === "string" && details[0].trim() ? details[0]
+        : body.code === "PERIODO_EXISTENTE" ? "Ya existe un periodo con esas fechas."
+        : "Hay días en común con otro periodo del ejercicio. Revisa el calendario.";
+      return { message: message + " Se conservó tu propuesta.", field: "desde", reload: true };
+    }
     if (body?.code === "FECHAS_FUERA_EJERCICIO")
       return { message: "Usa fechas del ejercicio seleccionado o del año anterior.", field: "desde" };
     if (body?.code === "AUDITORIA_NO_DISPONIBLE")

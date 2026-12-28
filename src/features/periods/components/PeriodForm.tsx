@@ -31,7 +31,7 @@ export function PeriodForm({ year, dates, busy, issue, change, create }: Props) 
   }
   return <form ref={form} noValidate onSubmit={event => { event.preventDefault(); create(); }}>
     <h3>Nuevo periodo</h3>
-    <small>El periodo de {year.anio} puede empezar en {Number(earliest)}. La captura se abre y se cierra automáticamente. El intervalo incluye ambas fechas, en horario de Santo Domingo.</small>
+    <small>El periodo de {year.anio} puede empezar en {Number(earliest)}. La captura se abre y se cierra automáticamente. Ambas fechas están incluidas, en horario de Santo Domingo. Evita días en común con otro periodo del ejercicio.</small>
     <div className="period-dates">
       {field("desde", "Desde")}
       {field("hasta", "Hasta")}
