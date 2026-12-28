@@ -40,6 +40,9 @@ export function ReferencesEditor({ initialKind, close }: { initialKind: Kind; cl
   const [label, pattern, hint] = families[kind];
   const heading = useRef<HTMLHeadingElement>(null);
   const name = useRef<HTMLInputElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const confirmation = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (status) confirmation.current?.focus(); }, [status]);
   useEffect(() => { heading.current?.focus(); }, []);
   useEffect(() => { if (editing) name.current?.focus(); }, [editing]);
   useEffect(() => {
@@ -90,7 +93,7 @@ export function ReferencesEditor({ initialKind, close }: { initialKind: Kind; cl
       <button disabled={busy} onClick={close}>Volver a insumos</button>
     </div>
     {error && <p role="alert">{error}</p>}
-    {status && <p role="status">{status}</p>}
+    {status && <p role="status" ref={confirmation} tabIndex={-1}>{status}</p>}
     <div className="catalog-filters">
       <label>Tipo de referencia<WrappedSelect value={kind} disabled={busy || !rows || !!editing} onChange={e => {
         choose(e.target.value as Kind); search(""); report(""); fail("");
@@ -114,7 +117,12 @@ export function ReferencesEditor({ initialKind, close }: { initialKind: Kind; cl
           </WrappedSelect></label>}
         </div>
         <div className="actions">
-          {editing && <button type="button" onClick={() => edit(undefined)}>Cancelar</button>}
+          {editing && <button type="button" onClick={() => {
+            edit(undefined);
+            fail("");
+            report("");
+            (opener.current?.isConnected ? opener.current : heading.current)?.focus();
+          }}>Cancelar</button>}
           <button className="primary">Guardar referencia</button>
         </div>
       </fieldset>
@@ -122,7 +130,7 @@ export function ReferencesEditor({ initialKind, close }: { initialKind: Kind; cl
     {filtered && <p>{filtered.length === 1 ? "1 referencia" : filtered.length + " referencias"}. Las inactivas se conservan en el historial.</p>}
     {filtered?.map(row => <article className="toolbar" key={row.codigo}>
       <div><strong>{row.codigo} · {row.nombre}</strong><p>{row.activo ? "Activa" : "Inactiva"} · Revisión {row.revision}</p></div>
-      <button disabled={busy} onClick={() => { edit(row); fail(""); report(""); }}>Editar referencia {row.codigo}</button>
+      <button disabled={busy} onClick={e => { opener.current = e.currentTarget; edit(row); fail(""); report(""); }}>Editar referencia {row.codigo}</button>
     </article>)}
   </>;
 }

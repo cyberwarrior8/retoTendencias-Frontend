@@ -131,7 +131,7 @@ if (!reports) {
         await page.getByRole("button", { name: action, exact: true }).press("Enter");
         await expect(page.locator("main form button.primary:visible")).toHaveCount(1);
         if (id === "usuarios" || id === "catalogo") {
-          const select = page.getByRole("combobox", { name: id === "usuarios" ? "Departamento" : "Estado", exact: true });
+          const select = page.getByRole("combobox", { name: id === "usuarios" ? "Departamento" : "Estado del insumo", exact: true });
           await select.selectOption({ index: 1 });
           await expect(select.locator("xpath=following-sibling::span")).toHaveText(await select.locator("option:checked").innerText());
         }
