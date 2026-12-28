@@ -6,7 +6,6 @@ import type { PortalAccess } from "../../shared/auth/context";
 import { applyTheme, currentTheme, entryKey as themeKey, readTheme } from "../../shared/theme/preference";
 import { explicitEntry, forgetReturn, readReturn, rememberReturn } from "../../shared/auth/entry";
 import { clearExit, confirmExit, followExit, pendingExit, rememberExit, ticket, type Entry, type Ticket } from "../../shared/auth/logout";
-import { renewAccess } from "../../shared/auth/identity";
 import { continuity, forgetActivity, type Reminder } from "../../shared/auth/continuity";
 import { Dialog } from "../../shared/ui";
 import { Access } from "../../features/auth";
@@ -172,13 +171,13 @@ export function SessionProvider({ manager, base }: Props) {
         if ((session.tenantId === "0") !== platform) return invalidate("forbidden");
         if (callback) finishClose();
         savedSelection(session);
-        const token = renewAccess ? continuity({
+        const token = continuity({
           user, session, signal, manager, base, entry, fresh: callback, reject: invalidate, remind,
           accept: (next, name) => {
             current.current = ticket(next);
             rename(name === session.institucion ? undefined : name);
           },
-        }) : user.access_token;
+        });
         if (!signal.aborted) render({ session, api: createClient(base, token, signal, invalidate, entry) });
       }
     } catch {
@@ -288,7 +287,6 @@ export function SessionProvider({ manager, base }: Props) {
   }
 
   useEffect(() => {
-    const unsubscribe = renewAccess ? undefined : manager.events.addAccessTokenExpired(() => invalidate("expired"));
     const resume = (event: PageTransitionEvent) => {
       if (event.persisted) void restore();
     };
@@ -296,7 +294,6 @@ export function SessionProvider({ manager, base }: Props) {
     void restore();
     return () => {
       disconnect();
-      unsubscribe?.();
       window.removeEventListener("pageshow", resume);
       active.current?.abort();
     };

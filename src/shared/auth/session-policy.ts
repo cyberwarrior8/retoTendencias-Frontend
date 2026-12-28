@@ -2,7 +2,7 @@ export function sessionPolicy(dev: boolean, mode: string, configured?: string) {
   const rehearsal = dev || mode === "ensayo";
   return {
     renewAccess: configured === undefined ? rehearsal : configured === "true",
-    idleTimeout: (rehearsal ? 4 * 60 : 15) * 60_000,
+    idleTimeout: 15 * 60_000,
   };
 }
 

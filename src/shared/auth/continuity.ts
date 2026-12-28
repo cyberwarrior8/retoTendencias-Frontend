@@ -35,8 +35,10 @@ type Options = {
 export function continuity(options: Options) {
   const { signal, manager, reject, remind, session, base, entry, accept } = options;
   const times = timing(options.fresh);
-  const limit = times.start + maximum;
   let user = options.user;
+  // Incluso sin renovación se aplica la inactividad. La sesión nunca supera el token en ese modo.
+  const renewAccess = currentSessionPolicy.renewAccess;
+  const limit = Math.min(times.start + maximum, renewAccess ? Infinity : expiry());
   let timer: number | undefined;
   let pending: Promise<void> | undefined;
   let notice: Notice | undefined;
@@ -82,7 +84,7 @@ export function continuity(options: Options) {
     const now = Date.now();
     if (now >= deadline()) return reject("expired");
     times.last = now;
-    if (now - recorded >= 5_000) persist();
+    if (event.type === "click" || now - recorded >= 5_000) persist();
     schedule();
   }
 
@@ -128,7 +130,7 @@ export function continuity(options: Options) {
     const end = deadline();
     if (now >= end || (failed && now >= expiry())) return reject("expired");
 
-    if (!pending && !failed && now >= renewAt) pending = renew();
+    if (renewAccess && !pending && !failed && now >= renewAt) pending = renew();
     const warning = now >= end - minute;
     if (pending && now >= expiry()) show("renewing");
     else if (failed && !dismissedFailure) show("failed");
@@ -137,13 +139,13 @@ export function continuity(options: Options) {
 
     const targets = [end];
     if (!warning) targets.push(end - minute);
-    if (!failed && !pending) targets.push(renewAt);
+    if (renewAccess && !failed && !pending) targets.push(renewAt);
     else if (now < expiry()) targets.push(expiry());
     timer = window.setTimeout(schedule, Math.max(1, Math.min(...targets) - now));
   }
 
   persist();
-  for (const name of ["pointerdown", "keydown", "input", "wheel"]) {
+  for (const name of ["pointerdown", "click", "keydown", "input", "wheel"]) {
     window.addEventListener(name, activity, { signal, passive: true, capture: true });
   }
   // Una recarga oculta el documento anterior. La nueva vista valida el acceso almacenado.
