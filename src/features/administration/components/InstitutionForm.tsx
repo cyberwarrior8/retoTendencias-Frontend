@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Input, Institution } from "../api/institutions";
-import { accessConflicts, draft, failure, validate, type Draft, type Failure } from "../model/institutions";
+import { accessConflicts, draft, failure, regionField, validate, type Draft, type Failure } from "../model/institutions";
 
 type Props = {
   row: Institution | null;
@@ -28,6 +28,8 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
     if (!issue || !focusError.current) return;
     focusError.current = false;
     const invalid = panel.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    const technical = invalid?.closest("details");
+    if (technical) technical.open = true;
     (invalid ?? panel.current?.querySelector<HTMLElement>('[role="alert"]'))?.focus();
   }, [issue]);
 
@@ -100,6 +102,7 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
     );
   }
 
+  const region = regionField(form.parametros);
   const logoError = fileError || issue?.fields?.logoPng;
   return (
     <form data-unsaved={changed} onSubmit={submit} noValidate className="institution-form surface" ref={panel}>
@@ -142,8 +145,25 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
         <div className="institution-fields">
           {field("anio", "Ejercicio fiscal")}
           {field("moneda", "Moneda", "Cada ejercicio conserva su moneda de tres letras.")}
-          {field("parametros", "Parámetros", 'Objeto JSON con hasta 50 claves. Ejemplo {"region":"Norte","activo":true}')}
         </div>
+      </fieldset>
+      <fieldset disabled={busy}>
+        <legend>Información complementaria</legend>
+        <div className="institution-field">
+          <label htmlFor="region">Región (opcional)</label>
+          <input id="region" name="region" type="text" autoComplete="off"
+            value={region?.value ?? ""} readOnly={!editable || !region} aria-describedby="region-help"
+            onChange={event => region && update("parametros", region.change(event.target.value))} />
+          <small id="region-help">{region
+            ? "Zona geográfica de referencia, por ejemplo, Norte. No modifica el acceso."
+            : "Consulta los datos técnicos. Se conserva el contenido original hasta que lo revises."}</small>
+        </div>
+        <details className="institution-technical">
+          <summary>Datos técnicos</summary>
+          <p>Los datos adicionales se conservan al guardar. Una clave «activo» no cambia el estado de la institución.
+            Usa las acciones Activar o Desactivar del registro.</p>
+          {field("parametros", "Parámetros (JSON)", "Objeto con un máximo de 50 claves. La región se sincroniza con este campo.")}
+        </details>
       </fieldset>
       <div className="actions">
         <button type="button" className={issue?.reload ? "danger" : ""} disabled={busy} onClick={() => close(!!issue?.reload)}>

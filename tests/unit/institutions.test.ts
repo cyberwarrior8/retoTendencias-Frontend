@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { ApiError, createClient } from "../../src/shared/api/client";
 import { readInstitution, registry } from "../../src/features/administration/api/institutions";
-import { accessConflicts, draft, failure, validate } from "../../src/features/administration/model/institutions";
+import { accessConflicts, draft, failure, regionField, validate } from "../../src/features/administration/model/institutions";
 
 const example = {
   tenantId: 101, ejercicioId: 1001, codigo: "A", nombre: "Institución A",
@@ -108,4 +108,15 @@ it("mantiene números sin redondear desde el GET hasta el PUT y su respuesta", a
   const updated = await service.save(saved, result.input);
   expect(send.mock.calls[1][1].body).toContain('"parametros":' + numeric);
   expect(draft(updated).parametros).toBe(form.parametros);
+});
+
+it("editar región conserva valores anidados y precisión sin interpretar el estado", () => {
+  const source = '{"activo":false,"detalle":{"cuenta":9007199254740993,"precio":99999999999999.99},"region":"Este"}';
+  const field = regionField(source)!;
+  expect(field.value).toBe("Este");
+  expect(field.change("Oeste").replace(/\s/g, "")).toBe(source.replace("Este", "Oeste"));
+  expect(field.change("").replace(/\s/g, "")).toBe(source.replace(',"region":"Este"', ''));
+  expect(regionField("{}")?.value).toBe("");
+  for (const invalid of ["[1]", "{", '{"region":null}', '{"region":{"zona":1}}', '{"region":"a\\nb"}'])
+    expect(regionField(invalid)).toBeUndefined();
 });

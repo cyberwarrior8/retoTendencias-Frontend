@@ -26,7 +26,12 @@ test("RF-001 · alta, edición, logo, conflictos y estado confirmado", async ({ 
   await page.getByLabel("Nombre").fill(name);
   await page.getByLabel("Dominio").fill("a.example.invalid");
   await page.getByLabel("Ejercicio fiscal").fill("2026");
+  await expect(page.getByLabel("Parámetros")).toBeHidden();
+  await page.getByLabel("Región (opcional)").fill("Norte");
+  await page.getByText("Datos técnicos", { exact: true }).click();
+  await expect(page.getByLabel("Parámetros")).toHaveValue(JSON.stringify({ region: "Norte" }, null, 2));
   await page.getByLabel("Parámetros").fill(JSON.stringify(parameters, null, 2));
+  await page.getByText("Datos técnicos", { exact: true }).click();
   const upload = page.getByLabel("Logo (opcional)");
   await upload.setInputFiles({ name: "prueba.png", mimeType: "image/png", buffer: png.subarray(0, 33) });
   await save.click();
@@ -57,7 +62,8 @@ test("RF-001 · alta, edición, logo, conflictos y estado confirmado", async ({ 
   await expect(page.getByText("Conserve la moneda del ejercicio.")).toBeVisible();
   await expect(page.getByLabel("Moneda")).toHaveValue("USD");
   await page.getByLabel("Ejercicio fiscal").fill("2027");
-  await page.getByLabel("Parámetros").fill(JSON.stringify({ ...parameters, region: "Sur" }));
+  await expect(page.getByLabel("Región (opcional)")).toHaveValue("Norte");
+  await page.getByLabel("Región (opcional)").fill("Sur");
   await save.click();
   await expect(row).toContainText("2027 USD");
   await expect(row.locator("img")).toHaveCount(1);
@@ -73,6 +79,8 @@ test("RF-001 · alta, edición, logo, conflictos y estado confirmado", async ({ 
   await inspect(page, info, "registro-movil");
   await row.getByRole("button", { name: "Ver datos" }).click();
   await expect(save).toHaveCount(0);
+  await expect(page.getByLabel("Región (opcional)")).toHaveValue("Sur");
+  await expect(page.getByLabel("Región (opcional)")).toHaveAttribute("readonly", "");
   expect(JSON.parse(await page.getByLabel("Parámetros").inputValue())).toEqual({ ...parameters, region: "Sur" });
   await page.getByRole("button", { name: "Volver" }).click();
   await row.getByRole("button", { name: "Activar" }).click();
@@ -216,6 +224,7 @@ test("RF-001 · modificar el nombre conserva las cifras de los parámetros anida
   await page.getByLabel("Nombre").fill("Prueba de precisión " + code);
   await page.getByLabel("Dominio").fill(code.toLowerCase() + ".example.invalid");
   await page.getByLabel("Ejercicio fiscal").fill("2026");
+  await page.getByText("Datos técnicos", { exact: true }).click();
   await page.getByLabel("Parámetros").fill(input);
   const sent = page.waitForRequest(r => r.method() === "POST" && r.url().endsWith("/instituciones"));
   await submit.click();
@@ -322,4 +331,37 @@ test("01 · primer administrador sin departamento, reanudación y cambio obligat
   } finally {
     await member.close();
   }
+});
+
+test("administración · alta con región sin escribir JSON y recuperación de un error técnico", async ({ page }) => {
+  const key = "ZONA" + Date.now();
+  const row = page.getByRole("article").filter({ hasText: key });
+  const region = page.getByLabel("Región (opcional)");
+  const technical = page.getByLabel("Parámetros (JSON)");
+  const save = page.getByRole("button", { name: "Guardar cambios" });
+  await page.goto("/plataforma#instituciones");
+  await access(page, "plataforma", "PLATFORM");
+  await page.getByRole("button", { name: "Nueva institución" }).click();
+  await page.getByLabel("Código").fill(key);
+  await page.getByLabel("Nombre").fill("Unidad administrativa " + key);
+  await page.getByLabel("Dominio").fill(key.toLowerCase() + ".example.invalid");
+  await page.getByLabel("Ejercicio fiscal").fill("2026");
+  await expect(technical).toBeHidden();
+  await region.fill("Centro");
+  await save.click();
+  await expect(row).toContainText("Activa");
+  await page.reload();
+  await row.getByRole("button", { name: "Editar" }).click();
+  await expect(region).toHaveValue("Centro");
+  const toggle = page.getByText("Datos técnicos", { exact: true });
+  await toggle.click();
+  await technical.fill("{");
+  await toggle.click();
+  await save.click();
+  await expect(technical).toBeFocused();
+  await expect(region).toHaveAttribute("readonly", "");
+  await technical.fill('{"region":"Centro","activo":false,"otra":[1,true,null]}');
+  await expect(region).toHaveValue("Centro");
+  await save.click();
+  await expect(row).toContainText("Activa");
 });
