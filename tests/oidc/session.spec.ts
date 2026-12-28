@@ -161,25 +161,51 @@ test("rechaza un retorno sin estado y ofrece una recuperación accesible", async
   await expect(page.locator("header")).toHaveCount(0);
 });
 
-test("FE-02-01 · el primer formulario permite elegir cuenta al cambiar de entrada", async ({ page, context }) => {
-  test.skip(!process.env.PLATFORM, "Requiere la cuenta de plataforma");
-  await page.goto("/#inicio");
-  await access(page, "admin-a", "ADMIN_A");
-  const other = await context.newPage();
-  for (const target of [other, page]) {
+for (const same of [true, false]) {
+  test("FE-02-01 · elección de cuenta en " + (same ? "la misma pestaña" : "otra pestaña"), async ({ page, context }) => {
+    test.skip(!process.env.PLATFORM, "Requiere la cuenta de plataforma");
+    await page.goto("/#inicio");
+    await access(page, "admin-a", "ADMIN_A");
+    const target = same ? page : await context.newPage();
+    // Observar el documento de confirmación antes de que access.js solicite su reinicio.
+    await target.addInitScript(() => {
+      document.addEventListener("DOMContentLoaded", () => {
+        if (!document.querySelector("#restart")) return;
+        const form = document.querySelector<HTMLFormElement>("#kc-form-login");
+        const hidden = form?.hidden && !form.textContent?.includes("admin-a");
+        sessionStorage.setItem("prueba.cuentaOculta", String(hidden));
+      }, { once: true });
+    });
     await target.goto("/plataforma#instituciones");
     await expect(target.locator("#username")).toHaveValue("");
+    expect(await target.evaluate(() => sessionStorage.getItem("prueba.cuentaOculta"))).toBe("true");
     await expect(target.locator("#institution")).toHaveCount(0);
     await expect(target.locator("main")).not.toContainText("admin-a");
     await access(target, "plataforma", "PLATFORM");
     await expect(target.locator("header")).toContainText("Plataforma PACC");
     await expect(target.locator("main")).toContainText("Registro de instituciones");
-  }
+    await target.goto("/institucion#organizacion");
+    await expect(target.locator("#username")).toHaveValue("");
+    await expect(target.locator("#institution")).toHaveValue("");
+    await expect(target.locator("#kc-login")).toBeDisabled();
+    await access(target, "admin-a", "ADMIN_A");
+    await expect(target.locator("header")).toContainText("Institución A");
+    await expect(target.locator("h1")).toHaveText("Organización");
+  });
+}
+
+test("FE-02-01 · un cambio de cuenta vencido conserva el bloqueo del acceso institucional", async ({ page }) => {
+  test.skip(!process.env.PLATFORM, "Requiere la cuenta de plataforma");
+  await page.goto("/plataforma#instituciones");
+  await access(page, "plataforma", "PLATFORM");
+  await page.addInitScript(() => {
+    if (location.pathname.includes("/login-actions/")) {
+      const now = Date.now;
+      Date.now = () => now() + 31_000;
+    }
+  });
   await page.goto("/institucion#organizacion");
-  await expect(page.locator("#username")).toHaveValue("");
-  await expect(page.locator("#institution")).toHaveValue("");
-  await expect(page.locator("#kc-login")).toBeDisabled();
-  await access(page, "admin-a", "ADMIN_A");
-  await expect(page.locator("header")).toContainText("Institución A");
-  await expect(page.locator("h1")).toHaveText("Organización");
+  await expect(page.locator("#description")).toContainText("Vuelve a entrar desde el portal");
+  await expect(page.locator("form")).toBeHidden();
+  await expect(page.locator("header")).toHaveCount(0);
 });
