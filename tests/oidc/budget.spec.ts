@@ -29,6 +29,10 @@ test("RF-006 · el planificador solo consulta su departamento", async ({ page })
   const name = maximum ? "D9 - Departamento Int64" : "D1 - Departamento A1";
   const { row, field } = await open(page, false);
   await expect(page.getByRole("button", { name: "Gestionar clasificadores" })).toHaveCount(0);
+  if (!demo && process.env.PACC_GESTION) {
+    await page.locator(".budget-catalog summary").click();
+    await expect(page.locator(".budget-catalog")).toContainText("Solicita el alta a la administración institucional");
+  }
   await expect(field("Departamento").locator("option")).toHaveCount(1);
   await expect(field("Departamento")).toHaveValue(id);
   await expect(row("Departamento")).toContainText(name);
@@ -131,6 +135,9 @@ test("cambio de filtro descarta saldos anteriores, errores y respuestas tardías
 test("GAP-02 · ocho dimensiones, sustitución y clasificación con auxiliar", async ({ page }) => {
   test.skip(demo || !process.env.PACC_GESTION, "Usar tests/fixtures/presupuesto.py");
   await open(page);
+  const catalog = page.locator(".budget-catalog");
+  await catalog.locator("summary").click();
+  await expect(catalog).toContainText("Abre «Gestionar clasificadores»");
   const dialog = page.getByRole("dialog");
   const select = (label: string) => dialog.getByRole("combobox", { name: label, exact: true });
   async function manage(type: string) {
@@ -160,11 +167,21 @@ test("GAP-02 · ocho dimensiones, sustitución y clasificación con auxiliar", a
     if (type === "Actividad") await select("Subprograma").selectOption({ label: branch.replace("G2", "P2") });
     await save();
   }
+  await page.reload();
+  await catalog.locator("summary").click();
+  await expect(catalog).toContainText("G2 - Partida");
+  await catalog.getByRole("searchbox").fill("Inexistente");
+  await expect(catalog).toContainText("Prueba otro código o nombre");
+  await expect(catalog).not.toContainText("para crear el primero");
+  await catalog.getByRole("searchbox").clear();
   await manage("partida");
   await select("Registro").selectOption({ label: "G2 - Partida" });
   await dialog.getByLabel("Nombre", { exact: true }).fill("Partida actual");
   await save(true);
+  await page.reload();
   await manage("combinacion");
+  await expect(select("Partida").getByRole("option", { name: "G2 - Partida", exact: true })).toHaveCount(0);
+  await expect(select("Partida").getByRole("option", { name: "G2 - Partida actual", exact: true })).toHaveCount(1);
   await expect(select("Actividad").locator("option")).toHaveText(["Selecciona una opción",
     branch + " → G2 - Actividad", branch.replace("G2", "P2") + " → G2 - Actividad"]);
   await select("Auxiliar del catálogo").selectOption("211101");
