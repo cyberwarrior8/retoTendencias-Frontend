@@ -1,4 +1,4 @@
-import { SaveForLater, useFormDraft, useLastForm } from "../../../shared/ui/FormDraft";
+import { SaveForLater, useFormDraft, useFormReader, useLastForm } from "../../../shared/ui/FormDraft";
 import { References } from "../../../shared/ui/References";
 import { useFiscalRefresh } from "../model/useFiscalRefresh";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
@@ -33,7 +33,8 @@ export function Periods({ selection, update, refreshAccess }: Props) {
   const [request, reload] = useState<Request>({ id: selection?.ejercicioId ?? recent?.ejercicioId });
   const [drafts, setDrafts] = useState<Record<string, Dates>>({});
   const [pending, confirm] = useState<{ period: Period; action: Action }>();
-  const [reasonText, explain] = useState<string>();
+  const [reason, explain] = useState("");
+  const read = useFormReader();
   const [busy, setBusy] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
   const [issue, setIssue] = useState<Failure>();
@@ -45,10 +46,7 @@ export function Periods({ selection, update, refreshAccess }: Props) {
     row.revision === pending.period.revision && row.acciones.includes(pending.action));
   const periodCopy = useFormDraft(["periodo", year?.ejercicioId]);
   const reasonCopy = useFormDraft(["motivo-periodo", pending?.action, pending?.period.periodoId], pending?.period.revision);
-  const reason = reasonText ?? reasonCopy.saved?.motivo ?? "";
-  const dates = year ? drafts[year.ejercicioId] ?? {
-    desde: periodCopy.saved?.desde ?? "", hasta: periodCopy.saved?.hasta ?? "",
-  } : blank;
+  const dates = year ? drafts[year.ejercicioId] ?? blank : blank;
 
   useEffect(() => () => lifetime.abort(), [lifetime]);
   useEffect(() => {
@@ -80,6 +78,13 @@ export function Periods({ selection, update, refreshAccess }: Props) {
       }
       const context = rows.find(row => row.periodoId === selection?.periodoId);
       if (context) update(context);
+      if (chosen && admin) {
+        const id = chosen.ejercicioId;
+        const fields = read(["periodo", id]);
+        if (fields) setDrafts(prev => prev[id] ? prev : {
+          ...prev, [id]: { desde: fields.desde ?? "", hasta: fields.hasta ?? "" },
+        });
+      }
       setSchedule({ years, year: chosen, rows });
       setBusy(false);
     }
@@ -89,7 +94,7 @@ export function Periods({ selection, update, refreshAccess }: Props) {
       setBusy(false);
     });
     return () => { current = false; };
-  }, [api, session, service, request, lifetime, selection?.periodoId, update, refreshAccess]);
+  }, [api, session, service, request, lifetime, selection?.periodoId, update, refreshAccess, admin, read]);
 
   useEffect(() => {
     if (!busy && (unavailable || !issue?.field)) status.current?.focus();
@@ -140,7 +145,10 @@ export function Periods({ selection, update, refreshAccess }: Props) {
     }
   }
 
-  const unsaved = Object.values(drafts).some(d => d.desde || d.hasta);
+  const unsaved = Object.entries(drafts).some(([id, current]) => {
+    const saved = read(["periodo", id]);
+    return current.desde !== (saved?.desde ?? "") || current.hasta !== (saved?.hasta ?? "");
+  });
   if (unavailable && (!pending || !schedule)) return <section className="surface" data-unsaved={unsaved}>
     <p className="error" role="alert" tabIndex={-1} ref={status}>
       {issue?.field && <>{issue.message}{" "}</>}
@@ -186,7 +194,11 @@ export function Periods({ selection, update, refreshAccess }: Props) {
           <div className="actions">
             {row.acciones.map(action => <button key={action} disabled={busy}
               className={action === "suspender" ? "danger" : ""}
-              onClick={() => { setIssue(undefined); explain(undefined); confirm({ action, period: row }); }}>{labels[action]}</button>)}
+              onClick={() => {
+                setIssue(undefined);
+                explain(read(["motivo-periodo", action, row.periodoId], row.revision)?.motivo ?? "");
+                confirm({ action, period: row });
+              }}>{labels[action]}</button>)}
             {session.permisos.includes("requerimientos.consultar") && <button disabled={busy}
               onClick={() => { update(row); location.hash = "#requerimientos"; }}>Ver en requerimientos</button>}
           </div>

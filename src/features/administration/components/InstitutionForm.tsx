@@ -8,10 +8,11 @@ type Props = {
   editable: boolean;
   directory: Institution[];
   close: (reload: boolean) => void;
-  save: (input: Input) => Promise<void>;
+  save: (input: Input) => Promise<Institution>;
+  apply: (saved: Institution) => void;
 };
 
-export function InstitutionForm({ row, editable, directory, close, save }: Props) {
+export function InstitutionForm({ row, editable, directory, close, save, apply }: Props) {
   const copy = useFormDraft(["institucion", row?.tenantId], row?.revision);
   const [original] = useState(() => draft(row));
   const [form, setForm] = useState(() => {
@@ -85,8 +86,9 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
     setBusy(true);
     setIssue(undefined);
     try {
-      await save(result.input);
+      const saved = await save(result.input);
       copy.forget();
+      apply(saved);
     } catch (error) {
       focusError.current = true;
       setIssue(failure(error));

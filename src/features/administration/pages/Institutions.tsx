@@ -111,7 +111,7 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
         focusList.current = true;
         edit(undefined);
       }}
-      save={async input => apply(await service.save(row, input), !row)} />;
+      save={input => service.save(row, input)} apply={saved => apply(saved, !row)} />;
   }
 
   return (
