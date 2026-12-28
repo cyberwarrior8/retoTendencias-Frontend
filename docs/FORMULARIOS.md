@@ -2,7 +2,9 @@
 
 «Guardar para después» conserva lo escrito en la pestaña actual, incluso si faltan campos obligatorios. El botón no ejecuta la operación del portal. Para continuar se vuelve a abrir la misma acción sobre el mismo registro. La papelera elimina la copia temporal y deja el formulario abierto. Al confirmar la operación se retira la copia correspondiente.
 
-Las copias de esta pestaña sobreviven a una recarga durante la misma sesión. Se descartan al salir, caducar el acceso, cambiar de cuenta o iniciar una sesión nueva. Se restringen al usuario, la institución, el departamento, el perfil y los permisos verificados. Una revisión diferente impide aplicar la copia. La selección vigente y las restricciones del servidor se vuelven a comprobar. No se conservan contraseñas, confirmaciones, tokens, archivos ni sus contenidos. Es necesario elegir el archivo de nuevo.
+Las copias de esta pestaña sobreviven a una recarga durante la misma sesión. Se descartan al salir, caducar el acceso, cambiar de cuenta o iniciar una sesión nueva. Se restringen al usuario, la institución, el departamento, el perfil y los permisos verificados. Una revisión diferente impide aplicar la copia. La selección vigente y las restricciones del servidor se vuelven a comprobar. No se conservan contraseñas, confirmaciones, tokens, archivos ni sus contenidos. Al reabrir una copia se elige el archivo de nuevo.
+
+Si se interrumpe una importación y se sigue en la misma operación, el archivo seleccionado permanece en memoria mientras se verifica el resultado. Si el servidor exige otra prevalidación, el selector muestra el archivo conservado. Cambiar de formato borra la selección. Este reintento no necesita una copia guardada.
 
 Cuando dos periodos están abiertos en paralelo, cada copia nueva se vincula al periodo de la solicitud, incluso al entrar desde el calendario. La fecha de captura y el ejercicio vigente no cambian la asignación. Si hay otras copias de una misma revisión, se puede volver para editarlas. Para continuar sin aplicarlas hay que aceptar su descarte. Solo se retiran al confirmar el cambio.
 
