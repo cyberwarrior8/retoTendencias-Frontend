@@ -151,11 +151,13 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
         <legend>Información complementaria</legend>
         <div className="institution-field">
           <label htmlFor="region">Región (opcional)</label>
-          <input id="region" name="region" type="text" autoComplete="off"
-            value={region?.value ?? ""} readOnly={!editable || !region} aria-describedby="region-help"
+          <input id="region" name="region" type="text" autoComplete="off" maxLength={500}
+            value={region?.value ?? ""} readOnly={!editable || !region || region.full} aria-describedby="region-help"
             onChange={event => region && update("parametros", region.change(event.target.value))} />
-          <small id="region-help">{region
-            ? "Zona geográfica de referencia, por ejemplo, Norte. No modifica el acceso."
+          <small id="region-help">{region?.full
+            ? "Ya hay 50 claves. Revisa los datos técnicos para liberar una antes de añadir la región."
+            : region
+            ? "Zona geográfica de referencia, por ejemplo, Norte. Hasta 500 caracteres. No modifica el acceso."
             : "Consulta los datos técnicos. Se conserva el contenido original hasta que lo revises."}</small>
         </div>
         <details className="institution-technical">
