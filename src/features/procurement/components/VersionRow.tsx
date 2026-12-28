@@ -1,3 +1,4 @@
+import { Badge } from "../../../shared/ui";
 import { fileSize } from "../../../shared/lib/fileSize";
 import { description, obsolete, type Entry } from "../model/documents";
 
@@ -12,6 +13,8 @@ export function VersionRow({ item, disabled, writable, upload, download }: Props
   const version = item.version ? "Versión " + item.version : "Sin confirmar";
   const replacement = item.version && item.version === item.revisionActual;
   const stale = obsolete(item);
+  const unavailable = item.estadoCarga === "incompleta" || item.estadoObjeto === "ausente" ||
+    item.estadoObjeto === "no_disponible";
   const action = replacement ? "Nueva versión" : item.estadoCarga === "pendiente" ? "Completar carga"
     : item.estadoCarga === "incompleta" ? "Reiniciar carga" : item.estadoCarga === "por_confirmar" ? "Confirmar versión" : "";
   return <article className="document-row" aria-label={item.nombre + " " + version}>
@@ -32,7 +35,7 @@ export function VersionRow({ item, disabled, writable, upload, download }: Props
       </details>
     </div>
     <div>
-      <span className={item.descargable ? "badge ready" : "badge"}>{description(item)}</span>
+      <Badge tone={item.descargable ? "positive" : unavailable ? "blocked" : "pending"}>{description(item)}</Badge>
       {stale ? <small>Ya se confirmó otra versión. Revisa el historial.</small>
         : item.estadoCarga === "transfiriendo" ? <small>Actualiza el historial. Si persiste, comunica la referencia a soporte.</small>
         : item.estadoCarga === "incompleta" ? <small>Sin recibo del almacén. Conserva la referencia para revisión.</small>

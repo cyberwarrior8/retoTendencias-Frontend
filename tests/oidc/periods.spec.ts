@@ -52,7 +52,7 @@ test("RF-007 · estados, dos administradores y comprobación del planificador", 
   await admin.from.fill(fiscal + "-01-01");
   await admin.to.fill(fiscal + "-12-31");
   await admin.button("Crear periodo").click();
-  await expect(admin.row).toContainText("Abierto");
+  await expect(admin.row.locator('[data-tone="positive"]')).toHaveText("Abierto");
   await expect(page.getByRole("button", { name: /^(Abrir|Reabrir|Cerrar)$/ })).toHaveCount(0);
   await admin.from.fill(fiscal + "-01-01");
   await admin.to.fill(fiscal + "-12-31");
@@ -62,7 +62,7 @@ test("RF-007 · estados, dos administradores y comprobación del planificador", 
   await expect(admin.to).toHaveValue(fiscal + "-12-31");
   await expect(admin.row).toContainText("Abierto");
   await admin.change("Suspender");
-  await expect(admin.row).toContainText("Suspendido");
+  await expect(admin.row.locator('[data-tone="attention"]')).toHaveText("Suspendido");
   await expect(admin.row).toContainText("Captura no disponible");
   await admin.change("Reanudar");
   await expect(admin.row).toContainText("Revisión 3");

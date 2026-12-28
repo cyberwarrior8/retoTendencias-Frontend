@@ -1,3 +1,4 @@
+import { Badge } from "../../../shared/ui";
 import { References } from "../../../shared/ui/References";
 import type { ReactNode } from "react";
 import type { Method, PurchaseRecord } from "../model/purchases";
@@ -14,7 +15,7 @@ export function PurchaseFile({ record, methods, children }: Props) {
   return <section className="surface purchase-file" aria-label={"Expediente " + p.expedienteId}>
     <div className="purchase-heading">
       <h2>Expediente {p.expedienteId}</h2>
-      <span className="badge">{s ? "Solicitud generada" : "Pendiente de solicitud"}</span>
+      <Badge tone={s ? "positive" : "pending"}>{s ? "Solicitud generada" : "Pendiente de solicitud"}</Badge>
     </div>
     <div className="purchase-pair">
       <div>

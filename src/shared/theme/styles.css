@@ -423,7 +423,7 @@ dialog {
 dialog::backdrop { background: rgb(10 16 28 / 42%); }
 dialog > h2 { margin-bottom: 16px; }
 @media (prefers-contrast: more), (forced-colors: active) {
-  .surface, .notice, dialog, .modules a[aria-current], .settings-link, .layout button:not(.link), .badge {
+  .surface, .notice, dialog, .modules a[aria-current], .settings-link, .layout button:not(.link) {
     border: 1px solid currentColor;
   }
 }
@@ -459,39 +459,23 @@ thead tr:first-child th:nth-child(-n + 2) {
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 12px;
-  border-radius: var(--capsule);
-  background: var(--bg);
+  max-width: 100%;
+  gap: 6px;
   color: var(--secondary);
   font-size: var(--small);
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
-.badge::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-  flex: none;
+.badge .symbol {
+  width: 18px;
+  height: 18px;
 }
-.badge:is([data-state="Observado"], [data-state="Suspendido"]) {
-  color: var(--attention);
-  background: var(--attention-bg);
-}
-.badge:is([data-state^="Aprobad"], [data-state="Vigente"], [data-state="Activo"], [data-state="Activa"],
-          [data-state="Abierto"], [data-state="Publicado"]) {
-  color: var(--success);
-  background: var(--success-bg);
-}
-.badge:is([data-state="En revisión" i], [data-state="Corregido"]) {
-  color: var(--accent);
-  background: var(--tint);
-}
-.badge:is([data-state="Rechazado"], [data-state="Bloqueado"], [data-state="Inactiva"], [data-state="Inactivo"]) {
-  color: var(--danger);
-  background: var(--failure-bg);
-}
+.badge[data-tone="positive"] { color: var(--success); }
+.badge[data-tone="pending"],
+.badge[data-tone="attention"] { color: var(--attention); }
+.badge[data-tone="blocked"] { color: var(--danger); }
 .request-tools { justify-content: start; }
 .request-search { position: relative; flex: 1 1 15rem; max-width: 26rem; }
 .request-search svg { position: absolute; left: 12px; top: calc(50% - 10px); color: var(--secondary); }

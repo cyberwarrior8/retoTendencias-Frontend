@@ -147,7 +147,7 @@ function Availability({ service, year, department, project, source, refresh }: F
   return <section className="surface budget-results" aria-label="Saldos por ámbito">
     <div className="toolbar">
       <div><h2>Disponibilidad {year.anio} {year.moneda}</h2>
-        {year.vigente && <Badge>Vigente</Badge>}</div>
+        {year.vigente && <Badge tone="positive">Vigente</Badge>}</div>
       <button disabled={query.loading} onClick={refresh}>Actualizar saldos</button>
     </div>
     {query.data

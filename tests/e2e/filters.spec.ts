@@ -5,6 +5,7 @@ test("filtra por estado y conserva la referencia trimestral en móvil", async ({
   await page.getByRole("button", { name: "Siguiente" }).click();
   await page.getByLabel("Filtrar por estado").selectOption("Observado");
   await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(page.locator('tbody [data-tone="attention"]')).toHaveText("Observado");
   await expect(page.locator("tbody")).toContainText("N-2026-015");
   await expect(page.locator("tbody")).toContainText("48,000.00");
   await page.setViewportSize({ width: 390, height: 844 });

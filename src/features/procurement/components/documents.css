@@ -15,7 +15,6 @@
   padding: 4px 0;
   font-size: var(--subhead);
 }
-.document-row .ready { color: var(--success); background: var(--success-bg); font-weight: 600; }
 .document-buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .document-form > label, .document-dates, .document-reference { margin-top: 20px; }
 .document-form input { display: block; margin-top: 4px; }

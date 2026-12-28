@@ -125,7 +125,7 @@ export function Organization() {
         : selected ? <>
           <div className="toolbar">
             <small>{labels[selected.tipo]} {selected.codigo}</small>
-            <Badge>{selected.activa ? "Vigente" : "Inactivo"}</Badge>
+            <Badge tone={selected.activa ? "positive" : "blocked"}>{selected.activa ? "Vigente" : "Inactivo"}</Badge>
           </div>
           <h2 tabIndex={-1} ref={detail}>{selected.nombre}</h2>
           {selected.padreId && <p>{tree.path(selected).map(item => item.nombre).join(" › ")}</p>}

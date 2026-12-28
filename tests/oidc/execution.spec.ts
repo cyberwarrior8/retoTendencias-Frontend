@@ -140,6 +140,7 @@ test.describe("FE-06-02 · ESC-034", () => {
       await open(page);
       await expect(page.getByText("Historial confirmado (9)")).toBeVisible();
       await expect(page.getByText("Pendiente de pago 1.51 DOP")).toBeVisible();
+      await expect(page.getByText("Pendiente de pago 1.51 DOP")).toHaveAttribute("data-tone", "pending");
       await expect(entry(page, "Factura FAC-1")).toContainText("Disponible 0.00 DOP");
     } finally { await context.close(); }
   });

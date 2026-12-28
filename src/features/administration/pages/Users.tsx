@@ -3,7 +3,7 @@ import { References } from "../../../shared/ui/References";
 import { SymbolIcon } from "../../../shared/ui/Symbol";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
-import { Badge, Dialog } from "../../../shared/ui";
+import { Badge, Dialog, type StatusTone } from "../../../shared/ui";
 import { usersService, type Account, type Grant, type Profile, type Snapshot } from "../api/users";
 import { UserEditor, type Editor } from "../components/UserEditor";
 import { type Confirmation, type Preview } from "../api/temporary";
@@ -11,6 +11,10 @@ import { TemporaryPassword } from "../components/TemporaryPassword";
 import { accountState, actionLabels, canDelegate, canManage, consequences, controls, display, grantLabel, outcome, problem,
   type Decision, type Problem } from "../model/users";
 import "./users.css";
+
+const accountTone: Record<Account["estado"], StatusTone> = {
+  activo: "positive", invitado: "pending", bloqueado: "blocked", desactivado: "blocked",
+};
 
 const destructive = (action: Decision) => ["desactivar", "bloquear", "revocar", "retirarInicial"].includes(action);
 
@@ -171,7 +175,7 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
           ? "Usuario creado. Pendiente de cambio de contraseña." : "Contraseña temporal restablecida.")
         : outcome(user) + "."}</p>}
       <dl className="scope">
-        <dt>Estado</dt><dd><Badge>{accountState(user)}</Badge></dd>
+        <dt>Estado</dt><dd><Badge tone={accountTone[user.estado]}>{accountState(user)}</Badge></dd>
         <dt>Departamento</dt><dd>{department(user)}</dd>
         {user.accesoInicial ? <>
           <dt>Rol al activar</dt><dd>{display(user.accesoInicial.rol)}</dd>
@@ -218,7 +222,7 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
         <div>{row.accesoInicial ? display(row.accesoInicial.rol) + " al activar" : display(row.rol)}
           <small>{department(row)}</small></div>
         <div>
-          <Badge>{accountState(row)}</Badge>
+          <Badge tone={accountTone[row.estado]}>{accountState(row)}</Badge>
           {row.pendiente && <small>{actionLabels[row.pendiente]} pendiente</small>}
         </div>
         <button onClick={() => view(row.id)}>Ver cuenta</button>

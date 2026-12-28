@@ -30,11 +30,6 @@
   box-shadow: 0 1px 4px #0001;
   font-weight: 600;
 }
-.purchase-file .badge {
-  background: var(--tint);
-  color: var(--accent);
-  font-weight: 600;
-}
 .purchase-row, .purchase-pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(8rem, 0.5fr) minmax(10rem, 0.55fr);
