@@ -1,5 +1,5 @@
+.draft-feedback { position: fixed; }
 .draft-feedback:not(:empty) {
-  position: fixed;
   z-index: 30;
   inset-inline: 0;
   bottom: max(18px, env(safe-area-inset-bottom));

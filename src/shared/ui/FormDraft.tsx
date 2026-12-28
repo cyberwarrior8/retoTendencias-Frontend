@@ -6,7 +6,7 @@ import "./formDraft.css";
 const Forms = createContext<FormStore | null>(null);
 const Announce = createContext<(text: string) => void>(() => {});
 
-export function FormProvider({ store, children }: { store: FormStore; children: ReactNode }) {
+function useFeedback() {
   const [notice, announce] = useState("");
   useEffect(() => {
     if (!notice) return;
@@ -20,6 +20,11 @@ export function FormProvider({ store, children }: { store: FormStore; children: 
       document.removeEventListener("keydown", dismiss, true);
     };
   }, [notice]);
+  return [notice, announce] as const;
+}
+
+export function FormProvider({ store, children }: { store: FormStore; children: ReactNode }) {
+  const [notice, announce] = useFeedback();
   return <Forms.Provider value={store}>
     <Announce.Provider value={announce}>
       {children}
@@ -75,6 +80,8 @@ export function SaveForLater({ draft, fields, leave, disabled, hasFile }: Props)
   const announce = useContext(Announce);
   const saveButton = useRef<HTMLButtonElement>(null);
   const [problem, fail] = useState("");
+  const [feedback, report] = useFeedback();
+  useEffect(() => { fail(""); }, [draft.save]);
   function pause() {
     const values = typeof fields === "function" ? fields() : fields;
     if (!draft.save(values)) {
@@ -82,7 +89,8 @@ export function SaveForLater({ draft, fields, leave, disabled, hasFile }: Props)
       return;
     }
     fail("");
-    announce(hasFile ? "Datos guardados para esta sesión. Vuelve a elegir el archivo al continuar."
+    const notify = leave ? announce : report;
+    notify(hasFile ? "Datos guardados para esta sesión. Vuelve a elegir el archivo al continuar."
       : "Guardado para esta sesión.");
     leave?.();
   }
@@ -96,8 +104,9 @@ export function SaveForLater({ draft, fields, leave, disabled, hasFile }: Props)
           if (!draft.forget()) return fail("No se pudo eliminar la copia de esta sesión.");
           fail("");
           saveButton.current?.focus();
-          announce("Copia eliminada.");
+          report("Copia eliminada.");
         }}><SymbolIcon name="trash" /></button>}
+      <span aria-live="polite" className="draft-feedback">{feedback}</span>
     </span>
     {problem && <span role="alert" className="error">{problem}</span>}
   </>;
