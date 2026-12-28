@@ -30,6 +30,8 @@ test.describe("FE-07-01 · ESC-043", () => {
   test("cifras de control, teclado, corte anterior y pago sin plan trimestral", async ({ page }, info) => {
     await enter(page, "otro-director-a");
     await expect(period(page)).toHaveValue(process.env.PACC_PANEL_PERIOD!);
+    await expect(period(page).locator("option:checked")).toHaveText(/DOP, \d\d\/\d\d\/\d{4} – \d\d\/\d\d\/\d{4}/);
+    await expect(page.locator(".panel-context .reference bdi").first()).toHaveText(process.env.PACC_PANEL_PERIOD!);
     await expect(page.getByText(/Versión publicada/)).toContainText("Versión publicada " + process.env.PACC_PANEL_VERSION);
     await expect(values(page)).toHaveText(["50.06 DOP", "6.00 DOP", "-44.06 DOP", "5.00 DOP", "4", "22.52 DOP",
       "11.99 %", "-88.01 %", "25.00 %", "4.67 días"]);

@@ -1,3 +1,4 @@
+import { References } from "../../../shared/ui/References";
 import { SymbolIcon } from "../../../shared/ui/Symbol";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
@@ -125,10 +126,10 @@ export function Organization() {
           <h2 tabIndex={-1} ref={detail}>{selected.nombre}</h2>
           {selected.padreId && <p>{tree.path(selected).map(item => item.nombre).join(" › ")}</p>}
           <dl className="scope">
-            <dt>ID</dt><dd>{selected.nodoId}</dd>
             <dt>Revisión</dt><dd>{selected.revision}</dd>
             <dt>Responsable</dt><dd>{selected.responsableNombre ?? "Sin responsable"}</dd>
           </dl>
+          <References key={selected.nodoId} values={{ Nivel: selected.nodoId, Responsable: selected.responsableId }} />
           {issue && <p className="error" role="alert">{issue.message}</p>}
           {selected.activa ? <div className="actions">
             <button className="danger" onClick={() => { reset(); confirm(true); }}>Inactivar</button>
@@ -146,7 +147,8 @@ export function Organization() {
       </section>
     </div>}
     {closing && selected && <Dialog title="¿Inactivar este nivel?" close={() => { if (!busy) confirm(false); }}>
-      <p>{selected.nombre} <small>ID {selected.nodoId}</small></p>
+      <p>{selected.codigo} - {selected.nombre}</p>
+      <References values={{ Nivel: selected.nodoId }} />
       <p>El cierre es definitivo. El registro permanecerá disponible en el historial.</p>
       <div className="actions">
         <button disabled={busy} onClick={() => confirm(false)}>Cancelar</button>
@@ -165,7 +167,7 @@ function Related({ tree, selected, select }: {
     return nodes.length > 0 && <div className="org-links">
       <h3>{title}</h3>
       {nodes.map(node => <button key={node.nodoId} className="link" onClick={() => select(node)}>
-        {node.nombre} <small>ID {node.nodoId} {node.activa ? "Vigente" : "Inactivo"}</small>
+        {node.codigo} - {node.nombre} <small>{node.activa ? "Vigente" : "Inactivo"}</small>
       </button>)}
     </div>;
   }

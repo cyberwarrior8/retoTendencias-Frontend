@@ -1,6 +1,8 @@
+import { requestContext, shortKey } from "../../../shared/references";
+import { RequestRefs } from "../../../shared/ui/References";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import type { Header, Options } from "../api/headers";
-import { choices, editable, fields, fixed, labels, values, type Field, type Values } from "../model/headers";
+import { caption, choices, editable, fields, fixed, labels, values, type Field, type Values } from "../model/headers";
 
 type Props = {
   options: Options; source?: Header; data: Values; errors?: Partial<Values>;
@@ -16,7 +18,7 @@ export function HeaderFields({ source, data, options, errors, change }: Props) {
       const selected = list.find(ref => ref.id === data[field]);
       const missing = data[field] && !selected;
       const message = errors?.[field] || (missing ? "Esta referencia ya no está disponible." : "");
-      const fallback = field === "ejercicioId" && source ? source.anio + " " + source.moneda : "ID " + data[field];
+      const fallback = source && data[field] === source[field] ? caption(source, field) : "ID " + data[field];
       const name = "draft-" + field;
       const hint = locked ? undefined : field === "ejercicioId" ? "Selecciona el ejercicio fiscal."
         : field === "periodoId" ? "Elige un periodo abierto del ejercicio seleccionado." : undefined;
@@ -38,10 +40,16 @@ export function HeaderFields({ source, data, options, errors, change }: Props) {
   </div>;
 }
 
+export function HeaderRefs({ row }: { row: Header }) {
+  return <RequestRefs row={row} extra={{ Proyecto: row.proyectoId, Fuente: row.fuenteId,
+    Área: row.areaId, Responsable: row.responsableId }} />;
+}
+
 export function Summary({ row }: { row: Header }) {
   return <>
-    <strong>{row.anio}, departamento {row.departamentoId}, periodo {row.periodoId}</strong>
-    <small>ID {row.requerimientoId}. Revisión {row.revision}</small>
+    <strong>{requestContext(row)}</strong>
+    <small>Solicitud {shortKey(row.requerimientoId)}. Revisión {row.revision}</small>
+    <HeaderRefs row={row} />
     <small>{lineCount(row.numeroLineas)}. Total anual {row.montoAnual} {row.moneda}</small>
   </>;
 }
@@ -56,7 +64,9 @@ export function Changes({ source, draft, current, options }: {
   const list = choices(options, latest);
   const changed = editable.filter(field => latest[field] !== prior[field] || draft[field] !== prior[field]);
   function display(field: Field, id: string) {
-    return list[field].find(choice => choice.id === id)?.label ?? (id ? "ID " + id : "Sin asignar");
+    if (!id) return "Sin asignar";
+    return list[field].find(choice => choice.id === id)?.label ??
+      (id === latest[field] ? caption(current, field) : id === prior[field] ? caption(source, field) : "ID " + id);
   }
   return <div>
     <p>Revisión {source.revision} → {current.revision}. Revisa los cambios antes de seguir.</p>

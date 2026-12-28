@@ -67,6 +67,7 @@ export function readLine(value: unknown) {
     (procesosActivos.length > 0 ? row.bloqueo === "PROCESO_ACTIVO" && procesosActivos.length <= Number(row.origenes)
       : row.bloqueo === "ORIGEN_INDETERMINADO" || row.elegible && Number(row.origenes) > 0));
   return { ...base, revisionPublicada: "3", corte: row.corte, departamentoId: key(row.departamentoId),
+    contexto: row.contexto,
     trimestre: Number(row.trimestre), codigoUnspsc: row.codigoUnspsc, rubro: row.rubro, codigoUnidad: row.codigoUnidad,
     codigoAuxiliar: row.codigoAuxiliar, elegible: row.elegible, bloqueo: row.bloqueo,
     origenes: Number(row.origenes), procesosActivos };

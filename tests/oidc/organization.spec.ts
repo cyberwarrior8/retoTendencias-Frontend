@@ -7,7 +7,7 @@ async function inspect(page: Page, info: TestInfo, label: string) {
   expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
   const search = page.getByRole("button", { name: "Buscar", exact: true });
   if (await search.isVisible()) {
-    const input = page.getByLabel("Buscar por ID");
+    const input = page.getByLabel("Buscar nivel");
     expect((await search.boundingBox())?.height).toBe((await input.boundingBox())?.height);
   }
   const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
@@ -20,9 +20,9 @@ async function open(page: Page) {
   await expect(page.getByRole("heading", { name: "Organigrama" })).toBeVisible();
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const byId = async (id: string) => {
-    await page.getByLabel("Buscar por ID").fill(id);
+    await page.getByLabel("Buscar nivel").fill(id);
     await button("Buscar").click();
-    await expect(page.locator("dd").first()).toHaveText(id);
+    await expect(page.locator(".org-detail .reference bdi").first()).toHaveText(id);
   };
   const create = async (code: string, name: string) => {
     await button("Nuevo nivel").click();
@@ -32,7 +32,7 @@ async function open(page: Page) {
   const save = async (name: string) => {
     await button("Guardar cambios").click();
     await expect(page.getByRole("heading", { name, exact: true })).toBeFocused();
-    return page.locator("dd").first().innerText();
+    return (await page.locator(".org-detail .reference bdi").first().textContent())!;
   };
   return { button, byId, create, save };
 }
@@ -45,6 +45,13 @@ test("RF-004 · responsable, rechazo del traslado, nueva versión e historial", 
   const alert = page.getByRole("alert");
   const department = page.getByRole("button", { name: /D1.*Departamento A1/ });
   await expect(page.getByText("Departamento B1")).toHaveCount(0);
+  const search = page.getByLabel("Buscar nivel");
+  await search.fill("departamento a2");
+  await button("Buscar").click();
+  await expect(page.getByRole("heading", { name: "Departamento A2" })).toBeFocused();
+  await search.fill("D1");
+  await button("Buscar").click();
+  await expect(page.getByRole("heading", { name: "Departamento A1" })).toBeFocused();
   await department.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Departamento A1" })).toBeFocused();
@@ -58,7 +65,18 @@ test("RF-004 · responsable, rechazo del traslado, nueva versión e historial", 
   await expect(page.getByLabel("Código")).toHaveAttribute("readonly", "");
   await owner.selectOption({ index: 1 });
   await save("Unidad de compras");
-  await expect(page.locator("dd")).toHaveText([original, "2", "Planificador A"]);
+  await expect(page.locator("dd")).toHaveText(["2", "Planificador A"]);
+  const details = page.locator(".org-detail .support-refs");
+  await expect(details.locator("bdi").first()).toBeHidden();
+  await details.locator("summary").press("Enter");
+  await expect(details.locator("bdi").first()).toHaveText(original);
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: async (text: string) => { document.body.dataset.copied = text; } },
+  }));
+  await button("Copiar Nivel").press("Enter");
+  await expect(details.getByText("Copiado", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.body.dataset.copied)).toBe(original);
+  await details.locator("summary").press("Enter");
   await button("Editar").click();
   await parent.selectOption("12");
   await expect(owner.getByRole("option", { name: /Planificador A/ })).toHaveCount(0);
@@ -107,10 +125,11 @@ test("RF-004 · responsable, rechazo del traslado, nueva versión e historial", 
   await expect(button("Editar")).toHaveCount(0);
   await expect(page.getByLabel("Mostrar inactivos")).toBeChecked();
   await inspect(page, info, "historial-movil");
-  await button("Centro de compras ID " + child + " Inactivo").click();
-  await expect(page.locator("dd").first()).toHaveText(child);
+  await page.locator(".org-links").getByRole("button", { name: /Centro de compras.*Inactivo/ }).click();
+  await expect(page.locator(".org-detail .reference bdi").first()).toHaveText(child);
   await byId(original);
-  await button("Unidad trasladada ID " + moved + " Vigente").click();
+  await page.locator(".org-links").getByRole("button", { name: /Unidad trasladada.*Vigente/ }).click();
+  await expect(page.locator(".org-detail .reference bdi").first()).toHaveText(moved);
   await button("Editar").click();
   await expect(parent).toHaveValue("12");
   await inspect(page, info, "edicion-movil");
@@ -176,8 +195,8 @@ test("alta desde una nueva dirección hasta sus centros de costo y áreas", asyn
   await expect(parent).toHaveValue(unit);
   await save("Área de apoyo");
   await byId(unit);
-  await expect(page.getByRole("button", { name: /Centro de apoyo ID/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Área de apoyo ID/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Centro de apoyo$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Área de apoyo$/ })).toBeVisible();
   await inspect(page, info, "organigrama-oscuro");
 });
 

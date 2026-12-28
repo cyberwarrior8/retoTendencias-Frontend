@@ -1,3 +1,4 @@
+import { distinctLabels } from "../../../shared/references";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { kinds, type Data, type Kind, type OrgNode } from "../api/organization";
@@ -18,6 +19,9 @@ export function NodeForm({ tree, node, parent, cancel, save }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   const parents = tree.parents(data.tipo);
   const managers = tree.managers(data, node);
+  const managerLabel = distinctLabels(new Map(managers.map(user => [
+    user.usuarioId, user.nombre + " (" + (tree.byId.get(user.departamentoId)?.codigo ?? "sin código") + ")",
+  ])));
   const unavailable = data.responsableId !== null &&
     !managers.some(user => user.usuarioId === data.responsableId);
   const chosen = data.padreId && tree.byId.get(data.padreId);
@@ -95,7 +99,7 @@ export function NodeForm({ tree, node, parent, cancel, save }: Props) {
             {unavailable && <option disabled value={data.responsableId!}>Asignación no disponible</option>}
             <option value="">Sin responsable</option>
             {managers.map(user => <option key={user.usuarioId} value={user.usuarioId}>
-              {user.nombre} (departamento {tree.byId.get(user.departamentoId)?.codigo}, ID {user.usuarioId})
+              {managerLabel(user.usuarioId)}
             </option>)}
           </WrappedSelect>
         </label>

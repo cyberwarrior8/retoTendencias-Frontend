@@ -123,3 +123,25 @@ test("conserva cambios de composición por idéntico importe e identifica el tri
     { origenes: [{ ...source, despues: { ...line, requerimientoId: "otro" } }] }])
     expect(() => readDifferences({ ...diff, ...patch }, period, origin, selected)).toThrow();
 });
+
+test("una recuperación tolera el cambio de rótulos entre despliegues y conserva la comprobación del contenido", () => {
+  const request = command(administrator, list, origin, "Recuperar", "Repetir el corte");
+  const before = readSnapshot(snapshot, period);
+  const receipt = { ...snapshot, versionId: max, recuperadaDe: "1", referenciaOperacion: request.data.referenciaOperacion };
+  const labeled = { ...group, departamento: "D1 - Compras", origenes: [
+    { ...line, proyecto: "PR1 - Equipamiento", fuente: null },
+  ] };
+  const named = readSnapshot({ ...snapshot, grupos: [labeled] }, period);
+  for (const original of [before, named]) {
+    for (const candidate of [group, labeled, { ...labeled, departamento: "D1 - Servicios", origenes: [
+      { ...line, proyecto: "PR1 - Equipos", fuente: null },
+    ] }]) {
+      expect(readConfirmation({ ...receipt, grupos: [candidate] }, request, "admin", original)).toMatchObject({ versionId: max });
+    }
+    for (const change of [{ precioUnitario: "1.01" }, { cantidad: "2" }, { proyectoId: 123 }, { fuenteId: 456 }]) {
+      expect(() => readConfirmation({ ...receipt, grupos: [
+        { ...labeled, origenes: [{ ...labeled.origenes[0], ...change }] },
+      ] }, request, "admin", original)).toThrow();
+    }
+  }
+});

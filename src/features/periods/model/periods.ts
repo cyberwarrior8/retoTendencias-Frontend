@@ -1,3 +1,4 @@
+import { civilInterval } from "../../../shared/references";
 import { ApiError } from "../../../shared/api/client";
 import { validDate, type Action, type Dates, type Period, type State, type Year } from "../api/periods";
 
@@ -12,10 +13,7 @@ export const effects: Record<Action, string> = {
   reanudar: "La captura y las decisiones volverán a estar disponibles hasta el final del periodo.",
 };
 
-export function interval({ desde, hasta }: Dates) {
-  const civil = (date: string) => date.split("-").reverse().join("/");
-  return civil(desde) + " – " + civil(hasta);
-}
+export const interval = civilInterval;
 
 export function availability(period: Period) {
   if (period.admiteCaptura) return "Captura habilitada dentro del plazo fiscal.";

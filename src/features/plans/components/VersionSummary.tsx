@@ -1,3 +1,4 @@
+import { References } from "../../../shared/ui/References";
 import type { View } from "../api/versions";
 import { states, title } from "../model/versions";
 
@@ -21,7 +22,7 @@ export function VersionSummary({ view, disabled, open }: Props) {
           <p>Publicada. Revisión {current.revision}</p>
           <small>Corte {current.corte}</small>
           <small>Publicación {current.instante}</small>
-          <small>Referencia {current.referenciaOperacion}</small>
+          <References values={{ Publicación: current.referenciaOperacion }} />
         </> : <strong>Sin publicación</strong>}
       </div>
     </div>
@@ -44,13 +45,13 @@ export function VersionSummary({ view, disabled, open }: Props) {
     </div>
     <h3>Versión {selected.versionId}. {states[selected.estado]}</h3>
     <small>Creada {selected.creada} por {selected.sujeto}</small>
-    <small>Referencia de creación {selected.referenciaOperacion}</small>
+    <References values={{ Creación: selected.referenciaOperacion }} />
     {selected.motivo && <p className="plan-motive">{selected.motivo}</p>}
     {!decisions.length && <p>Sin decisiones de autoridad.</p>}
     {decisions.map(d => <div className="version-event" key={d.revision}>
       <strong>{title(d.action)}. Revisión {d.revision}</strong>
       <small>{d.instante} por {d.sujeto}</small>
-      <small>Referencia {d.referenciaOperacion}</small>
+      <References values={{ Decisión: d.referenciaOperacion }} />
       {d.motivo && <p className="plan-motive">{d.motivo}</p>}
     </div>)}
   </>;

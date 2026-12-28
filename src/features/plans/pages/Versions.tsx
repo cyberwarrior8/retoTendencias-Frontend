@@ -1,3 +1,5 @@
+import { civilInterval } from "../../../shared/references";
+import { References } from "../../../shared/ui/References";
 import { useFiscalRefresh } from "../../periods";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -181,7 +183,7 @@ export function Versions({ refreshAccess, warn }: Props) {
             onChange={e => void load(periods.find(p => p.periodoId === e.target.value))}>
             {!period && <option value="">Selecciona un periodo</option>}
             {periods.map(p => <option key={p.periodoId} value={p.periodoId}>
-              Periodo {p.periodoId} ({p.desde} – {p.hasta})
+              {p.anio} {p.moneda} - {civilInterval(p)}
             </option>)}
           </WrappedSelect>
         </label>}
@@ -193,7 +195,7 @@ export function Versions({ refreshAccess, warn }: Props) {
       {confirmed && <div ref={result} tabIndex={-1} role="status" className="version-confirmed">
         <strong>Operación confirmada. Versión {confirmed.versionId}. Revisión {confirmed.revision}</strong>
         <p>{states[confirmed.estado]} por {confirmed.total} {confirmed.moneda}</p>
-        <small>Referencia {confirmed.referenciaOperacion}</small>
+        <References values={{ Operación: confirmed.referenciaOperacion }} />
       </div>}
       {proposal && <div className="version-event">
         <strong>{pending ? "Por verificar" : "Propuesta sin confirmar"}</strong><small>{title(proposal.action)}</small>
@@ -208,8 +210,8 @@ export function Versions({ refreshAccess, warn }: Props) {
         </div>}
       </div>}
       {view && <>
-        <p>Ejercicio {view.history.period.anio} con periodo {view.history.period.periodoId} {view.history.estadoPeriodo}
-          {" "}{view.history.period.desde} – {view.history.period.hasta}. Revisión {view.history.revisionPeriodo}. Instantes en UTC</p>
+        <p>Ejercicio {view.history.period.anio}, periodo {view.history.estadoPeriodo} {civilInterval(view.history.period)}.
+          {" "}Revisión {view.history.revisionPeriodo}. Instantes en UTC</p>
         <VersionSummary view={view} disabled={disabled} open={id => void load(period, id)} />
         {action && <button className="primary" disabled={disabled} onClick={() => ask(action)}>{title(action)}</button>}
         {from && <div className="plan-filters">
@@ -224,7 +226,7 @@ export function Versions({ refreshAccess, warn }: Props) {
         {diff && <PlanComparison comparison={diff} />}
       </>}
     </section>
-    {view && <PlanSnapshot plan={view.content} year={view.history.period.anio} />}
+    {view && <PlanSnapshot plan={view.content} period={view.history.period} />}
     {dialog && view && <PlanDialog view={view} action={dialog} close={() => ask(undefined)} send={value => void submit(value)} />}
   </div>;
 }

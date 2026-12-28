@@ -1,3 +1,4 @@
+import { References } from "../../../shared/ui/References";
 import type { ReactNode } from "react";
 import type { Method, PurchaseRecord } from "../model/purchases";
 
@@ -19,20 +20,20 @@ export function PurchaseFile({ record, methods, children }: Props) {
       <div>
         <strong>Proceso {p.numero}</strong>
         <small>Iniciado. Revisión {p.revision}</small><small>Modalidad {p.modalidad}{method && ` - ${method.nombre}`}</small>
-        <small>Ejercicio {p.anio}, periodo {p.periodoId}</small>
+        <small>Ejercicio {p.anio}</small>
         <small>Versión de origen {p.versionId} Grupo {p.grupoId}</small>
       </div>
       <div>
         <strong>{p.importe} {p.moneda}</strong>
         <small>Creación del expediente {p.creado}</small>
-        <small>Referencia {p.referenciaOperacion}</small>
       </div>
     </div>
     {s && <div className="purchase-request">
       <strong>Solicitud {s.numero}</strong>
       <small>Creación {s.creada}</small>
-      <small>Referencia {s.referenciaOperacion}</small>
     </div>}
+    <References values={{ Periodo: p.periodoId, "Operación del proceso": p.referenciaOperacion,
+      "Operación de la solicitud": s?.referenciaOperacion }} />
     {children}
   </section>;
 }

@@ -1,3 +1,5 @@
+import { departmentLabels, shortKey, titleOf } from "../../../shared/references";
+import { RequestRefs } from "../../../shared/ui/References";
 import { useState } from "react";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import type { Snapshot } from "../api/consolidation";
@@ -10,6 +12,7 @@ const empty = { trimestre: "", departamentoId: "", codigoUnspsc: "", rubro: "" }
 
 export function PlanGroups({ groups, currency }: { groups: Snapshot["grupos"]; currency: string }) {
   const [filters, set] = useState(empty);
+  const department = departmentLabels(groups);
   const filtered = fields.some(field => filters[field]);
   const visible = groups.filter(group => fields.every(field => !filters[field] ||
     String(group[field]) === filters[field]));
@@ -22,7 +25,8 @@ export function PlanGroups({ groups, currency }: { groups: Snapshot["grupos"]; c
         <WrappedSelect value={filters[field]} onChange={e => set({ ...filters, [field]: e.target.value })}>
           <option value="">Todos</option>
           {listed(groups.map(group => String(group[field]))).map(value =>
-            <option key={value} value={value}>{field === "trimestre" ? "T" : ""}{value}</option>)}
+            <option key={value} value={value}>{field === "departamentoId" ? department(value)
+              : field === "trimestre" ? "T" + value : value}</option>)}
         </WrappedSelect>
       </label>)}
       <button disabled={!filtered} onClick={() => set(empty)}>Limpiar filtros de grupos</button>
@@ -31,11 +35,11 @@ export function PlanGroups({ groups, currency }: { groups: Snapshot["grupos"]; c
       <>Subtotal de los grupos visibles <strong>{displayAmount(total, currency)}</strong>.
         Grupos visibles {visible.length} de {groups.length}.</>}</p>
     {!visible.length && <p>No hay grupos que coincidan con los filtros.</p>}
-    {visible.map(group => <details key={group.grupoId}>
+    {visible.map(group => <details className="plan-group" key={group.grupoId}>
       <summary>
         <strong>{displayAmount(cents(group.importe), currency)}</strong>{" "}
         T{group.trimestre} {group.rubro}
-        <small>Departamento {group.departamentoId}, unidad {group.codigoUnidad}, auxiliar {group.codigoAuxiliar},
+        <small>{department(group.departamentoId)}, unidad {group.codigoUnidad}, auxiliar {group.codigoAuxiliar},
           UNSPSC {group.codigoUnspsc}</small>
         <small>{group.origenes.length === 1 ? "1 aporte" : group.origenes.length + " aportes"}</small>
       </summary>
@@ -43,10 +47,11 @@ export function PlanGroups({ groups, currency }: { groups: Snapshot["grupos"]; c
         <b>{row.codigoInsumo}, revisión de insumo {row.revisionInsumo}</b>
         <p>{row.cantidad} {group.codigoUnidad} × {row.precioUnitario}</p>
         <p>Importe {displayAmount(cents(row.importe), currency)}</p>
-        <small>Requerimiento {row.requerimientoId}, revisión {row.revision}</small>
-        <small>Línea {row.lineaId}, T{row.trimestre}</small>
-        <small>{row.proyectoId ? "Proyecto " + row.proyectoId : "Sin proyecto"}</small>
-        <small>{row.fuenteId ? "Fuente " + row.fuenteId : "Sin fuente"}</small>
+        <small>Solicitud {shortKey(row.requerimientoId)}, revisión {row.revision}, T{row.trimestre}</small>
+        <small>{row.proyectoId ? titleOf(row.proyecto, "Proyecto " + row.proyectoId) : "Sin proyecto"}</small>
+        <small>{row.fuenteId ? titleOf(row.fuente, "Fuente " + row.fuenteId) : "Sin fuente"}</small>
+        <RequestRefs row={row} extra={{ Línea: row.lineaId, Grupo: group.grupoId, Departamento: group.departamentoId,
+          Proyecto: row.proyectoId, Fuente: row.fuenteId }} />
       </li>)}</ol>
     </details>)}
   </>;

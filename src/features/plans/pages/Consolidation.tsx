@@ -188,7 +188,7 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
         </button>
       </div>
       {!busy && !error && !period && <p>Selecciona un ejercicio con un periodo disponible.</p>}
-      {batch && <p>Referencia de operación {batch.referenciaOperacion}</p>}
+      {batch && !result?.version && <p>Referencia de operación {batch.referenciaOperacion}</p>}
       <div ref={outcome} tabIndex={-1} role="status">{busy || (result?.version ? "Versión confirmada." :
         result?.estado === "en_proceso" ? "El corte sigue en proceso." :
         result?.estado === "sin_confirmar" ? "El corte aún no se ha confirmado." : "")}</div>
@@ -203,7 +203,7 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
         {result?.version && <button disabled={!!busy} onClick={() => void execute("read")}>Consultar versión</button>}
       </div>
     </section>
-    {result?.version && selected ? <PlanSnapshot plan={result.version} year={selected.anio}
+    {result?.version && selected ? <PlanSnapshot plan={result.version} period={selected}
       estimate={preview && summarize(preview.requerimientos).amount} /> :
       selected && preview && <PlanPreview key={period} preview={preview} year={selected.anio}>
         {!ready && <p>El corte requiere un periodo abierto o cerrado con aprobaciones de Presupuesto.</p>}

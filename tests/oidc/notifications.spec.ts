@@ -20,7 +20,10 @@ test("persiste la lectura, abre una revisión anterior y vuelve a la misma pági
   await expect(first).toContainText("Sin leer");
   await expect(first.getByText(/^Correo pendiente$/)).toBeVisible();
   await expect(first.getByText("0 intentos", { exact: true })).toBeVisible();
-  const latest = await first.locator("span").innerText();
+  await expect(first.getByText(/^D1 - Departamento A1, /)).toBeVisible();
+  const request = first.locator(".reference bdi").first();
+  const latest = await request.textContent();
+  expect(latest).toMatch(/^[0-9a-f-]{36}$/);
   await first.getByRole("button", { name: /Abrir requerimiento/ }).click();
   await expect(page.getByText("El requerimiento cambió después del aviso.")).toBeVisible();
   await expect(page.getByText(/Estado actual Aprobado por el área. Revisión 4/)).toBeVisible();
@@ -28,11 +31,12 @@ test("persiste la lectura, abre una revisión anterior y vuelve a la misma pági
   await page.getByText("Volver a los avisos").click();
   await expect(page.getByText("Avisos sin leer en total 10")).toBeVisible();
   await page.reload();
-  await expect(first).toContainText(latest);
+  await expect(request).toHaveText(latest!);
   await expect(first).toContainText("Lectura confirmada");
   await page.getByText("Siguiente").click();
   await expect(rows).toHaveCount(1);
-  const last = await first.locator("span").innerText();
+  const last = await request.textContent();
+  expect(last).not.toEqual(latest);
   await first.getByRole("button", { name: /Marcar como leído/ }).click();
   await expect(first).toContainText("Lectura confirmada");
   await expect(page.getByText("Avisos sin leer en total 9")).toBeVisible();
@@ -40,11 +44,11 @@ test("persiste la lectura, abre una revisión anterior y vuelve a la misma pági
   await expect(page.getByText(/Estado actual En revisión. Revisión 3/)).toBeVisible();
   await page.getByText("Volver a los avisos").click();
   await expect(rows).toHaveCount(1);
-  await expect(first).toContainText(last);
+  await expect(request).toHaveText(last!);
   await expect(first).toContainText("Lectura confirmada");
   await page.getByText("Anterior", { exact: true }).click();
   await expect(rows).toHaveCount(10);
-  await expect(first).toContainText(latest);
+  await expect(request).toHaveText(latest!);
 });
 
 test("recupera una respuesta perdida sin duplicar la lectura y resuelve una retirada de acceso", async ({ page }) => {
@@ -74,7 +78,9 @@ test("recupera una respuesta perdida sin duplicar la lectura y resuelve una reti
 
 test("no conserva datos al cambiar de institución y admite ampliación", async ({ page }) => {
   const rows = await inbox(page);
-  const key = await rows.first().locator("span").innerText();
+  const key = (await rows.first().locator(".reference bdi").first().textContent())!;
+  expect(key).toMatch(/^[0-9a-f-]{36}$/);
+  await rows.first().locator(".support-refs summary").press("Enter");
   await page.setViewportSize({ width: 320, height: 720 });
   await appearance(page, "dark");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

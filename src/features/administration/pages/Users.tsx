@@ -1,3 +1,5 @@
+import { departmentName } from "../../../shared/references";
+import { References } from "../../../shared/ui/References";
 import { SymbolIcon } from "../../../shared/ui/Symbol";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
@@ -145,8 +147,9 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
   if (credential) return credential;
 
   function department(account: Account) {
+    if (account.departamento) return departmentName(account);
     return data?.departments.find(row => row.id === account.departamentoId)?.label ??
-      "Departamento " + account.departamentoId;
+      departmentName(account);
   }
   const changed = request.changed;
   return <section className="surface users">
@@ -180,6 +183,7 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
         <dt>Revisión</dt><dd>{user.revision}</dd>
         <dt>Último resultado</dt><dd>{outcome(user)}</dd>
       </dl>
+      <References values={{ Usuario: user.id, Departamento: user.departamentoId }} />
       {user.pendiente && <p className="pending">{actionLabels[user.pendiente]} pendiente de confirmación</p>}
       {issue && <p className="error" role="alert">{issue.message}</p>}
       <div className="user-operations">

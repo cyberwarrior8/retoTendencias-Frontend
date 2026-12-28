@@ -32,6 +32,7 @@ export function readSession(value: unknown, subject: string): Session {
     institucion: data.institucion,
     tenantId: platform ? "0" : id(tenantId),
     departamentoId: data.departamentoId === null ? null : id(numberLiteral(data.departamentoId)),
+    ...(data.departamentoId !== null && nonempty(data.departamento) ? { departamento: data.departamento } : {}),
     rol: data.rol,
     permisos: data.permisos,
   };

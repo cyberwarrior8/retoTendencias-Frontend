@@ -46,7 +46,7 @@ test.describe("FE-05-02 · bandejas sobre un corte sintético", () => {
 
   test("ESC-003 · otra unidad no recibe expedientes ni operaciones", async ({ page }) => {
     await open(page, "director-departamento-12", "AREA_12_DEMO");
-    await expect(page.getByText("Departamento 12", { exact: true })).toBeVisible();
+    await expect(page.getByText("D2 - Departamento A2", { exact: true })).toBeVisible();
     await expect(page.getByText("No hay solicitudes pendientes en tu ámbito.")).toBeVisible();
     await expect(page.getByRole("article")).toHaveCount(0);
   });

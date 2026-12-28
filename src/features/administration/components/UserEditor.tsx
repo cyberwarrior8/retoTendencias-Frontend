@@ -1,3 +1,4 @@
+import { departmentName } from "../../../shared/references";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Account, Grant, Profile, Snapshot } from "../api/users";
@@ -103,7 +104,7 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
             <option value="">Elige un departamento</option>
             {data.departments.map(item => <option value={item.id} key={item.id}>{item.label}</option>)}
             {user && !data.departments.some(item => item.id === user.departamentoId) &&
-              <option value={user.departamentoId}>Departamento {user.departamentoId}</option>}
+              <option value={user.departamentoId}>{departmentName(user)}</option>}
           </WrappedSelect>
         </label>
         {!user && <small>El usuario ingresará con su correo y una contraseña temporal. No se enviará una invitación.</small>}

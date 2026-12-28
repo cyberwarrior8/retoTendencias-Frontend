@@ -1,3 +1,5 @@
+import { requestContext, shortKey } from "../../../shared/references";
+import { RequestRefs } from "../../../shared/ui/References";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import { usePortal } from "../../../shared/auth/context";
@@ -182,8 +184,9 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
       <h2 ref={heading} tabIndex={-1}>Expediente de revisión</h2>
       <button disabled={busy} onClick={() => { if (!warning || window.confirm(warning)) close(); }}>{back}</button>
     </div>
-    <strong>{ticket.anio}, departamento {ticket.departamentoId}, periodo {ticket.periodoId}</strong>
-    <small>ID {ticket.requerimientoId}</small>
+    <strong>{requestContext(ticket)}</strong>
+    <small>Solicitud {shortKey(ticket.requerimientoId)}</small>
+    <RequestRefs row={ticket} />
     {file && <>
       <div className="metric">
         <strong>{reviewStates[file.state]}. Revisión {file.revision}</strong>

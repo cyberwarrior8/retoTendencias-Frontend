@@ -1,5 +1,6 @@
+import { civilInterval } from "../../../shared/references";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
-import { instant, type Filters, type Options } from "../model/panel";
+import { departmentTitles, instant, type Filters, type Options } from "../model/panel";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export function PanelFilters({ options, filters, change, apply, busy, scoped, lastCut, dimensions }: Props) {
+  const label = departmentTitles(options);
   const invalid = !!filters.corte && instant(filters.corte) === undefined;
   return <form className="surface panel-filters" aria-label={dimensions ? "Filtros de compras" : "Filtros del panel"} onSubmit={e => {
     e.preventDefault();
@@ -23,7 +25,7 @@ export function PanelFilters({ options, filters, change, apply, busy, scoped, la
       <WrappedSelect value={filters.periodoId} disabled={busy}
         onChange={e => change({ ...filters, periodoId: e.target.value })}>
         {options.periodos.map(p => <option key={p.periodoId} value={p.periodoId}>
-          {p.anio} {p.moneda}, periodo {p.periodoId}
+          {p.anio} {p.moneda}, {civilInterval(p)}
         </option>)}
       </WrappedSelect>
     </label>
@@ -32,7 +34,7 @@ export function PanelFilters({ options, filters, change, apply, busy, scoped, la
         onChange={e => change({ ...filters, departamentoId: e.target.value || null })}>
         {!scoped && <option value="">Toda la institución</option>}
         {options.departamentos.map(d => <option value={d.departamentoId} key={d.departamentoId}>
-          {d.nombre} (ID {d.departamentoId})
+          {label(d.departamentoId)}
         </option>)}
       </WrappedSelect>
     </label>

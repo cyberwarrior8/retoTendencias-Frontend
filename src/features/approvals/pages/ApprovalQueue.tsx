@@ -1,3 +1,5 @@
+import { matchesRequest, requestContext, shortKey, titleOf } from "../../../shared/references";
+import { RequestRefs } from "../../../shared/ui/References";
 import { useFiscalRefresh } from "../../periods";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
@@ -80,8 +82,7 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
   if (opened) return <DecisionPanel entry={opened} current={current} readQueue={readQueue}
     service={service} verify={verify} warn={warn} close={reload} />;
 
-  const matching = rows?.filter(r => [r.requerimientoId, r.anio, r.departamentoId, r.periodoId]
-    .some(text => String(text).toLowerCase().includes(filter.trim().toLowerCase())));
+  const matching = rows?.filter(row => matchesRequest(row, filter));
   const pages = Math.ceil((matching?.length ?? 0) / size);
   const visiblePage = Math.min(page, Math.max(1, pages));
   const busy = !rows && !error;
@@ -93,12 +94,13 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
     </div>
     {receipt && <div className="decision-result" role="status">
       <strong>{reviewStates[receipt.estado]}. Revisión {receipt.revisionActual} por {receipt.montoAnual} {receipt.moneda}</strong>
-      <small>ID {receipt.requerimientoId}</small><small>Referencia {receipt.referenciaOperacion}</small>
+      <small>Solicitud {shortKey(receipt.requerimientoId)}</small>
+      <RequestRefs row={receipt} extra={{ Operación: receipt.referenciaOperacion }} />
       {receipt.accion === "AprobarPresupuesto" && <span>Reserva confirmada en los techos aplicables.</span>}
     </div>}
     <div className="approval-filters">
       <div>
-        <strong>{session.departamentoId ? "Departamento " + session.departamentoId : session.institucion}</strong>
+        <strong>{session.departamentoId ? titleOf(session.departamento, "Departamento " + session.departamentoId) : session.institucion}</strong>
         <small>{!allowed(session).length ? "Solo consulta" : session.rol === "director"
           ? "Solicitudes de las áreas a tu cargo" : "Solicitudes aprobadas por el área"}</small>
       </div>
@@ -114,9 +116,10 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
     {matching?.slice((visiblePage - 1) * size, visiblePage * size).map(row =>
       <article key={row.requerimientoId} className="approval-entry">
         <div>
-          <strong>{row.anio}, departamento {row.departamentoId}, periodo {row.periodoId}</strong>
+          <strong>{requestContext(row)}</strong>
           {row.estadoPeriodo !== "abierto" && <small>Periodo {row.estadoPeriodo}. Solo consulta.</small>}
-          <small>{reviewStates[row.estado]}. Revisión {row.revisionActual}, ID {row.requerimientoId}</small>
+          <small>{reviewStates[row.estado]}. Revisión {row.revisionActual}, solicitud {shortKey(row.requerimientoId)}</small>
+          <RequestRefs row={row} />
         </div>
         <div className="approval-amount">
           <strong>{row.montoAnual} {row.moneda}</strong>

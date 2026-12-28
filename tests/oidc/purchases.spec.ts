@@ -20,6 +20,7 @@ async function login(page: Page, name: string, secret: string) {
 async function choose(page: Page, method: string) {
   await line(page).getByRole("button", { name: "Crear expediente", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Crear expediente", exact: true });
+  await expect(dialog).toContainText(/Departamento A\d, \d\d\/\d\d\/\d{4}/);
   await expect(dialog).toContainText("todos los orígenes de esta línea");
   await expect(dialog).toContainText("Después podrás generar su solicitud");
   const selector = dialog.getByRole("combobox", { name: "Modalidad de contratación" });
@@ -56,6 +57,17 @@ test.describe("FE-06-01 · CU-050", () => {
       if (!["GET", "OPTIONS", "HEAD"].includes(request.method()) &&
         /\/api\/v1\/(compras|expedientes)\//.test(request.url())) writes.push(request.url());
     });
+    const search = page.getByRole("searchbox");
+    const free = line(page);
+    await expect(free.locator("strong").first()).toContainText(/D\d - Departamento A\d/);
+    await search.fill("Departamento A");
+    await expect(free).toBeVisible();
+    await free.locator(".support-refs summary").press("Enter");
+    await expect(free.getByRole("button", { name: "Copiar Grupo" })).toBeVisible();
+    await expect(free.locator(".reference bdi").last()).toHaveText(process.env.PACC_FREE!);
+    await search.fill(process.env.PACC_FREE!);
+    await expect(free).toBeVisible();
+    await search.clear();
     await choose(page, "CM");
     await button(page, "Cancelar").click();
     await expect(page.getByRole("dialog")).toHaveCount(0);

@@ -1,3 +1,4 @@
+import { matchesRequest, requestContext, shortKey, titleOf } from "../../../shared/references";
 import { SymbolIcon } from "../../../shared/ui/Symbol";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { readSession, sameAccess } from "../../../shared/api/contract/session";
@@ -8,8 +9,8 @@ import { canFollow, type Ticket } from "../api/corrections";
 import { Corrections } from "../components/Corrections";
 import { HeaderEditor } from "../components/HeaderEditor";
 import { LineEditor, Queue } from "../components/LineEditor";
-import { lineCount } from "../components/HeaderFields";
-import { editable, labels } from "../model/headers";
+import { HeaderRefs, lineCount } from "../components/HeaderFields";
+import { caption, editable, labels } from "../model/headers";
 import "./drafts.css";
 
 type Props = { period?: string; refreshAccess: () => void; children?: ReactNode; warn: (message: string | null) => void };
@@ -49,10 +50,7 @@ export function Drafts({ period, refreshAccess, children, warn }: Props) {
   const [rows, show] = useState<Header[]>();
   const searchInput = useRef<HTMLInputElement>(null);
   const [query, search] = useState("");
-  const term = query.trim().toLocaleLowerCase("es");
-  const filtered = rows?.filter(row =>
-    [row.requerimientoId, row.anio, row.departamentoId, row.periodoId]
-      .some(field => String(field).toLocaleLowerCase("es").includes(term)));
+  const filtered = rows?.filter(row => matchesRequest(row, query));
   const [error, fail] = useState("");
   const [busy, wait] = useState(false);
   const [request, refresh] = useState(0);
@@ -106,7 +104,7 @@ export function Drafts({ period, refreshAccess, children, warn }: Props) {
     <div className="toolbar">
       <div className="draft-heading">
         <h2 tabIndex={-1} ref={heading}>Borradores</h2>
-        <small>{writer ? "Departamento " + session.departamentoId : "Solo consulta"}. Ordenados por última edición</small>
+        <small>{writer ? titleOf(session.departamento, "Mi departamento") : "Solo consulta"}. Ordenados por última edición</small>
       </div>
       {rows && <div className="actions">
         {canViewQueue(session) && <button disabled={busy} onClick={() => view("queue")}>En revisión</button>}
@@ -126,14 +124,15 @@ export function Drafts({ period, refreshAccess, children, warn }: Props) {
           value={query} onChange={e => search(e.target.value)} />
       </div>
       <span aria-live="polite">{filtered?.length} de {rows.length}</span>
-      <small id="draft-scope">Por ID, año, departamento o periodo</small>
+      <small id="draft-scope">Por departamento, fecha, ejercicio o ID</small>
     </div>}
     {!!rows?.length && !filtered?.length && <p>Sin coincidencias. <button className="link"
       onClick={() => { searchInput.current?.focus(); search(""); }}>Limpiar búsqueda</button></p>}
     {filtered?.map(row => <article key={row.requerimientoId} className="draft-row">
       <div>
-        <strong>{row.anio}, departamento {row.departamentoId}, periodo {row.periodoId}</strong>
-        <small>ID {row.requerimientoId}. Revisión {row.revision}</small>
+        <strong>{requestContext(row)}</strong>
+        <small>Solicitud {shortKey(row.requerimientoId)}. Revisión {row.revision}</small>
+        <HeaderRefs row={row} />
       </div>
       <div className="draft-amount">
         <small>{lineCount(row.numeroLineas)}</small><small>Total anual</small>
@@ -143,7 +142,7 @@ export function Drafts({ period, refreshAccess, children, warn }: Props) {
         <button disabled={busy} onClick={() => view({ id: row.requerimientoId })}>Detalle trimestral</button>
         {writer ? <button disabled={busy} onClick={() => edit(row.requerimientoId)}>Abrir borrador</button>
           : <details><summary>Ver cabecera</summary><dl>{editable.map(field => <div key={field}>
-            <dt>{labels[field]}</dt><dd>{row[field] ? "ID " + row[field] : "Sin asignar"}</dd>
+            <dt>{labels[field]}</dt><dd>{caption(row, field)}</dd>
           </div>)}</dl></details>}
       </div>
     </article>)}

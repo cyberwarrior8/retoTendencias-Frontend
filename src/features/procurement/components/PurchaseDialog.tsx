@@ -1,3 +1,5 @@
+import { requestContext } from "../../../shared/references";
+import { References } from "../../../shared/ui/References";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useRef, useState } from "react";
 import { Dialog } from "../../../shared/ui";
@@ -23,7 +25,8 @@ export function PurchaseDialog({ choice, methods, send, close }: {
       } else send(requestPurchase(choice.record));
     }}>
       {"line" in choice ? <>
-        <p>{choice.line.rubro}, departamento {choice.line.departamentoId} en T{choice.line.trimestre}</p>
+        <p>{choice.line.rubro}, {requestContext(choice.line)} en T{choice.line.trimestre}</p>
+        <References values={{ Periodo: choice.line.periodoId, Departamento: choice.line.departamentoId }} />
         <label>Modalidad de contratación
           <WrappedSelect ref={input} value={selected} aria-required="true" aria-invalid={!!error}
             aria-describedby="method-info" onChange={e => { pick(e.target.value); fail(""); }}>

@@ -19,7 +19,7 @@ async function recovered(page: Page) {
   await expect(result).toContainText("Repeticiones adicionales 1");
   await expect(result.locator("ul li").filter({ hasText: late })).toContainText("Revisión 4, Aprobado por el área");
   await expect(result.locator("ul li").filter({ hasText: draft })).toContainText("Revisión 1, Borrador");
-  const group = result.locator("details").filter({ hasText: "7.51 DOP" });
+  const group = result.locator(".plan-group").filter({ hasText: "7.51 DOP" });
   await expect(group.locator("li")).toHaveCount(2);
   for (const id of process.env.CU040_LINES!.split(",")) await expect(group).toContainText(id);
 }
@@ -60,7 +60,7 @@ test("paso 1 · repetir el marco, comparar y recuperar el primer corte publicado
   await expect(diff).toContainText("2 grupos con diferencias 2 aportes con diferencias");
   await expect(diff).toContainText("7.51 → 12.52 DOP");
   await expect(diff).toContainText("15.02 → 30.04 DOP");
-  await expect(diff.locator("summary").filter({ hasText: late })).toHaveCount(2);
+  await expect(diff.locator(":scope > details").filter({ hasText: late })).toHaveCount(2);
   await button(page, "Ver versión " + first).click();
   await recovered(page);
   await button(page, "Recuperar versión").click();

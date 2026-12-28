@@ -1,3 +1,5 @@
+import { requestContext } from "../../../shared/references";
+import { RequestRefs } from "../../../shared/ui/References";
 import { fileSize } from "../../../shared/lib/fileSize";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -150,7 +152,7 @@ export function ImportEditor({ blocked, source, service, verify, warn, detailWar
     {state.step === "receipt" ? state.latest ? <>
       <small>Borrador actual</small>
       <Summary row={state.latest.header} />
-    </> : <small>Ejercicio {header.anio}, periodo {header.periodoId}, ID {header.requerimientoId}</small>
+    </> : <><small>{requestContext(header)}</small><RequestRefs row={header} /></>
       : <Summary row={header} />}
     {choosing && <>
       <p>Plantilla académica {template}. Hasta 5 000 filas y 5 000 000 bytes. Se conserva el ejercicio {header.anio} del borrador.</p>
@@ -228,7 +230,7 @@ export function ImportEditor({ blocked, source, service, verify, warn, detailWar
     {report && <ImportRows key={reference + "-" + state.step} report={report} />}
     {issue?.errors && <ImportRows problem={issue} />}
     {dialog && state.step === "preview" && <Dialog title="Reemplazar todas las líneas" close={() => confirm(false)}>
-      <p>Ejercicio {header.anio}, periodo {header.periodoId}. Revisión {header.revision}</p>
+      <p>{requestContext(header)}. Revisión {header.revision}</p>
       <p>Se sustituirá el detalle completo de {lineCount(header.numeroLineas)} por {lineCount(state.report.rows.length)}.
         El nuevo total será {state.report.annual} {header.moneda}.</p>
       <div className="actions">

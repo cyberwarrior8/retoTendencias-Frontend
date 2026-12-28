@@ -1,3 +1,4 @@
+import { departmentLabels } from "../../../shared/references";
 import { id } from "../../../shared/api/contract/id";
 import { numberLiteral } from "../../../shared/api/contract/numbers";
 import type { components } from "../../../shared/api/contract/openapi";
@@ -55,6 +56,10 @@ export function defaults(options: Options, scope: string | null): Filters {
   return { periodoId: current.periodoId, departamentoId: scope, trimestre: null, corte: "" };
 }
 
+export function departmentTitles(options: Options) {
+  return departmentLabels(options.departamentos.map(d => ({ departamentoId: d.departamentoId, departamento: d.nombre })));
+}
+
 export function selection(options: Options, scope: string | null, filters: Filters) {
   const period = options.periodos.find(p => p.periodoId === filters.periodoId);
   const departments = options.departamentos.filter(d =>
@@ -63,7 +68,7 @@ export function selection(options: Options, scope: string | null, filters: Filte
   check(period && (scope === null || filters.departamentoId === scope) &&
     (filters.departamentoId === null || departments.length === 1) && quarters.length &&
     (!filters.corte || instant(filters.corte) !== undefined));
-  return { period, departments, quarters };
+  return { period, departments, quarters, title: departmentTitles(options) };
 }
 
 export function query(filters: Filters, currency: string) {
@@ -130,11 +135,11 @@ export function readPanel(value: unknown, selected: ReturnType<typeof selection>
   const departamentos = row.departamentos.map((d, i) => {
     const expected = departments[i];
     check(key(d.departamentoId) === expected.departamentoId && d.nombre === expected.nombre);
-    return { label: d.nombre + " (ID " + expected.departamentoId + ")", total: indicators(d.total) };
+    return { label: selected.title(expected.departamentoId), total: indicators(d.total) };
   });
   reconcile(trimestres, total);
   reconcile(departamentos, total);
-  return { period, version, corte: row.corte, total, trimestres, departamentos,
+  return { period, departmentId: filters.departamentoId, version, corte: row.corte, total, trimestres, departamentos,
     scope: filters.departamentoId === null ? "Toda la institución" : departamentos[0].label,
     quarter: filters.trimestre === null ? "Todos los trimestres" : trimestres[0].label };
 }

@@ -1,3 +1,5 @@
+import { requestContext, shortKey } from "../../../shared/references";
+import { RequestRefs } from "../../../shared/ui/References";
 import { useFiscalRefresh } from "../../periods";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -7,7 +9,7 @@ import { canWrite } from "../api/headers";
 import type { Details } from "../api/lines";
 import type { Ticket } from "../api/corrections";
 import { canSend, fromCatalog, preview, quarters, sameLines } from "../model/lines";
-import { editable, labels } from "../model/headers";
+import { caption, editable, labels } from "../model/headers";
 import { lineCount, Summary } from "./HeaderFields";
 import { ItemPicker } from "./ItemPicker";
 import { ImportEditor } from "./ImportEditor";
@@ -42,8 +44,9 @@ export function Queue({ service, verify, close, history }: Nav & { history?: (ro
       : !rows ? <p role="status">Consultando envíos…</p> : !rows.length && <p>No hay envíos en revisión en tu ámbito.</p>}
     {rows?.map(row => <article key={row.requerimientoId}>
       <div>
-        <strong>{row.anio}, departamento {row.departamentoId}, periodo {row.periodoId}</strong>
-        <small>ID {row.requerimientoId}. Revisión {row.revisionActual}</small>
+        <strong>{requestContext(row)}</strong>
+        <small>Solicitud {shortKey(row.requerimientoId)}. Revisión {row.revisionActual}</small>
+        <RequestRefs row={row} />
         <small>{lineCount(Number(row.numeroLineas))}. Total anual {row.montoAnual} {row.moneda}</small>
       </div>
       <strong>En revisión</strong>
@@ -111,8 +114,8 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
   if (receipt) return <section className="surface draft-editor">
     <h2 ref={title} tabIndex={-1}>Requerimiento en revisión</h2>
     <p role="status">Envío confirmado. Revisión {receipt.revisionActual} por {receipt.montoAnual} {receipt.moneda}</p>
-    <small>ID {receipt.requerimientoId}</small>
-    <small>Referencia {receipt.referenciaOperacion}</small>
+    <small>Solicitud {shortKey(receipt.requerimientoId)}</small>
+    <RequestRefs row={receipt} extra={{ Operación: receipt.referenciaOperacion }} />
     <div className="actions">
       <button onClick={close}>Volver a borradores</button>
       <button className="primary" onClick={queue}>Ver en revisión</button>
@@ -155,7 +158,7 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
         <p>Versión actual en el servidor</p>
         <Summary row={stale.header} />
         {editable.filter(field => source.header[field] !== stale.header[field]).map(field =>
-          <small key={field}>{labels[field]}. ID anterior {source.header[field] ?? "—"} → actual {stale.header[field] ?? "—"}</small>)}
+          <small key={field}>{labels[field]}. Anterior {caption(source.header, field)} → actual {caption(stale.header, field)}</small>)}
         <div className="actions">
           <button className="danger" onClick={() => editor.resolve(false)}>Descartar propuesta y usar versión actual</button>
           {dirty && sameLines(source.lines, stale.lines) &&
