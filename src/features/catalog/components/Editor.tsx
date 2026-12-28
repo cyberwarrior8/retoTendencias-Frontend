@@ -13,14 +13,16 @@ const template = "version_plantilla,codigo_insumo,nombre_insumo,descripcion_tecn
   + "codigo_auxiliar,codigo_unidad,precio_referencia,estado,vigente_desde\r\n"
   + "PACC-CAT-V1,INS-0002,Resma reciclada,,14111507,211101,RES,12.50,ACTIVO,2027-01-01\r\n";
 
-function Options({ list, label, field, code, ready }: {
-  list?: References["unidades"]; ready: boolean; label: string; field: string; code?: string;
+type Codes = { unspsc: string; auxiliar: string; unidad: string };
+function Options({ list, label, field, code, ready, codes, change }: {
+  list?: References["unidades"]; ready: boolean; label: string; field: keyof Codes; code?: string;
+  codes: Codes; change: (next: Codes) => void;
 }) {
-  const [choice, choose] = useState(code ?? "");
+  const choice = codes[field];
   const exists = list?.some(row => row.codigo === choice);
   return <label>{label}
     <WrappedSelect name={field} data-initial={code ?? ""} required disabled={!ready} value={exists ? choice : ""}
-      onChange={event => choose(event.target.value)}>
+      onChange={event => change({ ...codes, [field]: event.target.value })}>
       <option value="">{ready && choice && !exists ? choice + " sin vigencia. Reemplazar" : "Selecciona una opción"}</option>
       {list?.map(row => <option key={row.codigo} value={row.codigo}>{row.codigo} - {row.nombre}</option>)}
     </WrappedSelect>
@@ -33,6 +35,12 @@ export function Editor({ copy, mode, loadReferences, date, locked, cancel, send 
   const ready = mode === "import" || state === "ready";
   const [message, setMessage] = useState("");
   const [fields] = useState(copy.saved);
+  const [codes, changeCodes] = useState<Codes>(() => ({
+    unspsc: fields?.unspsc ?? item?.codigoUnspsc ?? "",
+    auxiliar: fields?.auxiliar ?? item?.codigoAuxiliar ?? "",
+    unidad: fields?.unidad ?? item?.codigoUnidad ?? "",
+  }));
+  const selection = { codes, change: changeCodes, ready };
   return <form data-editable-record onSubmit={event => {
     event.preventDefault();
     if (!ready || locked) return;
@@ -72,9 +80,9 @@ export function Editor({ copy, mode, loadReferences, date, locked, cancel, send 
         <label>Código del insumo<input name="codigo" placeholder="Ej. INS-0002" defaultValue={item?.codigo ?? fields?.codigo} required readOnly={!!item}
           pattern="[A-Z0-9_\-]{2,32}" title="De 2 a 32 letras mayúsculas, dígitos, guion o guion bajo" /></label>
         <label>Nombre del insumo<textarea className="catalog-name" rows={1} name="nombre" placeholder="Ej. Papel reciclado A4" defaultValue={fields?.nombre ?? item?.nombre} required /></label>
-        <Options ready={ready} label="UNSPSC" field="unspsc" code={fields?.unspsc ?? item?.codigoUnspsc} list={refs?.unspsc} />
-        <Options ready={ready} label="Auxiliar presupuestario" field="auxiliar" code={fields?.auxiliar ?? item?.codigoAuxiliar} list={refs?.auxiliares} />
-        <Options ready={ready} label="Unidad de medida" field="unidad" code={fields?.unidad ?? item?.codigoUnidad} list={refs?.unidades} />
+        <Options {...selection} label="UNSPSC" field="unspsc" code={fields?.unspsc ?? item?.codigoUnspsc} list={refs?.unspsc} />
+        <Options {...selection} label="Auxiliar presupuestario" field="auxiliar" code={fields?.auxiliar ?? item?.codigoAuxiliar} list={refs?.auxiliares} />
+        <Options {...selection} label="Unidad de medida" field="unidad" code={fields?.unidad ?? item?.codigoUnidad} list={refs?.unidades} />
         <label>Precio de referencia<input name="precio" placeholder="0.00" inputMode="decimal" required
           pattern="[0-9]{1,16}([.][0-9]{1,2})?" title="Usa un punto y hasta dos decimales"
           defaultValue={fields?.precio ?? item?.precioReferencia} /></label>
@@ -92,9 +100,8 @@ export function Editor({ copy, mode, loadReferences, date, locked, cancel, send 
       {message && <p role="alert" className="error">{message}</p>}
       <div className="actions">
         <button type="button" onClick={cancel}>Cancelar</button>
-        {mode !== "import" && <SaveForLater draft={copy} leave={cancel} disabled={!ready}
-          fields={form => textFields(form, "codigo", "nombre", "descripcion", "precio",
-            "fecha", "unspsc", "auxiliar", "unidad", "estado")} />}
+        {mode !== "import" && <SaveForLater draft={copy} leave={cancel} disabled={locked}
+          fields={form => ({ ...codes, ...textFields(form, "codigo", "nombre", "descripcion", "precio", "fecha", "estado") })} />}
         <button className="primary" disabled={!ready}>{mode === "import" ? "Validar e importar" : "Guardar insumo"}</button>
       </div>
     </fieldset>

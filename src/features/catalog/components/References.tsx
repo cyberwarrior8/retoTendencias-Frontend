@@ -1,4 +1,4 @@
-import { SaveForLater, textFields, useFormDraft } from "../../../shared/ui/FormDraft";
+import { DraftDefaults, SaveForLater, textFields, useFormDraft } from "../../../shared/ui/FormDraft";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import type { components } from "../../../shared/api/contract/openapi";
@@ -110,16 +110,18 @@ export function ReferencesEditor({ initialKind, close }: { initialKind: Kind; cl
     {rows && <form data-editable-record key={kind + editing?.codigo} onSubmit={e => { e.preventDefault(); void save(e.currentTarget); }}>
       <fieldset disabled={busy}>
         <legend>{editing ? "Editar" : "Registrar"} {label}</legend>
-        <div className="catalog-fields">
-          <label>Código de referencia<input name="codigo" required pattern={pattern} title={hint}
-            readOnly={!!editing} defaultValue={editing?.codigo ?? copy.saved?.codigo}
-            placeholder={kind === "unspsc" ? "Ej. 14111507" : kind === "unidades" ? "Ej. RES" : "Ej. 211101"}
-            aria-description={hint} /></label>
-          <label>Nombre de referencia<input ref={name} name="nombre" required maxLength={200} defaultValue={copy.saved?.nombre ?? editing?.nombre} /></label>
-          {editing && <label>Estado de la referencia<WrappedSelect name="activo" defaultValue={copy.saved?.activo ?? (editing.activo ? "si" : "no")}>
-            <option value="si">Activa</option><option value="no">Inactiva</option>
-          </WrappedSelect></label>}
-        </div>
+        <DraftDefaults draft={copy}>{initial =>
+          <div className="catalog-fields">
+            <label>Código de referencia<input name="codigo" required pattern={pattern} title={hint}
+              readOnly={!!editing} defaultValue={editing?.codigo ?? initial.codigo}
+              placeholder={kind === "unspsc" ? "Ej. 14111507" : kind === "unidades" ? "Ej. RES" : "Ej. 211101"}
+              aria-description={hint} /></label>
+            <label>Nombre de referencia<input ref={name} name="nombre" required maxLength={200} defaultValue={initial.nombre ?? editing?.nombre} /></label>
+            {editing && <label>Estado de la referencia<WrappedSelect name="activo" defaultValue={initial.activo ?? (editing.activo ? "si" : "no")}>
+              <option value="si">Activa</option><option value="no">Inactiva</option>
+            </WrappedSelect></label>}
+          </div>
+        }</DraftDefaults>
         <div className="actions">
           {editing && <button type="button" onClick={() => {
             edit(undefined);
