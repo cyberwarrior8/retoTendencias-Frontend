@@ -76,7 +76,7 @@ def preview(page):
 def first_admin(page, email):
     row = page.get_by_role("article", name="Institución de ensayo GAP08")
     button(row, "Crear primer administrador").click()
-    field(page, "Nombre completo").fill("Administración de ensayo")
+    field(page, "Nombre de la persona").fill("Marina López")
     field(page, "Correo electrónico").fill(email)
     temporary = preview(page)
     button(page, "Crear administrador").click()
@@ -86,10 +86,12 @@ def first_admin(page, email):
 
 def create_user(page, role, email, department):
     button(page, "Crear usuario").click()
-    field(page, "Nombre").fill("Persona " + role)
+    nombres = {"director": "Andrés Ortiz", "planificador": "Inés Lara", "presupuesto": "Lola Peña",
+               "autoridad": "Marcos Vidal", "compras": "Adela Cruz"}
+    field(page, "Nombre de la persona").fill(nombres[role])
     field(page, "Correo electrónico").fill(email)
     combo(page, "Departamento").select_option(department)
-    combo(page, "Rol").select_option(role)
+    combo(page, "Rol inicial").select_option(role)
     boxes = page.locator(".permission-set input")
     boxes.first.wait_for()
     for i in range(boxes.count()):

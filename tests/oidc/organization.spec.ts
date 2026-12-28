@@ -66,7 +66,7 @@ test("RF-004 · responsable, rechazo del traslado, nueva versión e historial", 
   await expect(page.getByLabel("Código")).toHaveAttribute("readonly", "");
   await owner.selectOption({ index: 1 });
   await save("Unidad de compras");
-  await expect(page.locator("dd")).toHaveText(["2", "Planificador A"]);
+  await expect(page.locator("dd")).toHaveText(["2", "Lucía Tejada"]);
   const details = page.locator(".org-detail .support-refs");
   await expect(details.locator("bdi").first()).toBeHidden();
   await details.locator("summary").press("Enter");
@@ -80,7 +80,7 @@ test("RF-004 · responsable, rechazo del traslado, nueva versión e historial", 
   await details.locator("summary").press("Enter");
   await button("Editar").click();
   await parent.selectOption("12");
-  await expect(owner.getByRole("option", { name: /Planificador A/ })).toHaveCount(0);
+  await expect(owner.getByRole("option", { name: /Lucía Tejada/ })).toHaveCount(0);
   await button("Guardar cambios").click();
   await expect(owner).toBeFocused();
   await expect(alert).toContainText("retira la asignación");

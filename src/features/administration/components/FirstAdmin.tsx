@@ -58,7 +58,7 @@ export function FirstAdmin({ row, service, done }: Props) {
     {busy && <p role="status">Procesando la solicitud…</p>}
     {!busy && !preview && <form onSubmit={prepare} autoComplete="off">
       {!reset && <div className="institution-fields">
-        <label>Nombre completo
+        <label>Nombre de la persona
           <input value={nombre} onChange={e => setName(e.target.value)} required maxLength={150} />
         </label>
         <label>Correo electrónico
