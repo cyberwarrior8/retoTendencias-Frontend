@@ -13,8 +13,9 @@ type Props = {
 
 export function Hierarchy({ tree, selected, select, history, toggle, disabled }: Props) {
   const [query, search] = useState("");
-  const [missing, setMissing] = useState(false);
-  useEffect(() => { setMissing(false); }, [selected]);
+  const [results, show] = useState<OrgNode[]>();
+  const missing = results?.length === 0;
+  useEffect(() => { show(undefined); }, [selected, tree]);
 
   function branch(id: string | null) {
     const group = tree.children.get(id)?.filter(node => history || node.activa);
@@ -24,7 +25,7 @@ export function Hierarchy({ tree, selected, select, history, toggle, disabled }:
           onClick={() => select(node)}>
           <small>{labels[node.tipo]} {node.codigo}</small>
           <strong>{node.nombre}</strong>
-          {!node.activa && <small>Inactivo. ID {node.nodoId}</small>}
+          {!node.activa && <small>Inactivo</small>}
         </button>
         {branch(node.nodoId)}
       </li>
@@ -35,19 +36,33 @@ export function Hierarchy({ tree, selected, select, history, toggle, disabled }:
     <h2>Organigrama</h2>
     <form onSubmit={event => {
       event.preventDefault();
-      const node = tree.byId.get(query.trim());
-      if (!node) return setMissing(true);
-      setMissing(false);
-      select(node);
+      const term = query.trim().toLocaleLowerCase("es");
+      const byId = tree.byId.get(term);
+      const matches = byId ? [byId] : !term ? [] : tree.nodes.filter(node =>
+        [node.codigo, node.nombre].some(value => value.toLocaleLowerCase("es").includes(term)));
+      if (matches.length === 1) {
+        show(undefined);
+        select(matches[0]);
+      } else show(matches);
     }}>
-      <label htmlFor="record">Buscar por ID, incluido el historial</label>
+      <label htmlFor="record">Buscar nivel</label>
+      <small id="record-help">Por código, nombre o ID, incluido el historial.</small>
       <div>
-        <input id="record" value={query} inputMode="numeric" required aria-invalid={missing}
-          onChange={event => { search(event.target.value); setMissing(false); }} />
+        <input id="record" aria-describedby="record-help" value={query} required aria-invalid={missing}
+          onChange={event => { search(event.target.value); show(undefined); }} />
         <button>Buscar</button>
       </div>
-      {missing && <small role="alert" className="error">No se encontró el ID en esta estructura.</small>}
+      {missing && <small role="alert" className="error">No se encontró el nivel en esta estructura.</small>}
     </form>
+    {results && results.length > 1 && <>
+      <p role="status">Hay varias coincidencias. Selecciona el nivel.</p>
+      <ul>{results.map(node => <li key={node.nodoId}>
+        <button onClick={() => { show(undefined); select(node); }}>
+          <strong>{node.codigo} - {node.nombre}</strong>
+          <small>{node.activa ? "Vigente" : "Inactivo"}, ID {node.nodoId}</small>
+        </button>
+      </li>)}</ul>
+    </>}
     <label><input type="checkbox" checked={history} onChange={toggle} />Mostrar inactivos</label>
     {branch(null) ?? <p>Sin niveles {history ? "registrados" : "vigentes"}.</p>}
   </fieldset>;

@@ -1,3 +1,5 @@
+import { titleOf, periodDates } from "../../../shared/references";
+import { References } from "../../../shared/ui/References";
 import { useState } from "react";
 import { Pager } from "../../../shared/ui";
 import { lineId, type Line, type PurchaseRecord, type Workspace } from "../model/purchases";
@@ -15,9 +17,10 @@ export function PurchaseLists({ data, enabled, disabled, select, start }: Props)
   const filter = (values: (string | number | undefined)[]) =>
     values.join(" ").toLowerCase().includes(query.trim().toLowerCase());
   const groups = data.lines.filter(l => filter([l.rubro, l.codigoUnspsc, l.codigoUnidad, l.codigoAuxiliar,
+    titleOf(l.contexto?.departamento, ""), periodDates(l.contexto), l.contexto?.desde, l.contexto?.hasta,
     l.anio, l.versionId, l.grupoId, l.periodoId, l.departamentoId, "T" + l.trimestre]));
   const records = data.records.filter(({ proceso: p, solicitud: s }) => filter([p.numero, p.expedienteId,
-    p.anio, p.versionId, p.grupoId, p.modalidad, s?.numero ?? "pendiente"]));
+    p.periodoId, p.referenciaOperacion, s?.referenciaOperacion, p.anio, p.versionId, p.grupoId, p.modalidad, s?.numero ?? "pendiente"]));
   const index = new Map(data.records.map(r => [r.proceso.procesoId, r]));
   const rows = files ? records.length : groups.length;
   const total = Math.max(1, Math.ceil(rows / size));
@@ -36,7 +39,7 @@ export function PurchaseLists({ data, enabled, disabled, select, start }: Props)
     </div>
     <div className="purchase-heading">
       <h2>{files ? "Expedientes de compra" : "Plan publicado"}</h2>
-      <label>{files ? "Buscar expediente, proceso o solicitud" : "Buscar grupo, rubro o código"}
+      <label>{files ? "Buscar expediente, proceso o solicitud" : "Buscar grupo, rubro, departamento o código"}
         <input type="search" value={query} disabled={disabled} onChange={e => { search(e.target.value); go(1); }} />
       </label>
     </div>
@@ -45,7 +48,7 @@ export function PurchaseLists({ data, enabled, disabled, select, start }: Props)
     {files ? records.slice(offset, offset + size).map(r =>
       <article key={r.proceso.procesoId} className="purchase-row">
         <div>
-          <strong>Expediente {r.proceso.expedienteId} del proceso {r.proceso.numero}</strong>
+          <strong>Proceso {r.proceso.numero}, expediente {r.proceso.expedienteId}</strong>
           <small>Ejercicio {r.proceso.anio}, versión {r.proceso.versionId} Grupo {r.proceso.grupoId}</small><small>Modalidad {r.proceso.modalidad}</small>
           <small>{r.solicitud ? "Solicitud " + r.solicitud.numero : "Pendiente de solicitud"}</small>
         </div>
@@ -55,10 +58,11 @@ export function PurchaseLists({ data, enabled, disabled, select, start }: Props)
     ) : groups.slice(offset, offset + size).map(l =>
       <article key={lineId(l)} className="purchase-row" aria-label={"Versión " + l.versionId + " Grupo " + l.grupoId}>
         <div>
-          <strong>{l.rubro}, departamento {l.departamentoId} en T{l.trimestre}</strong>
-          <small>Ejercicio {l.anio}, periodo {l.periodoId}, versión {l.versionId} Grupo {l.grupoId}</small>
+          <strong>{l.rubro}, {titleOf(l.contexto?.departamento, "Departamento " + l.departamentoId)} en T{l.trimestre}</strong>
+          <small>Ejercicio {l.anio}, {periodDates(l.contexto) || "Periodo " + l.periodoId}, versión {l.versionId}</small>
           <small>UNSPSC {l.codigoUnspsc}, unidad {l.codigoUnidad}, auxiliar {l.codigoAuxiliar}</small>
           <small>Corte {l.corte} con {l.origenes} {l.origenes === 1 ? "origen" : "orígenes"}</small>
+          <References values={{ Periodo: l.periodoId, Departamento: l.departamentoId, Grupo: l.grupoId }} />
         </div>
         <div><strong>{l.importe} {l.moneda}</strong>
           <small>{l.elegible ? "Disponible" : l.procesosActivos.length ? "Proceso activo" : "Origen sin conciliar"}</small>

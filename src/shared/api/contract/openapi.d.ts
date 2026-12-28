@@ -1956,6 +1956,7 @@ export interface components {
             /** Format: int32 */
             intentos: number | string;
             enlace: string;
+            contexto?: null | components["schemas"]["ContextoRequerimiento"];
         };
         CabeceraBorrador: {
             requerimientoId: string;
@@ -1983,6 +1984,11 @@ export interface components {
             numeroLineas: number | string;
             montoAnual: string;
             estadoPeriodo: string;
+            contexto?: null | components["schemas"]["ContextoRequerimiento"];
+            proyecto?: null | string;
+            fuente?: null | string;
+            area?: null | string;
+            responsable?: null | string;
         };
         CambioPeriodo: {
             accion: string;
@@ -2015,6 +2021,7 @@ export interface components {
             numeroLineas: number | string;
             elegible: boolean;
             montoAnual: null | string;
+            departamento?: null | string;
         };
         CatalogoPresupuestario: {
             /** Format: int64 */
@@ -2084,6 +2091,13 @@ export interface components {
             /** Format: uuid */
             referencia?: null | string;
             codigoEsperado?: null | string;
+        };
+        ContextoRequerimiento: {
+            departamento: null | string;
+            /** Format: date */
+            desde: string;
+            /** Format: date */
+            hasta: string;
         };
         CortePlan: {
             /** Format: int64 */
@@ -2266,6 +2280,7 @@ export interface components {
             importeAnterior: null | string;
             importePosterior: null | string;
             cambioProcedencia: boolean;
+            departamento?: null | string;
         };
         DiferenciaOrigen: {
             tipo: string;
@@ -2410,6 +2425,7 @@ export interface components {
             /** Format: date-time */
             instante: string;
             estadoPeriodo: string;
+            contexto?: null | components["schemas"]["ContextoRequerimiento"];
         };
         ErrorCatalogo: {
             /** Format: int32 */
@@ -2555,6 +2571,7 @@ export interface components {
             moneda: string;
             importe: string;
             origenes: components["schemas"]["OrigenPlan"][];
+            departamento?: null | string;
         };
         GuardarLineas: {
             /** Format: int64 */
@@ -2713,6 +2730,7 @@ export interface components {
             procesosActivos: (number | string)[];
             /** Format: int32 */
             anio: number | string;
+            contexto?: null | components["schemas"]["ContextoRequerimiento"];
         };
         ModalidadCompra: {
             codigo: string;
@@ -2786,6 +2804,8 @@ export interface components {
             cantidad: string;
             precioUnitario: string;
             importe: string;
+            proyecto?: null | string;
+            fuente?: null | string;
         };
         PaginaAuditoria: {
             eventos: components["schemas"]["EventoAuditoria"][];
@@ -3248,6 +3268,7 @@ export interface components {
             /** Format: int64 */
             departamentoId: null | number | string;
             permisos: string[];
+            departamento?: null | string;
         };
         SolicitudAdministrador: {
             /** Format: int64 */
@@ -3342,6 +3363,7 @@ export interface components {
             accesoInicial?: null | components["schemas"]["AccesoInicial"];
             /** @default false */
             altaTemporal: boolean;
+            departamento?: null | string;
         };
         ValidacionDgcp: {
             valido: boolean;
@@ -9244,7 +9266,16 @@ export interface operations {
                      *       "responsableId": null,
                      *       "numeroLineas": 0,
                      *       "montoAnual": "0.00",
-                     *       "estadoPeriodo": "abierto"
+                     *       "estadoPeriodo": "abierto",
+                     *       "contexto": {
+                     *         "departamento": "D1 - Departamento de planificación",
+                     *         "desde": "2026-01-01",
+                     *         "hasta": "2026-12-31"
+                     *       },
+                     *       "proyecto": null,
+                     *       "fuente": null,
+                     *       "area": null,
+                     *       "responsable": null
                      *     }
                      */
                     "application/json": components["schemas"]["CabeceraBorrador"];
@@ -9358,7 +9389,16 @@ export interface operations {
                      *       "responsableId": null,
                      *       "numeroLineas": 0,
                      *       "montoAnual": "0.00",
-                     *       "estadoPeriodo": "abierto"
+                     *       "estadoPeriodo": "abierto",
+                     *       "contexto": {
+                     *         "departamento": "D1 - Departamento de planificación",
+                     *         "desde": "2026-01-01",
+                     *         "hasta": "2026-12-31"
+                     *       },
+                     *       "proyecto": null,
+                     *       "fuente": null,
+                     *       "area": null,
+                     *       "responsable": null
                      *     }
                      */
                     "application/json": components["schemas"]["CabeceraBorrador"];
@@ -9584,7 +9624,16 @@ export interface operations {
                      *       "responsableId": 1,
                      *       "numeroLineas": 0,
                      *       "montoAnual": "0.00",
-                     *       "estadoPeriodo": "abierto"
+                     *       "estadoPeriodo": "abierto",
+                     *       "contexto": {
+                     *         "departamento": "D1 - Departamento de planificación",
+                     *         "desde": "2026-01-01",
+                     *         "hasta": "2026-12-31"
+                     *       },
+                     *       "proyecto": "PR1 - Mantenimiento",
+                     *       "fuente": "F1 - Fondos generales",
+                     *       "area": "A1 - Servicios",
+                     *       "responsable": "Julia García"
                      *     }
                      */
                     "application/json": components["schemas"]["CabeceraBorrador"];

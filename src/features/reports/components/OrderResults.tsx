@@ -1,3 +1,5 @@
+import { civilInterval } from "../../../shared/references";
+import { References } from "../../../shared/ui/References";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { Pager } from "../../../shared/ui";
 import { pageSize, stages, type Criteria, type Dimensions, type Report, type Stage } from "../model/orders";
@@ -43,9 +45,11 @@ export function Totals({ data }: { data: Report }) {
     <div className="panel-context">
       <strong>{data.count} {data.count === 1 ? "documento" : "documentos"}</strong>
       <strong>{data.period.anio} {data.period.moneda}</strong>
-      <small>Periodo {data.period.periodoId}. {data.version ? "Versión publicada " + data.version : "Sin publicación al corte"}
+      <small>{civilInterval(data.period)}. {data.version ? "Versión publicada " + data.version : "Sin publicación al corte"}
         </small><small>Corte <time dateTime={data.criteria.corte}>{data.criteria.corte}</time></small>
       {labels.map((label, index) => <small key={index}>{label}</small>)}
+      <References values={{ Periodo: data.period.periodoId, Departamento: data.criteria.departamentoId,
+        Proyecto: proyectoId, Partida: partidaId }} />
     </div>
     <dl className="order-totals" aria-label="Totales del reporte">
       {(Object.keys(stages) as Stage[]).map(k => <div key={k}><dt>{stages[k]}</dt>

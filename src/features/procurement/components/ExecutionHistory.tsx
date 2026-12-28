@@ -74,7 +74,7 @@ export function ExecutionHistory({ data, select, disabled }: Props) {
           return <li key={doc.registroId} id={"execution-" + doc.registroId} tabIndex={-1}
             aria-label={name} className="purchase-pair">
             <div>
-              <small>Registro {doc.registroId} del {doc.fecha}</small>
+              <small>Fecha {doc.fecha}</small>
               <h4>{name}</h4>
               <strong className="inline-facts">
                 <span>{doc.importe} {data.moneda}</span>{" "}
@@ -87,6 +87,7 @@ export function ExecutionHistory({ data, select, disabled }: Props) {
                 Origen {parent ? stages[parent.tipo] + " " + parent.numero : "SC-" + data.solicitudId}
               </button></div>
               <details><summary>Datos de registro</summary>
+                <small>Registro {doc.registroId}</small>
                 <small>Usuario {doc.usuarioId} el {doc.creado}</small>
                 <small>Referencia {doc.referenciaOperacion}</small>
               </details>

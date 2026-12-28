@@ -170,7 +170,7 @@ test.describe("FE-07-02 · ESC-044", () => {
     await expect(page.locator("time")).toHaveText(stamp);
     await page.setViewportSize({ width: 320, height: 740 });
     await appearance(page, "dark");
-    await page.locator("summary").first().focus();
+    await page.locator(".order-rows summary").first().focus();
     await page.keyboard.press("Enter");
     await inspect(page, info, "consultor-movil");
     await access(page, "autoridad-b", "autoridad-b", "Cambiar cuenta");

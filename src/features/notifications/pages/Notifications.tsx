@@ -1,3 +1,5 @@
+import { periodDates, shortKey, titleOf } from "../../../shared/references";
+import { RequestRefs } from "../../../shared/ui/References";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import { usePortal } from "../../../shared/auth/context";
@@ -104,7 +106,7 @@ export function Notifications() {
     <div role="status">{busy ? "Consultando…" : status}</div>
     {error && <p role="alert">{error}</p>}
     {detail && latest ? <>
-      <p>{detail.item.requerimientoId}</p>
+      <NoticeReference item={detail.item} />
       <p>Aviso de la revisión {detail.item.revision}. {reviewActions[detail.item.accion]}</p>
       {detail.events.filter(event => event.revision === detail.item.revision && event.accion === "Observar")
         .map(event => <div key={event.revision} className="review-note">
@@ -122,7 +124,7 @@ export function Notifications() {
             <strong className={item.leido ? "" : "unread"}>{item.leido ? "Leído" : "Sin leer"}</strong>
             <small>{when(item.creado)}</small>
             <h3>{reviewActions[item.accion]}. Revisión {item.revision}</h3>
-            <span>{item.requerimientoId}</span>
+            <NoticeReference item={item} />
             <small>{emailStatus[item.estadoCorreo]}</small>
             <small>{item.intentos} {item.intentos === 1 ? "intento" : "intentos"}</small>
             {item.leido && <small>Lectura confirmada el {when(item.leido)}</small>}
@@ -147,4 +149,13 @@ export function Notifications() {
       </div>}
     </>}
   </section>;
+}
+
+function NoticeReference({ item }: { item: Notice }) {
+  const context = [titleOf(item.contexto?.departamento, ""), periodDates(item.contexto)].filter(Boolean).join(", ");
+  return <>
+    {context && <span>{context}</span>}
+    <small>Solicitud {shortKey(item.requerimientoId)}</small>
+    <RequestRefs row={item} extra={{ Aviso: item.id }} />
+  </>;
 }

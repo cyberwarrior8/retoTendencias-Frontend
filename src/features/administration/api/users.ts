@@ -1,3 +1,4 @@
+import { departmentName } from "../../../shared/references";
 import type { ApiClient } from "../../../shared/api/client";
 import { id } from "../../../shared/api/contract/id";
 import type { components } from "../../../shared/api/contract/openapi";
@@ -45,6 +46,7 @@ export function readAccount(value: unknown, session: Session): Account {
     throw new Error("Ámbito incompatible");
   return {
     id: id(numberLiteral(row.id)), tenantId, departamentoId, revision: id(numberLiteral(row.revision)),
+    ...(string(row.departamento) ? { departamento: row.departamento } : {}),
     nombre: row.nombre, correo: row.correo, rol: row.rol, permisos: row.permisos,
     ...(initial && { accesoInicial: { rol: initial.rol, permisos: initial.permisos } }),
     altaTemporal: row.altaTemporal, pendiente: row.pendiente, estado: row.estado, resultado: row.resultado,
@@ -73,9 +75,9 @@ export function usersService(api: ApiClient, session: Session, lifetime: AbortSi
   const route = "usuarios";
   const resource = (user: Account) => route + "/" + user.id;
 
-  async function departments(): Promise<Department[]> {
-    const current = session.departamentoId;
-    if (current) return [{ id: current, label: "Departamento " + current }];
+  async function departments(latest: Session): Promise<Department[]> {
+    const current = latest.departamentoId;
+    if (current) return [{ id: current, label: departmentName({ departamentoId: current, departamento: latest.departamento }) }];
     if (!session.permisos.includes("organizacion.administrar")) return [];
     const nodes = await api("organizacion", list(readNode), options());
     return nodes.filter(node => node.activa && node.tipo === "departamento")
@@ -87,7 +89,7 @@ export function usersService(api: ApiClient, session: Session, lifetime: AbortSi
     if (!sameAccess(session, latest)) return null;
 
     const [users, roles, branches] = await Promise.all([
-      api(route, list(read), options()), api("roles", list(readRole), options()), departments(),
+      api(route, list(read), options()), api("roles", list(readRole), options()), departments(latest),
     ]);
     if (changed) {
       const index = users.findIndex(user => user.id === changed.id);

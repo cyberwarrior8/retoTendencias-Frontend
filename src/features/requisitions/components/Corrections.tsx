@@ -1,3 +1,5 @@
+import { requestContext, shortKey, titleOf } from "../../../shared/references";
+import { RequestRefs } from "../../../shared/ui/References";
 import { useFiscalRefresh } from "../../periods";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -56,7 +58,7 @@ export function Corrections({ returnToQueue, lifetime, verify, warn, close }: Pr
       <h2 tabIndex={-1} ref={heading}>Correcciones</h2>
       <button onClick={close}>Volver a borradores</button>
     </div>
-    <p>Departamento {session.departamentoId}. Consulta las observaciones, las respuestas y los rechazos.</p>
+    <p>{titleOf(session.departamento, "Mi departamento")}. Consulta las observaciones, las respuestas y los rechazos.</p>
     <div className="toolbar">
       <label>Estado de la solicitud
         <WrappedSelect value={filter} onChange={e => choose(e.target.value)}>
@@ -75,8 +77,9 @@ export function Corrections({ returnToQueue, lifetime, verify, warn, close }: Pr
       <div>
         <strong>{reviewStates[row.estado]}. Revisión {row.revisionActual}</strong>
         {row.estadoPeriodo !== "abierto" && <small>Periodo {row.estadoPeriodo}. Solo consulta.</small>}
-        <small>{row.anio}, periodo {row.periodoId}</small><small>{lineCount(Number(row.numeroLineas))} por {row.montoAnual} {row.moneda}</small>
-        <small>ID {row.requerimientoId}</small>
+        <small>{requestContext(row)}</small><small>{lineCount(Number(row.numeroLineas))} por {row.montoAnual} {row.moneda}</small>
+        <small>Solicitud {shortKey(row.requerimientoId)}</small>
+        <RequestRefs row={row} />
       </div>
       <button onClick={() => open(row)}>Ver expediente</button>
     </article>)}

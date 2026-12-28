@@ -1,3 +1,4 @@
+import { References } from "../../../shared/ui/References";
 import { useFiscalRefresh } from "../model/useFiscalRefresh";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -160,7 +161,8 @@ export function Periods({ selection, update, refreshAccess }: Props) {
         <article className="period-row" key={row.periodoId} aria-label={interval(row)}>
           <div>
             <h3>{interval(row)}</h3>
-            <small>ID {row.periodoId}. Revisión {row.revision}</small>
+            <small>Revisión {row.revision}</small>
+            <References values={{ Periodo: row.periodoId }} />
           </div>
           <div>
             <Badge>{stateNames[row.estado]}</Badge>

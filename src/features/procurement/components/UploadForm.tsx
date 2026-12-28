@@ -1,3 +1,4 @@
+import { References } from "../../../shared/ui/References";
 import { fileSize } from "../../../shared/lib/fileSize";
 import { useEffect, useRef } from "react";
 import { commands, requiresFile, type Draft } from "../model/upload";
@@ -10,7 +11,10 @@ export function UploadForm({ draft, busy, change, cancel, send }: Props) {
   useEffect(() => { title.current?.focus(); }, []);
   return <form className="surface document-form" onSubmit={event => { event.preventDefault(); send(); }}>
     <h3 ref={title} tabIndex={-1}>{!target ? "Adjuntar documento" : target.version ? "Nueva versión" : "Revisar carga"}</h3>
-    {target && <small>{target.nombre}. Documento {target.documentoId}. Revisión actual {target.revisionActual}</small>}
+    {target && <>
+      <small>{target.nombre}. Revisión actual {target.revisionActual}</small>
+      <References values={{ Documento: target.documentoId }} />
+    </>}
     {request && <div className="document-reference">
       <strong>{request.body.nombre} ({fileSize(Number(request.body.longitud))})</strong>
       <small>Referencia {request.body.referenciaOperacion}</small>

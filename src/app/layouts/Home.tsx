@@ -1,3 +1,5 @@
+import { departmentName } from "../../shared/references";
+import { References } from "../../shared/ui/References";
 import { DeliverySummary } from "../../features/notifications";
 import type { Period } from "../../features/periods";
 import { usePortal } from "../../shared/auth/context";
@@ -27,7 +29,7 @@ export function Home({ menu, refresh, period }: {
     : session.rol === "director" || session.rol === "presupuesto" ? "bandeja" : undefined;
   const next = menu.find(item => item.id === preferred) ?? menu.find(item => tasks[item.id]);
   const scope = platform ? "Registro de instituciones"
-    : session.departamentoId ? "Departamento " + session.departamentoId : "Toda la institución";
+    : session.departamentoId ? departmentName({ ...session, departamentoId: session.departamentoId }) : "Toda la institución";
 
   return <section className="surface home" data-entry={platform ? "platform" : "institution"}>
     <div className="home-summary">
@@ -40,6 +42,7 @@ export function Home({ menu, refresh, period }: {
         <div><dt>Alcance</dt><dd>{scope}</dd></div>
         {period && <div><dt>Ejercicio seleccionado</dt><dd>{period.anio} {period.moneda}</dd></div>}
       </dl>
+      {session.departamentoId && <References values={{ Departamento: session.departamentoId }} />}
       <button className="link" onClick={refresh}><SymbolIcon name="refresh" />Actualizar acceso</button>
     </div>
     {!platform && session.rol === "administrador" && session.departamentoId === null &&

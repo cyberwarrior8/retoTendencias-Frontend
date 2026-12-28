@@ -1,13 +1,16 @@
+import { shortKey, titleOf } from "../../../shared/references";
+import { RequestRefs } from "../../../shared/ui/References";
 import type { Differences } from "../model/differences";
 
 function Origin({ label, line }: { label: string; line: Differences["sources"][number]["before"] }) {
   if (!line) return <p>{label} (ausente)</p>;
   return <div>
     <strong>{label} Grupo {line.grupoId}</strong>
+    <RequestRefs row={line} extra={{ Línea: line.lineaId, Proyecto: line.proyectoId, Fuente: line.fuenteId }} />
     <p>{line.cantidad} × {line.precioUnitario} <strong>Importe {line.importe}</strong></p>
     <small>Revisión {line.revision}. Insumo {line.codigoInsumo}, revisión de insumo {line.revisionInsumo}</small>
-    <small>{line.proyectoId ? "Proyecto " + line.proyectoId : "Sin proyecto"}</small>
-    <small>{line.fuenteId ? "Fuente " + line.fuenteId : "Sin fuente"}</small>
+    <small>{line.proyectoId ? titleOf(line.proyecto, "Proyecto " + line.proyectoId) : "Sin proyecto"}</small>
+    <small>{line.fuenteId ? titleOf(line.fuente, "Fuente " + line.fuenteId) : "Sin fuente"}</small>
   </div>;
 }
 
@@ -30,7 +33,7 @@ export function PlanComparison({ comparison }: { comparison: Differences }) {
     {!groups.length && !sources.length && <p>Sin diferencias en grupos ni orígenes.</p>}
     {groups.map(row => <article key={row.left + "/" + row.right}>
       <b>Grupo {row.tipo}</b> <b>{row.importeAnterior ?? "Ausente"} → {row.importePosterior ?? "Ausente"} {from.moneda}</b>
-      <p>{row.clave.rubro}, departamento {row.clave.departamentoId} en T{row.clave.trimestre}
+      <p>{row.clave.rubro}, {titleOf(row.departamento, "Departamento " + row.clave.departamentoId)} en T{row.clave.trimestre}
         <small>Unidad {row.clave.codigoUnidad}, auxiliar {row.clave.codigoAuxiliar}, UNSPSC {row.clave.codigoUnspsc}</small></p>
       <small>Grupo anterior {row.left ?? "ausente"}, grupo nuevo {row.right ?? "ausente"}
         {row.cambioProcedencia && ". Cambió la procedencia"}</small>
@@ -38,8 +41,8 @@ export function PlanComparison({ comparison }: { comparison: Differences }) {
     {sources.map(row => {
       const line = (row.before ?? row.after)!;
       return <details key={row.item}>
-        <summary>Origen {row.tipo} de {line.requerimientoId} en T{line.trimestre}
-          <small>Línea {line.lineaId}{row.moved && ". Cambió de grupo"}</small>
+        <summary>Origen {row.tipo} de {line.codigoInsumo} en T{line.trimestre}
+          <small>Solicitud {shortKey(line.requerimientoId)}{row.moved && ". Cambió de grupo"}</small>
         </summary>
         <div className="version-pair">
           <Origin label="Antes" line={row.before} />

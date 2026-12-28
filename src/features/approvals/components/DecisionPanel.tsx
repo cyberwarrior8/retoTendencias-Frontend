@@ -1,3 +1,5 @@
+import { requestContext, shortKey } from "../../../shared/references";
+import { RequestRefs } from "../../../shared/ui/References";
 import { ChangeLocation } from "./ChangeLocation";
 import { locationIssue, locationLabel, type Location } from "../model/decisions";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
@@ -135,7 +137,8 @@ export function DecisionPanel({ current, entry, readQueue, service, verify, warn
       <button disabled={!!busy} onClick={() => { if (!warning || window.confirm(warning)) close(); }}>Volver a la bandeja</button>
     </div>
     <small>{session.rol === "director" ? "Revisión de área" : "Revisión de presupuesto"}</small>
-    <small>{entry.anio}, departamento {entry.departamentoId}, periodo {entry.periodoId}, ID {entry.requerimientoId}</small>
+    <small>{requestContext(entry)}. Solicitud {shortKey(entry.requerimientoId)}</small>
+    <RequestRefs row={entry} />
     {frozen && <p role="status">{period ? "Periodo " + period + ". Solo consulta."
       : "No se pudo confirmar la vigencia de la solicitud. Actualiza la bandeja."}</p>}
     {busy && <p role="status">{busy}</p>}
@@ -204,8 +207,9 @@ export function DecisionPanel({ current, entry, readQueue, service, verify, warn
       <ReviewHistory events={dossier.events} />
     </>}
     {dialog && <Dialog title={rules[dialog.accion].title} close={() => confirm(undefined)}>
-      <p>Departamento {entry.departamentoId}. Revisión {entry.revisionActual} por <strong>{entry.montoAnual} {entry.moneda}</strong></p>
-      <small>ID {entry.requerimientoId}</small>
+      <p>{requestContext(entry)}. Revisión {entry.revisionActual} por <strong>{entry.montoAnual} {entry.moneda}</strong></p>
+      <small>Solicitud {shortKey(entry.requerimientoId)}</small>
+      <RequestRefs row={entry} />
       {dialog.ubicacion && <p><strong>{locationLabel(dialog.ubicacion)}</strong></p>}
       {dialog.motivo && <p className="approval-reason">{dialog.motivo}</p>}
       <p>{rules[dialog.accion].effect}</p>

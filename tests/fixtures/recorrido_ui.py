@@ -59,7 +59,9 @@ def node(page, kind, parent=None, owner=None):
         combo(page, "Responsable").select_option(str(owner))
     button(page, "Guardar cambios").click()
     expect(page.get_by_role("heading", name=name, exact=True)).to_be_focused()
-    return page.locator("dd").first.inner_text()
+    detail = page.locator(".org-detail")
+    detail.locator(".support-refs summary").click()
+    return detail.locator(".reference bdi").first.inner_text()
 
 
 def preview(page):

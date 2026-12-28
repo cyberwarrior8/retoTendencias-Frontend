@@ -1,3 +1,5 @@
+import { departmentLabels, shortKey } from "../../../shared/references";
+import { RequestRefs } from "../../../shared/ui/References";
 import { useEffect, useState, type ReactNode } from "react";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { reviewStates } from "../../requisitions";
@@ -15,6 +17,7 @@ export function PlanPreview({ preview, year, children }: Props) {
     if (department && !rows.some(row => row.departamentoId === department)) selectDepartment("");
     if (state && !rows.some(row => row.estado === state)) selectState("");
   }, [rows, department, state]);
+  const label = departmentLabels(rows);
   const total = summarize(rows);
   const visible = rows.filter(row => (!department || row.departamentoId === department) &&
     (!state || row.estado === state));
@@ -39,7 +42,7 @@ export function PlanPreview({ preview, year, children }: Props) {
           <WrappedSelect value={department} onChange={event => selectDepartment(event.target.value)}>
             <option value="">Todos</option>
             {listed(rows.map(row => row.departamentoId)).map(id =>
-              <option key={id} value={id}>Departamento {id}</option>)}
+              <option key={id} value={id}>{label(id)}</option>)}
           </WrappedSelect>
         </label>
         <label>Estado del requerimiento
@@ -56,7 +59,10 @@ export function PlanPreview({ preview, year, children }: Props) {
           Solicitudes visibles {visible.length} de {rows.length}. Los filtros no cambian el corte.</>}</p>
       {!visible.length ? <p>No hay solicitudes que coincidan con los filtros.</p> :
         <ul className="plan-rows">{visible.map(row => <li key={row.requerimientoId}>
-          <div><strong>Departamento {row.departamentoId}</strong><small>{row.requerimientoId}</small></div>
+          <div><strong>{label(row.departamentoId)}</strong>
+            <small>Solicitud {shortKey(row.requerimientoId)}</small>
+            <RequestRefs row={row} />
+          </div>
           <div><span className={row.elegible ? "plan-eligible" : "plan-excluded"}>
             {reviewStates[row.estado]}</span>
             <small>Revisión {row.revision}, {row.numeroLineas === 1 ? "1 línea" : row.numeroLineas + " líneas"}</small>

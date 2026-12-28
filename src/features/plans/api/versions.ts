@@ -38,6 +38,14 @@ function readContent(value: unknown, period: Period, expected: Version) {
   return plan;
 }
 
+// Un recibo puede llegar tras una actualización del directorio o del contrato.
+// Conservar todos los datos del corte salvo las tres etiquetas de presentación.
+function content(plan: Snapshot) {
+  return JSON.stringify(plan.grupos.map(({ departamento: _department, origenes, ...group }) => ({
+    ...group, origenes: origenes.map(({ proyecto: _project, fuente: _fund, ...line }) => line),
+  })));
+}
+
 export function readConfirmation(value: unknown, intent: Intent, subject: string, original: Snapshot) {
   const { data, latest, action, selected, history: { period } } = intent;
   requireValue(original.versionId === selected.versionId && original.tenantId === period.tenantId &&
@@ -47,7 +55,7 @@ export function readConfirmation(value: unknown, intent: Intent, subject: string
     requireValue(plan.referenciaOperacion === data.referenciaOperacion && plan.recuperadaDe === selected.versionId &&
       BigInt(plan.versionId) > BigInt(latest.versionId) && plan.corte === selected.corte &&
       plan.criterios === selected.criterios && plan.total === selected.total &&
-      JSON.stringify(plan.grupos) === JSON.stringify(original.grupos) &&
+      content(plan) === content(original) &&
       JSON.stringify(plan.exclusiones) === JSON.stringify(original.exclusiones) &&
       JSON.stringify(plan.duplicados) === JSON.stringify(original.duplicados));
     return { versionId: plan.versionId, revision: "1", estado: "consolidado" as const,

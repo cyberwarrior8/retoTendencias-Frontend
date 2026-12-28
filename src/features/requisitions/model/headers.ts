@@ -1,3 +1,4 @@
+import { distinctLabels, periodDates, titleOf } from "../../../shared/references";
 import { ApiError } from "../../../shared/api/client";
 import type { Attempt, Choice, Header, Options } from "../api/headers";
 
@@ -11,6 +12,15 @@ export const editable = ["proyectoId", "fuenteId", "areaId", "responsableId"] as
 export const fixed = (field: Field) => !(editable as readonly Field[]).includes(field);
 export type Values = Record<Field, string>;
 export type Failure = { message: string; errors?: Partial<Values> };
+
+const captions = { proyectoId: "proyecto", fuenteId: "fuente", areaId: "area", responsableId: "responsable" } as const;
+
+export function caption(row: Header, field: Field) {
+  if (field === "ejercicioId") return row.anio + " " + row.moneda;
+  if (field === "periodoId") return periodDates(row.contexto) || "Periodo " + row.periodoId;
+  if (field === "departamentoId") return titleOf(row.contexto?.departamento, "Departamento " + row.departamentoId);
+  return row[field] ? titleOf(row[captions[field]], "ID " + row[field]) : "Sin asignar";
+}
 
 export function initial(options: Options, period?: string): Values {
   const selected = period ? options.periodos.find(p => p.id === period) :
@@ -35,11 +45,13 @@ export function choices(options: Options, data: Values): Record<Field, Choice[]>
   for (const p of options.periodos) years.set(p.parent, { id: p.parent, label: p.anio + " " + p.moneda });
   const fiscal = (row: Choice) => row.parent === data.ejercicioId;
   const unit = (row: Choice) => row.parent === data.departamentoId;
+  const managers = options.responsables.filter(unit);
+  const managerLabel = distinctLabels(new Map(managers.map(row => [row.id, row.label])));
   return {
     ejercicioId: [...years.values()], periodoId: options.periodos.filter(fiscal),
     departamentoId: options.departamentos, proyectoId: options.proyectos.filter(fiscal),
     fuenteId: options.fuentes.filter(fiscal), areaId: options.areas.filter(unit),
-    responsableId: options.responsables.filter(unit),
+    responsableId: managers.map(row => ({ ...row, label: managerLabel(row.id) })),
   };
 }
 

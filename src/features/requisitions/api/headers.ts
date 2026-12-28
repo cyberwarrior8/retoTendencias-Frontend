@@ -69,6 +69,7 @@ export function readHeader(value: unknown, session: Session, expected?: string, 
       !["abierto", "cerrado", "suspendido", "programado"].includes(item.estadoPeriodo) ||
       count > 2147483647 || !/^\d+\.\d{2}$/.test(text(item.montoAnual))) invalid();
   return {
+    contexto: item.contexto, proyecto: item.proyecto, fuente: item.fuente, area: item.area, responsable: item.responsable,
     ...year(item), requerimientoId: requested, revision: key(item.revision), estado: item.estado, estadoPeriodo: item.estadoPeriodo,
     ejercicioId: key(item.ejercicioId), periodoId: key(item.periodoId), departamentoId: department,
     proyectoId: optional(item.proyectoId), fuenteId: optional(item.fuenteId), areaId: optional(item.areaId),

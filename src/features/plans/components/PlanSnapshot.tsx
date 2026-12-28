@@ -1,3 +1,5 @@
+import { civilInterval, shortKey } from "../../../shared/references";
+import { References, RequestRefs } from "../../../shared/ui/References";
 import { useEffect, useRef } from "react";
 import { reviewStates } from "../../requisitions";
 import type { Snapshot } from "../api/consolidation";
@@ -5,7 +7,9 @@ import { cents } from "../api/values";
 import { displayAmount } from "../model/totals";
 import { PlanGroups } from "./PlanGroups";
 
-export function PlanSnapshot({ plan, year, estimate }: { plan: Snapshot; year: string | number; estimate?: bigint }) {
+export function PlanSnapshot({ plan, period, estimate }: {
+  plan: Snapshot; period: { anio: string | number; desde: string; hasta: string }; estimate?: bigint;
+}) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (estimate !== undefined) title.current?.focus();
@@ -25,22 +29,25 @@ export function PlanSnapshot({ plan, year, estimate }: { plan: Snapshot; year: s
       El monto confirmado corresponde a las aprobaciones registradas al corte.
     </p>}
     <p>Corte <time dateTime={plan.corte}>{plan.corte}</time></p>
-    <small>Ejercicio fiscal {year}, periodo {plan.periodoId}</small>
+    <small>Ejercicio fiscal {period.anio}, {civilInterval(period)}</small>
+    <small>Los nombres de las unidades, proyectos y fuentes corresponden al directorio actual.</small>
     <small>{plan.criterios}</small>
     <PlanGroups key={plan.versionId} groups={plan.grupos} currency={plan.moneda} />
+    <References values={{ Periodo: plan.periodoId, Operación: plan.referenciaOperacion }} />
     <h3>Duplicados técnicos</h3>
     {!plan.duplicados.length ? <p>Sin repeticiones.</p> : <>
       <p>Cada aporte repetido se sumó una sola vez.</p>
       <ul>{plan.duplicados.map(row => <li key={row.requerimientoId + "/" + row.lineaId + "/" + row.trimestre}>
-        Requerimiento {row.requerimientoId}, revisión {row.revision}
-        <small>Línea {row.lineaId}, T{row.trimestre}</small>
+        Solicitud {shortKey(row.requerimientoId)}, revisión {row.revision}, T{row.trimestre}
+        <RequestRefs row={row} extra={{ Línea: row.lineaId }} />
         <small>Repeticiones adicionales {row.repeticiones}</small>
       </li>)}</ul>
     </>}
     <h3>Exclusiones al corte</h3>
     {!plan.exclusiones.length ? <p>Sin exclusiones.</p> : <ul>
       {plan.exclusiones.map(row => <li key={row.requerimiento}>
-        {row.requerimiento}
+        Solicitud {shortKey(row.requerimiento)}
+        <References values={{ Requerimiento: row.requerimiento }} />
         <small>Revisión {row.revision}, {reviewStates[row.estado]}</small>
         <small>{row.lineas === 1 ? "1 línea" : row.lineas + " líneas"}</small>
       </li>)}

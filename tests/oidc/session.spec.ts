@@ -78,7 +78,7 @@ test("cambiar cuenta reemplaza ámbito y permisos, sin redirigir a una vista aje
   await expect(page.locator("header")).toContainText("Institución B");
   await expect(page.getByRole("link", { name: "Usuarios y roles" })).toHaveCount(0);
   await page.getByText("Volver al inicio").click();
-  await expect(page.locator("main")).toContainText("Departamento 22");
+  await expect(page.locator("main")).toContainText("D1 - Departamento B1");
   await expect(page.locator("body")).not.toContainText("Institución A");
 });
 

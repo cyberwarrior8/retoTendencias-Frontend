@@ -1,3 +1,5 @@
+import { civilInterval } from "../../../shared/references";
+import { References } from "../../../shared/ui/References";
 import { cents, type Breakdown, type Indicators, type Metric, type PanelData } from "../model/panel";
 
 type Definition = { key: Metric; label: string; unit: "" | "money" | "%" | "días"; meaning: string };
@@ -95,9 +97,10 @@ export function Results({ data }: { data: PanelData }) {
   return <>
     <div className="panel-context">
       <strong>{data.scope}</strong> <strong>{data.quarter}</strong>
-      <small>Ejercicio {period.anio} {period.moneda}. Periodo {period.periodoId} del {period.desde} al {period.hasta}</small>
+      <small>Ejercicio {period.anio} {period.moneda}. {civilInterval(period)}</small>
       <small>{data.version ? "Versión publicada " + data.version : "Sin publicación al corte"}
         </small><small>Corte inclusivo <time dateTime={data.corte}>{data.corte}</time></small>
+      <References values={{ Periodo: period.periodoId, Departamento: data.departmentId }} />
     </div>
     {total.estado === "sin_datos" && <p className="surface" role="status">
       Sin datos para esta selección. No hay líneas publicadas ni movimientos que mostrar.

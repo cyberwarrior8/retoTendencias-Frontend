@@ -1,3 +1,4 @@
+import { References } from "../../../shared/ui/References";
 import { useState } from "react";
 import { Pager } from "../../../shared/ui";
 import type { Rejection, Report } from "../api/imports";
@@ -59,7 +60,7 @@ export function ImportRows({ report, problem }: { report?: Report; problem?: Rej
         <strong>{row.codigoInsumo} - {row.nombreInsumo}</strong>
         <small>Revisión {row.revisionInsumo}, unidad {row.codigoUnidad}</small>
         <small>UNSPSC {row.codigoUnspsc}, auxiliar {row.codigoAuxiliar}</small>
-        {row.lineaId && <small>ID de línea {row.lineaId}</small>}
+        {row.lineaId && <References values={{ Línea: row.lineaId }} />}
       </div>
       <div><small>Importe anual</small><strong>{row.importeAnual}</strong></div>
     </article>)}

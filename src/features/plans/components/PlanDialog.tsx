@@ -1,3 +1,5 @@
+import { civilInterval } from "../../../shared/references";
+import { References } from "../../../shared/ui/References";
 import { useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { Dialog } from "../../../shared/ui";
@@ -15,7 +17,8 @@ export function PlanDialog({ view, action, close, send }: {
   const latest = history.versiones[0];
   const restore = action === "Recuperar";
   return <Dialog title={title(action)} close={close}>
-    <p>{session.institucion}</p><p>Periodo {history.period.periodoId}</p>
+    <p>{session.institucion}</p><p>Ejercicio {history.period.anio}, {civilInterval(history.period)}</p>
+    <References values={{ Periodo: history.period.periodoId }} />
     <p><strong>Versión {selected.versionId}. Revisión {selected.revision} por {selected.total} {selected.moneda}</strong></p>
     <small>Corte {selected.corte}</small>
     {restore ? <p>Se creará una candidata a partir de este corte. La última versión es la {latest.versionId},
