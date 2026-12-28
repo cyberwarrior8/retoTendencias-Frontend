@@ -189,8 +189,15 @@ class Recorrido(EscenarioEjecucion):
                 f"SELECT anio FROM pacc.contexto WHERE tenant_id={self.tenant}")) + 1)
             self.assertEqual((period["desde"][:4], period["hasta"][:4]),
                              (str(period["anio"] - 1), str(period["anio"])))
-            # Un periodo previo ya vencido no admite una segunda captura.
             y = period["anio"] - 1
+            # Siempre hay una ventana aún no iniciada fuera del intervalo abierto.
+            scheduled = self.request(ADMIN, 201, "/api/v1/periodos", "POST", {
+                "ejercicioId": self.next_id, "desde": f"{y+1}-01-16", "hasta": f"{y+1}-01-20"})
+            self.assertEqual(scheduled["estado"], "programado")
+            future = operation(self.draft | {"periodoId": scheduled["periodoId"]})
+            self.assertEqual(self.request(A, 409, ROUTE, "POST", future)["code"], "PERIODO_NO_DISPONIBLE")
+            print("Ventana 16/01 al 20/01 programada, captura rechazada")
+            # Cuando ya venció el ejemplo del 15/11 al 10/12, también se prueba su cierre.
             if period["desde"] > f"{y}-12-10":
                 past = self.request(ADMIN, 201, "/api/v1/periodos", "POST", {
                     "ejercicioId": self.next_id, "desde": f"{y}-11-15", "hasta": f"{y}-12-10"})
