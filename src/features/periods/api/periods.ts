@@ -10,6 +10,11 @@ export const transitions = {
   programado: [], abierto: ["suspender"], suspendido: ["reanudar"], cerrado: [],
 } as const;
 export type State = keyof typeof transitions;
+
+export function isPeriodState(value: unknown): value is State {
+  return typeof value === "string" && Object.hasOwn(transitions, value);
+}
+
 export type Action = (typeof transitions)[State][number];
 export type Period = Omit<Schema["Periodo"], "acciones"> & Year & {
   periodoId: string; tenantId: string; revision: string; estado: State; acciones: Action[];
@@ -46,7 +51,7 @@ export function readPeriod(value: unknown, session: Session): Period {
   const year = readYear(item);
   if (!item || key(item.tenantId) !== session.tenantId || !validDate(item.desde, year.anio) ||
       !validDate(item.hasta, year.anio) || item.desde > item.hasta ||
-      item.zonaHoraria !== "America/Santo_Domingo" || typeof item.estado !== "string" || !Object.hasOwn(transitions, item.estado) ||
+      item.zonaHoraria !== "America/Santo_Domingo" || !isPeriodState(item.estado) ||
       typeof item.enPlazo !== "boolean" || item.admiteCaptura !== (item.enPlazo && item.estado === "abierto") ||
       (item.estado === "abierto" && !item.enPlazo) || (item.estado === "programado" && item.enPlazo) ||
       !Array.isArray(item.acciones)) throw new Error("Periodo incompatible");
