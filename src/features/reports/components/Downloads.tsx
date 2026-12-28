@@ -34,14 +34,18 @@ export function Downloads({ service, data, refreshAccess }: Props) {
   const [job, track] = useState<Job>();
   const active = useRef<AbortController | null>(null);
   const downloadButtons = useRef<Partial<Record<Format, HTMLButtonElement | null>>>({});
+  const section = useRef<HTMLElement>(null);
   const retryButton = useRef<HTMLButtonElement>(null);
   const focusAfterRetry = useRef(false);
   useLayoutEffect(() => {
     if (job?.state === "done" && focusAfterRetry.current) {
       focusAfterRetry.current = false;
-      if (document.activeElement === document.body) downloadButtons.current[job.format]?.focus();
+      if (document.activeElement === document.body) {
+        const original = data === job.snapshot ? downloadButtons.current[job.format] : null;
+        (original ?? section.current)?.focus();
+      }
     }
-  }, [job]);
+  }, [data, job]);
   useLayoutEffect(() => () => active.current?.abort(), [service]);
 
   async function start(snapshot: Report, format: Format, retry = 0) {
@@ -82,7 +86,7 @@ export function Downloads({ service, data, refreshAccess }: Props) {
     : job?.state === "done" ? "Descarga iniciada de " + job.name : "";
   const attempt = job?.retry ? " Reintento " + job.retry + "." : "";
   const working = job?.state === "working";
-  return <section className="surface order-export" aria-label="Descargas">
+  return <section ref={section} tabIndex={-1} className="surface order-export" aria-label="Descargas">
     {data && <>
       <div className="order-header">
         <h3>Descargar todas las páginas</h3>
