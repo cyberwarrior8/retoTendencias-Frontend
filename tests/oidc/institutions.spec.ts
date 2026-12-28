@@ -131,6 +131,15 @@ test("QA-ACC-01 · advertir coincidencias antes de guardar o reactivar", async (
   await expect(page.getByRole("dialog")).toContainText("otro acceso institucional");
   await expect(btn("Confirmar activación")).toBeDisabled();
   await btn("Cancelar").click();
+  await other.getByRole("button", { name: "Desactivar" }).click();
+  await btn("Confirmar desactivación").click();
+  await expect(other).toContainText("Inactiva");
+  await first.getByRole("button", { name: "Activar", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("Activa primero");
+  await expect(btn("Confirmar activación")).toBeDisabled();
+  await btn("Cancelar").click();
+  await other.getByRole("button", { name: "Activar", exact: true }).click();
+  await btn("Confirmar activación").click();
   await other.getByRole("button", { name: "Editar", exact: true }).click();
   await name.fill("Norte" + key);
   await save.click();
