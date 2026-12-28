@@ -197,7 +197,13 @@ test("GAP-03 · alta, selección, baja e historial de referencias", async ({ pag
   await expect(other.getByLabel("Nombre del insumo")).toHaveValue("Borrador de la segunda sesión");
   await second("Cancelar").click();
   await expect(other.getByLabel("Fecha de consulta")).toHaveValue("2027-01-15");
-  await expect(other.getByRole("article").filter({ hasText: "PRUEBA-GAP" })).toContainText("UND · Sin vigencia");
+  const updated = other.getByRole("article").filter({ hasText: "PRUEBA-GAP" });
+  await expect(other.getByLabel("Vista")).toHaveValue("vigentes");
+  await expect(other.getByText("Resma de papel", { exact: true })).toBeVisible();
+  await expect(updated).toHaveCount(0);
+  await other.getByLabel("Vista").selectOption("historial");
+  await second("Buscar").click();
+  await expect(updated).toContainText("UND · Sin vigencia");
   await other.close();
   await button("Volver a insumos").click();
   await expect(page.getByText("UND · Sin vigencia")).toBeVisible();
