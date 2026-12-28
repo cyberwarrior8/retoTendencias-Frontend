@@ -6,7 +6,7 @@ import { PrecisionError } from "../api/parameters";
 import { registry, type Institution } from "../api/institutions";
 import { FirstAdmin } from "../components/FirstAdmin";
 import { InstitutionForm } from "../components/InstitutionForm";
-import { failure } from "../model/institutions";
+import { accessConflicts, failure } from "../model/institutions";
 import "./institutions.css";
 
 const status: Record<string, string> = {
@@ -84,6 +84,9 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
     }
   }
 
+  const directory = service.platform ? rows ?? [] : [];
+  const blocked = target && !target.activa && Object.keys(accessConflicts(target, directory, target.tenantId)).length > 0;
+
   if (initial) return <FirstAdmin row={initial} service={service} done={saved => {
     if (lifetime.signal.aborted) return;
     start(undefined);
@@ -97,7 +100,7 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
 
   if (editor) {
     const { row } = editor;
-    return <InstitutionForm row={row} editable={service.canManage && row?.activa !== false}
+    return <InstitutionForm row={row} directory={directory} editable={service.canManage && row?.activa !== false}
       close={reset => {
         if (reset) refresh();
         focusList.current = true;
@@ -163,12 +166,14 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
       {target && <Dialog title={target.activa ? "¿Desactivar la institución?" : "¿Activar la institución?"}
         close={() => { if (!busy) confirm(undefined); }}>
         <p><strong>{target.nombre}</strong><small>{target.dominio}</small></p>
-        <p>{target.activa ? "Su personal perderá el acceso desde la siguiente consulta."
-          : "Su personal podrá volver a acceder según sus permisos."}</p>
+        {blocked ? <p role="alert" className="error">El código o el nombre coincide con otro acceso institucional.
+          Corrige la coincidencia en el registro activo antes de volver a activar esta institución.</p>
+          : <p>{target.activa ? "Su personal perderá el acceso desde la siguiente consulta."
+          : "Su personal podrá volver a acceder según sus permisos."}</p>}
         {target.tenantId === session.tenantId && <p>También perderás el acceso. Solo la plataforma podrá reactivarla.</p>}
         <div className="actions">
           <button disabled={busy} onClick={() => confirm(undefined)}>Cancelar</button>
-          <button disabled={busy} className={target.activa ? "danger" : "primary"} onClick={() => toggle(target)}>
+          <button disabled={busy || blocked} className={target.activa ? "danger" : "primary"} onClick={() => toggle(target)}>
             {target.activa ? "Confirmar desactivación" : "Confirmar activación"}
           </button>
         </div>

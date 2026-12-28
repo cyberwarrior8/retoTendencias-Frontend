@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { ApiError, createClient } from "../../src/shared/api/client";
 import { readInstitution, registry } from "../../src/features/administration/api/institutions";
-import { draft, failure, validate } from "../../src/features/administration/model/institutions";
+import { accessConflicts, draft, failure, validate } from "../../src/features/administration/model/institutions";
 
 const example = {
   tenantId: 101, ejercicioId: 1001, codigo: "A", nombre: "Institución A",
@@ -10,6 +10,25 @@ const example = {
   parametros: { region: "Norte", opciones: [true, 2, null], otros: { exigeFirma: false } },
 };
 const row = readInstitution(example, "101");
+
+it("compara los accesos activos sin mezclar la propia institución ni los códigos parciales", () => {
+  const centro = { ...row, codigo: "CENTRO", nombre: "Centro de formación" };
+  const data = { codigo: "OTRA", nombre: " cEnTrO " };
+  expect(accessConflicts(data, [centro])).toEqual({ nombre: expect.any(String) });
+  expect(accessConflicts(data, [{ ...centro, activa: false }])).toEqual({});
+  expect(accessConflicts(data, [centro], centro.tenantId)).toEqual({});
+  expect(accessConflicts({ ...data, nombre: " centro DE FORMACIÓN " }, [centro])).toHaveProperty("nombre");
+  expect(accessConflicts({ ...data, nombre: "Cent" }, [centro])).toEqual({});
+  expect(accessConflicts({ codigo: "norte", nombre: "Sede" }, [{ ...centro, nombre: " NORTE " }]))
+    .toEqual({ codigo: expect.any(String) });
+});
+
+it("conserva el campo al detectar una colisión más reciente en el servidor", () => {
+  const issue = failure(new ApiError(409, { code: "ACCESO_AMBIGUO", errors: { nombre: ["Revisa el nombre."] } }));
+  expect(issue.message).toContain("acceso institucional");
+  expect(issue.fields).toEqual({ nombre: "Revisa el nombre." });
+  expect(issue.reload).toBeUndefined();
+});
 
 it("conserva parámetros JSON, revisión int64 y logo explícito", () => {
   expect(row.revision).toBe("9007199254740993");

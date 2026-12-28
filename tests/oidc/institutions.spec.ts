@@ -88,6 +88,61 @@ test("RF-001 · alta, edición, logo, conflictos y estado confirmado", async ({ 
   await brand(page);
 });
 
+test("QA-ACC-01 · advertir coincidencias antes de guardar o reactivar", async ({ page }) => {
+  test.skip(!process.env.PLATFORM, "Requiere la cuenta de plataforma");
+  const key = "CENTRO" + Date.now();
+  const code = page.getByLabel("Código", { exact: true });
+  const name = page.getByLabel("Nombre", { exact: true });
+  const btn = (label: string) => page.getByRole("button", { name: label, exact: true });
+  const first = page.getByRole("article", { name: "Centro de formación " + key, exact: true });
+  const other = page.getByRole("article").filter({ hasText: "OTRA" + key });
+  const save = btn("Guardar cambios");
+  async function fill(identifier: string, label: string) {
+    await btn("Nueva institución").click();
+    await code.fill(identifier);
+    await name.fill(label);
+    await page.getByLabel("Dominio").fill(identifier.toLowerCase() + ".example.invalid");
+    await page.getByLabel("Ejercicio fiscal").fill("2026");
+  }
+
+  await page.goto("/plataforma#instituciones");
+  await access(page, "plataforma", "PLATFORM");
+  await fill(key, "Centro de formación " + key);
+  await save.click();
+  await expect(first).toContainText("Activa");
+  await fill("OTRA" + key, "  " + key.toLowerCase() + "  ");
+  await expect(name).toHaveAccessibleDescription("El nombre coincide con otro acceso institucional.");
+  await expect(save).toBeDisabled();
+  await name.fill("Norte" + key);
+  await save.click();
+  await expect(other).toContainText("Activa");
+  await fill("NORTE" + key, "Región");
+  await expect(code).toHaveAccessibleDescription("El código coincide con otro acceso institucional.");
+  await expect(save).toBeDisabled();
+  await btn("Cancelar").click();
+  await first.getByRole("button", { name: "Desactivar" }).click();
+  await btn("Confirmar desactivación").click();
+  await expect(first).toContainText("Inactiva");
+  await other.getByRole("button", { name: "Editar", exact: true }).click();
+  await name.fill(key.toLowerCase());
+  await save.click();
+  await expect(other.getByRole("heading")).toHaveText(key.toLowerCase());
+  await first.getByRole("button", { name: "Activar", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("otro acceso institucional");
+  await expect(btn("Confirmar activación")).toBeDisabled();
+  await btn("Cancelar").click();
+  await other.getByRole("button", { name: "Editar", exact: true }).click();
+  await name.fill("Norte" + key);
+  await save.click();
+  await first.getByRole("button", { name: "Activar", exact: true }).click();
+  await btn("Confirmar activación").click();
+  await expect(first).toContainText("Activa");
+  await other.getByRole("button", { name: "Editar", exact: true }).click();
+  await name.fill(key);
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(save).toBeDisabled();
+});
+
 test("ESC-006 · el administrador ve su institución y conserva el borrador ante un conflicto", async ({ page }) => {
   await page.goto("/#instituciones");
   await access(page, "admin-a", "ADMIN_A");
