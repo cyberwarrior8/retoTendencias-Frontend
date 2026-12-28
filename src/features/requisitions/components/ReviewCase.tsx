@@ -26,7 +26,8 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
   const [tool, edit] = useState<Tool>();
   const [toolWarning, protect] = useState<string | null>(null);
   const [pending, track] = useState<Pending>();
-  const [busy, wait] = useState(true);
+  const [operation, wait] = useState<false | "read" | "write">("read");
+  const busy = !!operation;
   const [blocked, block] = useState(false);
   const [dialog, confirm] = useState(false);
   const [issue, fail] = useState<Failure>();
@@ -51,7 +52,7 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
     }).catch(() => { if (active) setPeriod(undefined); });
     return () => { active = false; };
   }, [eligible, file, service, ticket, tick, tool, busy]);
-  const warning = toolWarning ?? (pending || busy && !!file
+  const warning = toolWarning ?? (pending || operation === "write"
     ? "Hay una operación pendiente. Al salir podrías perder la referencia local. ¿Quieres salir?"
     : Object.values(comments).some(text => !!text.trim()) ? "Se perderá el comentario sin guardar. ¿Quieres salir?" : null);
 
@@ -82,11 +83,11 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
     else if (issue || notice) message.current?.focus();
   }, [issue, notice, busy, locked, tool]);
 
-  async function run(work: () => Promise<void>) {
+  async function run(work: () => Promise<void>, kind: "read" | "write" = "read") {
     if (busy) return;
     fail(undefined);
     report("");
-    wait(true);
+    wait(kind);
     try {
       if (await verify()) await work();
     } catch {
@@ -165,7 +166,7 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
     }
     const intent: Decision = { accion: action, revisionEsperada: file.revision,
       referenciaOperacion: crypto.randomUUID(), motivo: text || null };
-    void run(() => submit(intent));
+    void run(() => submit(intent), "write");
   }
 
   if (tool === "lines") return <LineEditor id={ticket.requerimientoId} service={details} verify={verify}
@@ -209,7 +210,7 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
           ? confirmed(pending.decision, pending.revision) : submit(pending.decision, true))}>
           {pending.revision ? "Consultar versión actual" : "Consultar operación"}
         </button>
-        {pending.missing && <button disabled={busy || frozen} onClick={() => run(() => submit(pending.decision))}>
+        {pending.missing && <button disabled={busy || frozen} onClick={() => run(() => submit(pending.decision), "write")}>
           Reintentar el mismo envío
         </button>}
       </div>

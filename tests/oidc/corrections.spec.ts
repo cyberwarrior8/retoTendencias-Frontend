@@ -32,7 +32,7 @@ test.describe("Correcciones en una base desechable", () => {
     await open(page, "AREA");
     await expect(page.locator(".review-note")).toContainText("Aclarar las cantidades por trimestre");
     await expect(page.locator(".review-note time")).toHaveAttribute("datetime", /T/);
-    await expect(page.locator(".review-note small")).toContainText("Autor");
+    await expect(page.locator(".review-note small")).toContainText(["Autor", "Santo Domingo"]);
     await expect(button(page, "Reenviar a revisión")).toHaveCount(0);
     await inspect(page, info, "observacion");
     await page.setViewportSize({ width: 320, height: 780 });
@@ -191,5 +191,20 @@ test.describe("Correcciones en una base desechable", () => {
     await button(page, "Actualizar expediente").click();
     await expect(timeline(page)).toContainText("Verificar la fuente");
     await expect(page.getByRole("status")).toContainText("Expediente actualizado");
+
+    let release!: () => void;
+    const wait = new Promise<void>(done => { release = done; });
+    await page.route(endpoint + "detalle-revision", async route => {
+      await wait;
+      await route.continue();
+    }, { times: 1 });
+    try {
+      const reading = page.waitForRequest(endpoint + "detalle-revision");
+      await button(page, "Actualizar expediente").click();
+      await reading;
+      await page.getByRole("link", { name: "Configuración", exact: true }).click();
+      await expect(page.locator("h1")).toHaveText("Configuración");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    } finally { release(); }
   });
 });
