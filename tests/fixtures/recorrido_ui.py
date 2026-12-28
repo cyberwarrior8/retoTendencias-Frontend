@@ -1,4 +1,6 @@
 """GAP-08 · Acciones del administrador en una copia vacía del portal."""
+import re
+
 from playwright.sync_api import expect
 
 
@@ -117,8 +119,44 @@ def catalog(page):
     for label, code in [("UNSPSC", "14111507"), ("Auxiliar presupuestario", "211101"), ("Unidad de medida", "RES")]:
         combo(page, label).select_option(code)
     field(page, "Precio de referencia").fill("12.50")
+    field(page, "Vigente desde").fill("2000-01-01")
     button(page, "Guardar insumo").click()
     expect(button(page, "Editar PAPEL")).to_be_enabled()
+
+
+def first_item(page, path, item):
+    """Reabrir el único borrador del nuevo ejercicio y comprobar el detalle de solo lectura."""
+    def open_detail():
+        page.reload()
+        with page.expect_response(lambda r: r.request.method == "GET" and r.url.endswith(path + "/lineas")) as get:
+            button(page, "Detalle trimestral").click()
+        if get.value.status != 200:
+            raise AssertionError(get.value.status)
+
+    def derived():
+        codes = page.locator("fieldset .line-codes")
+        expect(codes.locator("dd")).to_have_text(["1", "14111507", "211101", "RES"])
+        expect(codes.locator("input, textarea, select, [contenteditable=true]")).to_have_count(0)
+
+    open_detail()
+    button(page, "Agregar línea").click()
+    page.get_by_label("Nombre o código").fill(item["codigoInsumo"])
+    button(page, "Buscar").click()
+    page.get_by_role("button", name=re.compile(r"^PAPEL\b")).click()
+    derived()
+    field(page, "Rubro").fill(item["rubro"])
+    page.get_by_label("Precio unitario").fill(item["precioUnitario"])
+    field(page, "Descripción técnica").fill(item["descripcionTecnica"])
+    for quarter in range(1, 5):
+        field(page, f"Cantidad T{quarter}").fill(item[f"cantidadT{quarter}"])
+    with page.expect_response(lambda r: r.request.method == "PUT" and r.url.endswith(path + "/lineas")) as put:
+        button(page, "Guardar detalle").click()
+    if put.value.status != 200:
+        raise AssertionError(put.value.status)
+    open_detail()
+    derived()
+    expect(page.locator("fieldset h3")).to_contain_text("PAPEL")
+    print("GAP-03 · primer insumo del catálogo conservado tras recargar con UNSPSC, auxiliar y unidad")
 
 
 def budget(page, department):
