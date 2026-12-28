@@ -1,8 +1,59 @@
+import { brand, icons } from "./brand";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { access, authenticate, settings } from "./support";
 
 test.skip(process.env.PACC_ENTRADAS !== "1", "Ejecutar tests/fixtures/entradas.py");
+
+test("15 · la misma marca identifica los dos accesos y la cabecera del portal", async ({ page }, info) => {
+  await page.addInitScript(() => localStorage.setItem("pacc.tema", "system"));
+  for (const path of ["institucion", "plataforma"]) {
+    await page.goto("/" + path);
+    await expect(page.locator("#kc-form-login")).toBeVisible();
+    await icons(page);
+    for (const width of [1280, 768, 375, 320]) {
+      await page.setViewportSize({ width, height: 860 });
+      await page.emulateMedia({ colorScheme: width === 768 || width === 375 ? "dark" : "light",
+        forcedColors: width === 320 ? "active" : "none" });
+      await brand(page, true);
+      await expect(page.locator(".brand img")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: info.outputPath("marca-" + path + "-" + width + ".png"), fullPage: true });
+    }
+    await page.emulateMedia({ colorScheme: "light", forcedColors: "none" });
+  }
+  await access(page, "plataforma", "PLATFORM");
+  await expect(page.locator("header")).toContainText("Plataforma PACC");
+  await icons(page);
+  await page.locator("header .settings-link").click();
+  const picker = page.getByRole("combobox", { name: "Tema", exact: true });
+  await picker.selectOption("system");
+  for (const width of [1280, 768, 375, 320]) {
+    await page.setViewportSize({ width, height: 860 });
+    const dark = width === 768 || width === 375;
+    await page.emulateMedia({ colorScheme: dark ? "dark" : "light", forcedColors: width === 320 ? "active" : "none" });
+    await brand(page);
+    await expect(page.locator(".brand img")).toHaveCSS("background-color",
+      dark || width === 320 ? "rgb(255, 255, 255)" : "rgba(0, 0, 0, 0)");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath("marca-portal-" + width + ".png"), fullPage: true });
+  }
+});
+
+test("15 · el nombre sigue visible si el navegador bloquea la imagen", async ({ page }) => {
+  const logo = /\/brand\/pacc-09-v2-(128|256)\.png$/;
+  await page.route(logo, route => route.abort());
+  await page.goto("/");
+  await expect(page.locator("#kc-form-login")).toBeVisible();
+  await expect(page.locator(".access-scene .brand")).toHaveText("PACC");
+  await access(page, "admin-a", "ADMIN_A");
+  await expect(page.locator("header .brand")).toHaveText("PACC");
+  await page.unroute(logo);
+  await page.reload();
+  await expect(page.locator("header")).toContainText("Institución A");
+  await brand(page);
+  await icons(page);
+});
 
 test("solo habilita una institución verificada y descarta respuestas anteriores", async ({ page }) => {
   await page.goto("/institucion");
@@ -57,6 +108,7 @@ for (const [account, password, entry] of [
     await page.goto(entry === "plataforma" ? "/plataforma#inicio" : "/institucion#inicio");
     await authenticate(page, account, password, "Iniciar sesión", entry);
     await expect(page.locator("h1")).toHaveText("Acceso denegado");
+    await brand(page, true);
     await expect(page.locator("main a")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Usar otra cuenta" })).toBeVisible();
     await expect(page.getByRole("status")).toContainText(entry === "plataforma" ? "administración de plataforma" : "tu institución");

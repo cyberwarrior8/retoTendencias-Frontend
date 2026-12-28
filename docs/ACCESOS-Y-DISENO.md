@@ -1,8 +1,21 @@
 # Acceso y diseño del portal PACC
 
+## Identidad visual PACC 09 v2
+
+El portal y el tema de identidad incluyen recursos locales derivados del mismo PNG transparente. En el backend se conserva el [original aprobado](https://github.com/cyberwarrior8/retoTendencias-Backend/blob/main/infra/brand/PACC-09-v2.png). Ambas entradas usan la misma imagen y conservan sus ilustraciones y controles propios.
+
+| Superficie | Más de 800 px | Hasta 800 px |
+|---|---|---|
+| Acceso, espera y errores | 64 × 64 px | 48 × 48 px |
+| Portal y demostración | 44 × 44 px | 40 × 40 px |
+
+La marca se reconoce por su nombre accesible PACC y por la abertura entre la A y la segunda C. Conserva el fondo transparente sobre superficies claras. En ilustraciones, modo oscuro y contraste alto se apoya sobre blanco. Si no carga la imagen se muestra el nombre del producto. Los iconos de pestaña (16, 32 y 48 px) y de marcador móvil (180 px) están en `public/brand/`.
+
+Al cambiar de versión, publicar primero el tema de identidad y después los recursos del portal. Confirmar la vista en una pestaña nueva y al recargar una anterior. Conservar los logotipos que cada institución sube en Instituciones y el icono funcional de capas del menú. Para revertir, restaurar las dos versiones de los recursos y sus plantillas.
+
 ## Tema del portal
 
-En la cabecera, el selector «Tema» ofrece «Claro», «Oscuro» y «Seguir al sistema». Una cuenta nueva comienza en claro incluso si el equipo usa el modo oscuro. Solo la tercera opción reacciona a cambios del sistema. El cambio es inmediato, sin recargar la página ni descartar formularios.
+El engranaje de la cabecera abre Configuración. En Apariencia, el selector «Tema» ofrece «Claro», «Oscuro» y «Seguir al sistema». Una cuenta nueva comienza en claro incluso si el equipo usa el modo oscuro. Solo la tercera opción reacciona a cambios del sistema. El cambio se aplica al instante. Si hay un borrador al abrir Configuración, se puede seguir editando o confirmar que se descarte.
 
 La selección se guarda en este navegador para la cuenta y la institución. La clave local usa una huella del emisor, la institución y el sujeto. Los valores almacenados se limitan a `light`, `dark` y `system`. Las pestañas de la misma cuenta se sincronizan. Si el navegador no permite guardar la elección, se informa en pantalla. Al borrar los datos del sitio se vuelve al modo claro.
 
@@ -12,7 +25,7 @@ Se comprueba con `npm test`, `npm run test:e2e` y `python tests/fixtures/entrada
 
 ## Entradas
 
-Desde el backend, ejecute `python infra/dev.py up` para aplicar la migración 039 y publicar el gateway en el puerto 15080. Desde el frontend, siga el [arranque local](../README.md). Las cuentas de ejemplo pertenecen al entorno sintético.
+Desde el backend, ejecute `python infra/dev.py up` para aplicar las migraciones vigentes y publicar el gateway en el puerto 15080. Desde el frontend, siga el [arranque local](../README.md). Las cuentas de ejemplo pertenecen al entorno sintético.
 
 | Ruta | Prueba | Resultado |
 | --- | --- | --- |

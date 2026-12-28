@@ -1,3 +1,4 @@
+import { brand } from "../oidc/brand";
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 async function audit(page: Page) {
@@ -11,6 +12,7 @@ async function audit(page: Page) {
 for (const role of ["Planificador", "Aprobador de área"]) {
   test(role, async ({ page }) => {
     await page.goto("/");
+    await brand(page);
     await expect(page.getByRole("link", { name: "Saltar al contenido" })).toBeAttached();
     await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");

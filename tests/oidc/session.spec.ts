@@ -1,3 +1,4 @@
+import { brand } from "./brand";
 import { access, authenticate, settings } from "./support";
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -14,6 +15,7 @@ test("PKCE, retorno, navegación protegida, recarga y salida", async ({ page }) 
   await access(page, "admin-a", "ADMIN_A");
   await expect(page.locator("h1")).toHaveText("Instituciones");
   await expect(page.locator("header")).toContainText("Institución A");
+  await brand(page);
   await page.reload();
   await expect(page.locator("h1")).toHaveText("Instituciones");
   await page.goto("/#requerimientos");
@@ -86,6 +88,7 @@ test("ESC-005 · una ruta directa con sesión caducada requiere nuevo acceso", a
   await page.clock.setFixedTime(new Date(Date.now() + 86_400_000));
   await page.reload();
   await expect(page.locator("h1")).toHaveText("Sesión vencida");
+  await brand(page, true);
   await expect(page.locator("main a")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Iniciar sesión" })).toBeVisible();
   await expect(page.locator("nav")).toHaveCount(0);
@@ -115,6 +118,7 @@ for (const cause of ["red", "503"]) {
     { times: 1 });
     await authenticate(page, "planificador-b", "USER_B");
     await expect(page.locator("h1")).toHaveText("No se pudo verificar el acceso");
+    await brand(page, true);
     await expect(page.locator("main a")).toHaveCount(0);
     await expect(page.locator("nav")).toHaveCount(0);
     await page.getByRole("button", { name: "Reintentar" }).click();

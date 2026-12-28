@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 const paths = {
   menu: "M3 5h18M3 12h18M3 19h18",
   close: "M5 5l14 14M5 19 19 5",
@@ -38,11 +40,10 @@ export function SymbolIcon({ name }: { name: keyof typeof paths }) {
 }
 
 export function Brand() {
+  const [failed, setFailed] = useState(false);
   return <strong className="brand">
-    <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
-      <rect width="36" height="36" rx="10" fill="#065bc7"/>
-      <path d="M7 13 18 7l11 6-11 6z" fill="white"/>
-      <path d="m7 18 11 6 11-6M7 23l11 6 11-6" fill="none" stroke="white" strokeWidth="2.2" strokeLinejoin="round"/>
-    </svg>PACC
+    {failed ? <span className="brand-name">PACC</span> : <img alt="PACC" width="44" height="44"
+      src="/brand/pacc-09-v2-128.png" srcSet="/brand/pacc-09-v2-256.png 2x"
+      onError={() => setFailed(true)} />}
   </strong>;
 }

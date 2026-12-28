@@ -1,3 +1,4 @@
+import { brand, icons } from "./brand";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { access } from "./support";
@@ -44,6 +45,8 @@ test("RF-001 · alta, edición, logo, conflictos y estado confirmado", async ({ 
   await save.click();
   await expect(row).toContainText("Activa");
   await expect(row.locator("img")).toHaveCount(1);
+  await expect(row.locator("img")).toHaveAttribute("src", /^data:image\/png;base64,/);
+  await brand(page);
   await inspect(page, info, "registro");
   await page.reload();
   await row.getByRole("button", { name: "Editar" }).click();
@@ -82,6 +85,7 @@ test("RF-001 · alta, edición, logo, conflictos y estado confirmado", async ({ 
   await page.reload();
   await expect(row).toContainText("2027 USD");
   await expect(row.locator("img")).toHaveCount(0);
+  await brand(page);
 });
 
 test("ESC-006 · el administrador ve su institución y conserva el borrador ante un conflicto", async ({ page }) => {
@@ -229,6 +233,8 @@ test("01 · primer administrador sin departamento, reanudación y cambio obligat
     await member.locator("#password").fill(current);
     await member.locator("#kc-login").click();
     await expect(member.getByRole("heading", { name: "Crea tu contraseña" })).toBeVisible();
+    await brand(member, true);
+    await icons(member);
     await expect(member.locator("html")).toHaveAttribute("data-theme", "light");
     await member.emulateMedia({ colorScheme: "dark" });
     await expect(member.locator("html")).toHaveAttribute("data-theme", "dark");
