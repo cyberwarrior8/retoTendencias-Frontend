@@ -1,6 +1,9 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Changes } from "../../src/features/requisitions/components/HeaderFields";
 import { afterEach, expect, it, vi } from "vitest";
 import { canWrite, confirmed, headers, readHeader, readOptions } from "../../src/features/requisitions/api/headers";
-import { attempt, choices, initial, merge, problem, select, validate, values } from "../../src/features/requisitions/model/headers";
+import { attempt, choices, comparedLabels, initial, merge, problem, select, validate, values } from "../../src/features/requisitions/model/headers";
 import { ApiError, createClient } from "../../src/shared/api/client";
 
 const actor = {
@@ -109,4 +112,20 @@ it("distingue responsables del mismo nombre y conserva sus claves al elegir", ()
   expect(managers.map(person => [person.id, person.label])).toEqual([
     ["4", "Sandra Mora (ID 4)"], ["5", "Sandra Mora (ID 5)"],
   ]);
+});
+
+it("identifica el cambio de persona incluso si la anterior ya no figura entre las opciones", () => {
+  const name = "Sandra Mora";
+  const oldId = "9007199254740993";
+  const source = { ...row, responsable: name, responsableId: oldId };
+  const current = { ...row, responsable: name, revision: "9007199254740994" };
+  const options = readOptions({ ...data, responsables: [{ ...data.responsables[0], nombre: name }] }, actor);
+  const html = renderToStaticMarkup(createElement(Changes, { source, draft: values(source), current, options }));
+  expect(html).toContain("Actual Sandra Mora (ID 4)");
+  expect(html).toContain("Tu propuesta Sandra Mora (ID " + oldId + ")");
+  expect(comparedLabels(oldId, name, "4", "SANDRA MORA")).toEqual([
+    "Sandra Mora (ID " + oldId + ")", "SANDRA MORA (ID 4)",
+  ]);
+  expect(comparedLabels("4", name, "4", name)).toEqual([name, name]);
+  expect(comparedLabels(null, "Sin asignar", "4", name)).toEqual(["Sin asignar", name]);
 });

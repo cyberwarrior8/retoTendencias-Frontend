@@ -22,6 +22,12 @@ export function caption(row: Header, field: Field) {
   return row[field] ? titleOf(row[captions[field]], "ID " + row[field]) : "Sin asignar";
 }
 
+// Una referencia inactiva puede faltar en las opciones, aunque su nombre se conserve en la cabecera.
+export function comparedLabels(a: string | null, left: string, b: string | null, right: string) {
+  const collision = a !== b && left.trim().localeCompare(right.trim(), "es", { sensitivity: "accent" }) === 0;
+  return [collision && a ? left + " (ID " + a + ")" : left, collision && b ? right + " (ID " + b + ")" : right];
+}
+
 export function initial(options: Options, period?: string): Values {
   const selected = period ? options.periodos.find(p => p.id === period) :
     options.periodos.length === 1 ? options.periodos[0] : undefined;

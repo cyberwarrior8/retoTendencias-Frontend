@@ -9,7 +9,7 @@ import { canWrite } from "../api/headers";
 import type { Details } from "../api/lines";
 import type { Ticket } from "../api/corrections";
 import { canSend, fromCatalog, preview, quarters, sameLines } from "../model/lines";
-import { caption, editable, labels } from "../model/headers";
+import { caption, comparedLabels, editable, labels } from "../model/headers";
 import { lineCount, Summary } from "./HeaderFields";
 import { ItemPicker } from "./ItemPicker";
 import { ImportEditor } from "./ImportEditor";
@@ -157,8 +157,11 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
       <div className="line-conflict">
         <p>Versión actual en el servidor</p>
         <Summary row={stale.header} />
-        {editable.filter(field => source.header[field] !== stale.header[field]).map(field =>
-          <small key={field}>{labels[field]}. Anterior {caption(source.header, field)} → actual {caption(stale.header, field)}</small>)}
+        {editable.filter(field => source.header[field] !== stale.header[field]).map(field => {
+          const [previous, actual] = comparedLabels(source.header[field], caption(source.header, field),
+            stale.header[field], caption(stale.header, field));
+          return <small key={field}>{labels[field]}. Anterior {previous} → actual {actual}</small>;
+        })}
         <div className="actions">
           <button className="danger" onClick={() => editor.resolve(false)}>Descartar propuesta y usar versión actual</button>
           {dirty && sameLines(source.lines, stale.lines) &&
