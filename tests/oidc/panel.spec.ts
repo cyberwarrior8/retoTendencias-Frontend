@@ -40,7 +40,10 @@ test.describe("FE-07-01 · ESC-043", () => {
       ["30.04", "0.50", "-29.54", "0.50", "1", "1.66 %", "-98.34 %", "0.00 %", "No aplica"]);
     await expect(table.getByRole("row").nth(4)).toContainText("Sin datos");
     await expect(page.locator(".panel-totals dt").getByText("Líneas pendientes de iniciar")).toBeVisible();
-    await expect(page.getByText(/Líneas publicadas sin proceso iniciado al corte/)).toBeVisible();
+    const meaning = page.getByText(/Líneas publicadas sin proceso iniciado al corte/);
+    await expect(meaning).toBeVisible();
+    await expect(meaning).toContainText("para los filtros y departamentos visibles");
+    await expect(meaning).toContainText("independiente del importe por pagar y del permiso para iniciar compras");
     await inspect(page, info, "institucion");
     const stamp = await page.locator("time").innerText();
     await page.getByRole("button", { name: "Fijar último corte consultado" }).click();
