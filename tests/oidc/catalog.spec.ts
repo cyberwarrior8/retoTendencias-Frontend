@@ -27,7 +27,8 @@ test("catálogo institucional de solo lectura en móvil", async ({ page }, info)
   const button = await open(page, "planificador-b", "USER_B");
   await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
   await expect(page.getByText("30.00 DOP")).toBeVisible();
-  await expect(button("Gestionar referencias")).toHaveCount(0);
+  for (const name of ["Clasificación UNSPSC", "Auxiliares presupuestarios", "Unidades de medida"])
+    await expect(button(name)).toHaveCount(0);
   await expect(button("Nuevo insumo")).toHaveCount(0);
   await expect(button("Importar archivo")).toHaveCount(0);
   await expect(button("Editar INS-0001")).toHaveCount(0);
@@ -52,7 +53,7 @@ test.describe("Cambios de catálogo en base desechable", () => {
     await button("Guardar insumo").click();
     await expect(page.getByText("9999999999999999.99 DOP")).toBeVisible();
     await button("Editar PAPEL-DEMO").click();
-    await page.getByLabel("Estado").selectOption("INACTIVO");
+    await page.getByLabel("Estado del insumo", { exact: true }).selectOption("INACTIVO");
     await page.getByLabel("Vigente desde").fill("2027-02-01");
     await button("Guardar insumo").click();
     await expect(page.getByRole("article")).toHaveCount(2);
@@ -134,16 +135,22 @@ test("una revisión obsoleta conserva la edición sin reenviar", async ({ page }
 test("GAP-03 · alta, selección, baja e historial de referencias", async ({ page }, info) => {
   test.skip(!process.env.PACC_REFERENCIAS, "Usar tests/fixtures/referencias.py");
   const button = await open(page);
-  await button("Gestionar referencias").click();
-  for (const [family, code] of [["unspsc", "10101010"], ["auxiliares", "A.10"], ["unidades", "UND"]]) {
-    await page.getByLabel("Tipo de referencia").selectOption(family);
+  await expect(page.getByLabel("Filtrar por estado", { exact: true })).toHaveValue("");
+  await page.setViewportSize({ width: 320, height: 740 });
+  await inspect(page, info, "accesos");
+  for (const [family, code, name] of [["unspsc", "10101010", "Clasificación UNSPSC"],
+    ["auxiliares", "A.10", "Auxiliares presupuestarios"], ["unidades", "UND", "Unidades de medida"]]) {
+    await button(name).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name, exact: true })).toBeFocused();
+    await expect(page.getByLabel("Tipo de referencia")).toHaveValue(family);
     await page.getByLabel("Código de referencia").fill(code);
     await page.getByLabel("Nombre de referencia").fill("Referencia " + code);
     await button("Guardar referencia").click();
     await expect(button("Editar referencia " + code)).toBeEnabled();
+    if (family === "unidades") await inspect(page, info, "referencias");
+    await button("Volver a insumos").click();
   }
-  await inspect(page, info, "referencias");
-  await button("Volver a insumos").click();
   await button("Nuevo insumo").click();
   await page.getByLabel("Código del insumo").fill("PRUEBA-GAP");
   await page.getByLabel("Nombre del insumo").fill("Insumo de ensayo");
@@ -153,14 +160,19 @@ test("GAP-03 · alta, selección, baja e historial de referencias", async ({ pag
   await page.getByLabel("Precio de referencia").fill("1.00");
   await button("Guardar insumo").click();
   await expect(button("Editar PRUEBA-GAP")).toBeEnabled();
-  await button("Gestionar referencias").click();
+  await button("Clasificación UNSPSC").click();
   await page.getByLabel("Tipo de referencia").selectOption("unidades");
+  await expect(page.getByRole("heading", { name: "Unidades de medida" })).toBeVisible();
   await button("Editar referencia UND").click();
-  await page.getByLabel("Estado de referencia").selectOption("no");
+  await expect(page.getByLabel("Nombre de referencia")).toBeFocused();
+  await expect(page.getByLabel("Código de referencia")).toHaveAttribute("readonly");
+  await page.getByLabel("Estado de la referencia", { exact: true }).selectOption("no");
   await button("Guardar referencia").click();
   await expect(page.getByText("Inactiva · Revisión 2")).toBeVisible();
   await button("Volver a insumos").click();
   await expect(page.getByText("UND · Sin vigencia")).toBeVisible();
+  const stored = page.getByRole("article").filter({ hasText: "PRUEBA-GAP" });
+  await expect(stored).toContainText("Revisión 1 · ACTIVO");
   await button("Nuevo insumo").click();
   await expect(page.getByLabel("Unidad de medida").locator('option[value="UND"]')).toHaveCount(0);
 });

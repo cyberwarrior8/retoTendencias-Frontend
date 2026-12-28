@@ -69,7 +69,7 @@ export function Editor({ mode, refs, date, locked, cancel, send }: Props) {
         <label>Precio de referencia<input name="precio" inputMode="decimal" required
           pattern="[0-9]{1,16}([.][0-9]{1,2})?" title="Usa un punto y hasta dos decimales"
           defaultValue={item?.precioReferencia} /></label>
-        <label>Estado<WrappedSelect name="estado" defaultValue={item?.estado}>
+        <label>Estado del insumo<WrappedSelect name="estado" defaultValue={item?.estado}>
           <option value="ACTIVO">Activo</option><option value="INACTIVO">Inactivo</option>
         </WrappedSelect></label>
         <label>Vigente desde<input type="date" name="fecha" required max="9999-12-31"

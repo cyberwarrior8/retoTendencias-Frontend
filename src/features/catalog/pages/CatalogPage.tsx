@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { ApiError } from "../../../shared/api/client";
 import { catalogService, rejection, type Query, type References, type Request, type Result } from "../api/catalog";
-import { ReferencesEditor } from "../components/References";
+import { ReferencesEditor, referenceLinks, type Kind } from "../components/References";
 import { Editor, type Mode } from "../components/Editor";
 import "./catalog.css";
 
@@ -29,7 +29,7 @@ export function CatalogPage() {
   const service = useMemo(() => catalogService(api, lifetime.signal), [api, lifetime]);
   const [query, search] = useState(initial);
   const [data, populate] = useState<CatalogData>();
-  const [manage, administer] = useState(false);
+  const [manage, administer] = useState<Kind>();
   const [mode, edit] = useState<Mode>();
   const [failure, fail] = useState(false);
   const [busy, saving] = useState(false);
@@ -84,7 +84,7 @@ export function CatalogPage() {
   }
   const page = data?.page;
   const refs = data?.refs;
-  return <section ref={region} tabIndex={-1} className="surface catalog" aria-label="Insumos">
+  return <section ref={region} tabIndex={-1} className="surface catalog" aria-label={manage ? "Referencias del catálogo" : "Insumos"}>
     {result && <div className="catalog-receipt">
       <strong role="status">Operación confirmada · {result.filas.length} {result.filas.length === 1 ? "fila aplicada" : "filas aplicadas"}</strong>
       <details>
@@ -93,7 +93,7 @@ export function CatalogPage() {
         <ul>{result.filas.map(row => <li key={row.fila}>Fila {row.fila} · {row.codigo} · Revisión {row.revision}</li>)}</ul>
       </details>
     </div>}
-    {editable && manage ? <ReferencesEditor close={() => { administer(false); refresh(query); }} /> : failure ? <>
+    {editable && manage ? <ReferencesEditor initialKind={manage} close={() => { administer(undefined); refresh(query); }} /> : failure ? <>
       <p role="alert">No se pudo consultar el catálogo. Revisa la conexión o los filtros.</p>
       <button onClick={() => { fail(false); search({ ...query }); }}>Reintentar consulta</button>
       <button onClick={() => refresh(initial)}>Limpiar filtros</button>
@@ -119,11 +119,17 @@ export function CatalogPage() {
       <div className="toolbar">
         <h2>Insumos</h2>
         {editable ? <div className="actions">
-          <button onClick={() => { open(); administer(true); }}>Gestionar referencias</button>
           <button onClick={() => open("import")}>Importar archivo</button>
           <button className="primary" onClick={() => open("new")}><SymbolIcon name="plus" />Nuevo insumo</button>
         </div> : <span>Solo consulta</span>}
       </div>
+      {editable && <section className="catalog-directory" aria-labelledby="catalog-maintenance">
+        <h3 id="catalog-maintenance">Referencias del catálogo</h3>
+        <div>{referenceLinks.map(([kind, name]) =>
+          <button key={kind} onClick={() => { open(); administer(kind); }}>
+            {name}<SymbolIcon name="arrow" />
+          </button>)}</div>
+      </section>}
       <form className="catalog-filters" onSubmit={event => {
         event.preventDefault();
         const fields = new FormData(event.currentTarget);
@@ -136,7 +142,7 @@ export function CatalogPage() {
           <option value="vigentes">Vigentes</option><option value="historial">Historial</option>
         </select></label>
         <label>Fecha de consulta<input name="fecha" type="date" max="9999-12-31" defaultValue={query.fecha} /></label>
-        <label>Estado<select name="estado" defaultValue={query.estado}>
+        <label>Filtrar por estado<select name="estado" defaultValue={query.estado}>
           <option value="">Todos</option><option value="ACTIVO">Activo</option><option value="INACTIVO">Inactivo</option>
         </select></label>
         <div className="actions">
