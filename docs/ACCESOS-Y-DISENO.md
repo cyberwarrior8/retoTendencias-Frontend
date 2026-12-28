@@ -48,7 +48,7 @@ Se aplicaron [apple-design de dickwu](https://github.com/dickwu/apple-design-ski
 
 ## Portal después de iniciar sesión
 
-El portal genera el menú y el acceso principal a partir de las secciones autorizadas. En **Mi acceso** se ven la institución, el perfil, el alcance y, si se eligió, el ejercicio fiscal. El panel institucional conserva la ilustración de la cúpula y el de plataforma muestra las oficinas. Las vistas de trabajo reservan el espacio para los datos.
+El portal genera el menú y el acceso principal a partir de las secciones autorizadas. En **Mi acceso** se ven la institución, el perfil, el alcance y, si se eligió, el ejercicio fiscal. La entrada y el panel de cada perfil comparten su ilustración. La institución muestra un edificio bajo de oficinas con plaza y escalinata. La plataforma mantiene sus torres. Cuando el formulario de acceso está disponible, quedan visibles el título y las etiquetas sin repetirlos en instrucciones. La pista «Sigla o nombre» indica las dos formas de buscar la institución. Las vistas de trabajo reservan el espacio para los datos.
 
 - En pantallas estrechas, **Mostrar todos los módulos** despliega los grupos. Escape contrae el menú y devuelve el foco al botón. La sección activa sigue visible al cambiar el ancho de la ventana.
 - La lista de borradores separa la referencia, el total anual con moneda y las acciones de cada fila. **Detalle trimestral** conserva el desglose T1–T4. El buscador opera sobre los borradores del ámbito actual.
