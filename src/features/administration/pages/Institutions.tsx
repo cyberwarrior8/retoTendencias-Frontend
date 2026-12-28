@@ -85,7 +85,8 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
   }
 
   const directory = service.platform ? rows ?? [] : [];
-  const blocked = target && !target.activa && Object.keys(accessConflicts(target, directory, target.tenantId)).length > 0;
+  const activation = target && !target.activa ? accessConflicts(target, directory, target.tenantId) : {};
+  const blocked = !!(activation.codigo || activation.nombre);
 
   if (initial) return <FirstAdmin row={initial} service={service} done={saved => {
     if (lifetime.signal.aborted) return;
@@ -167,7 +168,8 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
         close={() => { if (!busy) confirm(undefined); }}>
         <p><strong>{target.nombre}</strong><small>{target.dominio}</small></p>
         {blocked ? <p role="alert" className="error">El código o el nombre coincide con otro acceso institucional.
-          Corrige la coincidencia en el registro activo antes de volver a activar esta institución.</p>
+          Corrige el nombre en el registro activo antes de volver a activar esta institución.
+          Si coincide con un código permanente, solicita a soporte que revise el nombre histórico.</p>
           : <p>{target.activa ? "Su personal perderá el acceso desde la siguiente consulta."
           : "Su personal podrá volver a acceder según sus permisos."}</p>}
         {target.tenantId === session.tenantId && <p>También perderás el acceso. Solo la plataforma podrá reactivarla.</p>}

@@ -18,19 +18,37 @@ export type Draft = ReturnType<typeof draft>;
 type Fields = Partial<Record<keyof Draft, string>>;
 export type Failure = { message: string; fields?: Fields; reload?: boolean };
 
+const codeKey = (value: string) => value.trim().toUpperCase();
+// El directorio de PostgreSQL convierte carácter a carácter, sin expansiones como ß → SS.
+const nameKey = (value: string) => Array.from(value.trim(), c => c === "İ" ? "i" : c.toLowerCase()).join("");
+
+function matchesCode(name: string, code: string) {
+  const upper = codeKey(name);
+  return nameKey(name) === nameKey(code) || (upper.length === name.trim().length && upper === code);
+}
+
 export function accessConflicts(values: Pick<Draft, "codigo" | "nombre">, rows: Institution[], own?: string): Fields {
-  const key = (value: string) => value.trim().toLowerCase();
-  const taken = new Set(rows.filter(row => row.activa && row.tenantId !== own)
-    .flatMap(row => [key(row.codigo), key(row.nombre)]));
+  const codigo = codeKey(values.codigo);
   const fields: Fields = {};
-  if (taken.has(key(values.codigo))) fields.codigo = "El código coincide con otro acceso institucional.";
-  if (taken.has(key(values.nombre))) fields.nombre = "El nombre coincide con otro acceso institucional.";
+  for (const row of rows) {
+    if (row.tenantId === own) continue;
+    // Un código permanente tampoco debe apropiarse de un nombre que no se puede editar hasta la reactivación.
+    if (!own && !row.activa && (codigo === row.codigo || matchesCode(row.nombre, codigo)))
+      fields.codigo = "Identificador reservado por una institución inactiva. Elige otro código.";
+    if (!row.activa) continue;
+    if (codigo === row.codigo || matchesCode(row.nombre, codigo))
+      fields.codigo = "El código coincide con otro acceso institucional.";
+    if (matchesCode(values.nombre, row.codigo))
+      fields.nombre = "El nombre coincide con el código permanente de otra institución.";
+    else if (!fields.nombre && nameKey(values.nombre) === nameKey(row.nombre))
+      fields.nombre = "El nombre coincide con otro acceso institucional.";
+  }
   return fields;
 }
 
 export function validate(form: Draft): { fields: Fields } | { input: Input } {
   const fields: Fields = {};
-  const codigo = form.codigo.trim().toUpperCase();
+  const codigo = codeKey(form.codigo);
   const nombre = form.nombre.trim();
   const dominio = form.dominio.trim().toLowerCase();
   const moneda = form.moneda.trim().toUpperCase();
