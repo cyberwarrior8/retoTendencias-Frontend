@@ -68,9 +68,22 @@ export function useFormDraft(parts: readonly Part[], version: Part = "") {
 
 export type FormDraft = ReturnType<typeof useFormDraft>;
 
+// Leer únicamente campos de texto nombrados por el editor. No copiar ficheros ni controles de autenticación.
+export function textFields(form: HTMLFormElement | null, ...names: string[]): Fields {
+  const values: Fields = {};
+  for (const name of names) {
+    const field = form?.elements.namedItem(name);
+    if (field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement ||
+        field instanceof HTMLInputElement && ["text", "search", "email", "date", "number"].includes(field.type)) {
+      values[name] = field.value;
+    }
+  }
+  return values;
+}
+
 type Props = {
   draft: FormDraft;
-  fields: Fields | (() => Fields);
+  fields: Fields | ((form: HTMLFormElement | null) => Fields);
   leave?: () => void;
   disabled?: boolean;
   hasFile?: boolean;
@@ -82,8 +95,8 @@ export function SaveForLater({ draft, fields, leave, disabled, hasFile }: Props)
   const [problem, fail] = useState("");
   const [feedback, report] = useFeedback();
   useEffect(() => { fail(""); }, [draft.save]);
-  function pause() {
-    const values = typeof fields === "function" ? fields() : fields;
+  function pause(event: React.MouseEvent<HTMLButtonElement>) {
+    const values = typeof fields === "function" ? fields(event.currentTarget.form) : fields;
     if (!draft.save(values)) {
       fail("No se pudo guardar en esta pestaña. Conservamos el formulario abierto.");
       return;

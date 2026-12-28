@@ -1,3 +1,4 @@
+import { SaveForLater, textFields, useFormDraft } from "../../../shared/ui/FormDraft";
 import { useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import { numberLiteral, parseExact } from "../../../shared/api/contract/numbers";
@@ -12,12 +13,15 @@ export function LimitEditor({ row, year, level, scope, refresh, label }: {
 }) {
   const { session, api } = usePortal();
   const [open, show] = useState(false);
+  const [amount, setAmount] = useState("");
   const [busy, wait] = useState(false);
   const [error, fail] = useState("");
   const [stale, block] = useState(false);
+  const copy = useFormDraft(["techo", row.ejercicioId, row.moneda, row.nivel, row.departamentoId,
+    row.proyectoId, row.fuenteId, row.techoId], row.revision);
   if (session.departamentoId !== null || !session.permisos.includes("techos.administrar")) {
     return row.monto === null
-      ? <small>Solicita el alta a la administración institucional o a un responsable de Presupuesto con permiso para crear techos.</small>
+      ? <small>Solicita el alta a la administración institucional o a un responsable de Presupuesto.</small>
       : null;
   }
   const action = row.techoId ? "Ajustar techo" : "Crear techo";
@@ -46,6 +50,7 @@ export function LimitEditor({ row, year, level, scope, refresh, label }: {
             (techoId && id(numberLiteral(data.techoId)) !== techoId)) throw new Error();
       }, { parseJson: parseExact, method: techoId ? "PUT" : "POST", signal: AbortSignal.timeout(30000),
         headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      copy.forget();
       show(false);
       refresh();
     } catch (e) {
@@ -63,7 +68,7 @@ export function LimitEditor({ row, year, level, scope, refresh, label }: {
     } finally { wait(false); }
   }
   return <>
-    <button onClick={() => { fail(""); show(true); }}>{label ?? action}</button>
+    <button onClick={() => { fail(""); setAmount(copy.saved?.monto ?? row.monto ?? ""); show(true); }}>{label ?? action}</button>
     {open && <Dialog title={action + " " + level} close={close}>
       <p>{scope}<small>Ejercicio {year.anio}</small></p>
       {row.monto && row.disponible && <><p>Techo actual {money(row.monto)} {row.moneda}</p><p>Disponible {money(row.disponible)} {row.moneda}</p></>}
@@ -71,11 +76,12 @@ export function LimitEditor({ row, year, level, scope, refresh, label }: {
         Para retirar la participación sin reservas, guarda 0.00.</p>}
       <form onSubmit={e => { e.preventDefault(); void save(e.currentTarget); }}>
         <fieldset className="budget-editor" disabled={busy}>
-          <label>Monto del techo ({row.moneda})<input required inputMode="decimal" name="monto" readOnly={stale}
-            defaultValue={row.monto ?? ""} /></label>
+          <label>Monto del techo ({row.moneda})<input required inputMode="decimal" placeholder="0.00" name="monto" readOnly={stale}
+            value={amount} onChange={event => setAmount(event.target.value)} /></label>
           {error && <p role="alert">{error}</p>}
           <div className="actions">
             <button type="button" onClick={close}>{stale ? "Cerrar y actualizar" : "Cancelar"}</button>
+            {!stale && <SaveForLater draft={copy} fields={form => textFields(form, "monto")} leave={close} />}
             <button className="primary" disabled={stale}>Guardar techo</button>
           </div>
         </fieldset>

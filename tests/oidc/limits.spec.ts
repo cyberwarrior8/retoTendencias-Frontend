@@ -33,6 +33,15 @@ test("GAP-01 · alta de los cinco ámbitos por el portal", async ({ page }) => {
       await page.getByRole("combobox", { name: "Fuente de financiamiento", exact: true }).selectOption(process.env.PACC_SOURCE!);
     const card = row(page, name);
     await card.getByRole("button", { name: "Crear techo" }).click();
+    const amount = page.getByLabel("Monto del techo");
+    await expect(amount).toHaveValue("");
+    await amount.fill("28,");
+    await button(page, "Guardar para después").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await card.getByRole("button", { name: "Crear techo" }).click();
+    await expect(amount).toHaveValue("28,");
+    await button(page, "Eliminar copia de esta sesión").press("Enter");
+    await expect(amount).toHaveValue("28,");
     if (name === "Participación del departamento" || name === "Proyecto por fuente") {
       await save(page, "100,01");
       await expect(page.getByRole("alert")).toContainText("100.00");

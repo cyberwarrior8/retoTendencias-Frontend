@@ -12,7 +12,9 @@ Las copias de esta pestaña sobreviven a una recarga durante la misma sesión. S
 | Usuarios y roles | Alta con acceso inicial, perfil y permisos de cuentas activas o pendientes |
 | Organización | Creación y edición por nivel y superior |
 | Periodos | Fechas por ejercicio y motivo de suspensión o reanudación |
+| Catálogo | Alta y modificación del insumo y de sus referencias vigentes |
+| Techos | Importe por ejercicio, moneda y ámbito, clasificadores y combinaciones |
 
 ## Comprobación
 
-Las pruebas unitarias de `forms.test.ts` cubren aislamiento, revisión, datos dañados, falta de espacio y borrado. Los recorridos de `entries`, `institutions`, `users`, `organization` y `periods` comprueban formularios incompletos, recuperación al abrir, recarga, rechazo, confirmación y cierre. Se emplean cuentas sintéticas y datos desechables.
+Las pruebas unitarias de `forms.test.ts` cubren aislamiento, revisión, datos dañados, falta de espacio y borrado. Los recorridos de `entries`, `institutions`, `users`, `organization` y `periods` comprueban formularios incompletos, recuperación al abrir, recarga, rechazo, confirmación y cierre. Las pruebas de catálogo, clasificadores y techos verifican que cada formulario recupera sus propias opciones e importes. Se emplean cuentas sintéticas y datos desechables.

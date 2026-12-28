@@ -1,3 +1,4 @@
+import { SaveForLater, textFields, useFormDraft } from "../../../shared/ui/FormDraft";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import type { components } from "../../../shared/api/contract/openapi";
@@ -32,6 +33,7 @@ export function ReferencesEditor({ initialKind, close }: { initialKind: Kind; cl
   const [rows, show] = useState<Row[]>();
   const [kind, choose] = useState<Kind>(initialKind);
   const [editing, edit] = useState<Row>();
+  const copy = useFormDraft(["referencia", kind, editing?.codigo], editing?.revision);
   const [query, search] = useState("");
   const [error, fail] = useState("");
   const [status, report] = useState("");
@@ -77,6 +79,7 @@ export function ReferencesEditor({ initialKind, close }: { initialKind: Kind; cl
       });
       if (saved.codigo !== codigo || saved.tipo !== kind || saved.activo !== activo || saved.nombre !== nombre)
         throw new Error();
+      copy.forget();
       reset();
       report("Referencia " + codigo + " guardada.");
     } catch (e) {
@@ -109,10 +112,11 @@ export function ReferencesEditor({ initialKind, close }: { initialKind: Kind; cl
         <legend>{editing ? "Editar" : "Registrar"} {label}</legend>
         <div className="catalog-fields">
           <label>Código de referencia<input name="codigo" required pattern={pattern} title={hint}
-            readOnly={!!editing} defaultValue={editing?.codigo} aria-describedby="ref-hint" />
-            <small id="ref-hint">{hint}</small></label>
-          <label>Nombre de referencia<input ref={name} name="nombre" required maxLength={200} defaultValue={editing?.nombre} /></label>
-          {editing && <label>Estado de la referencia<WrappedSelect name="activo" defaultValue={editing.activo ? "si" : "no"}>
+            readOnly={!!editing} defaultValue={editing?.codigo ?? copy.saved?.codigo}
+            placeholder={kind === "unspsc" ? "Ej. 14111507" : kind === "unidades" ? "Ej. RES" : "Ej. 211101"}
+            aria-description={hint} /></label>
+          <label>Nombre de referencia<input ref={name} name="nombre" required maxLength={200} defaultValue={copy.saved?.nombre ?? editing?.nombre} /></label>
+          {editing && <label>Estado de la referencia<WrappedSelect name="activo" defaultValue={copy.saved?.activo ?? (editing.activo ? "si" : "no")}>
             <option value="si">Activa</option><option value="no">Inactiva</option>
           </WrappedSelect></label>}
         </div>
@@ -123,6 +127,7 @@ export function ReferencesEditor({ initialKind, close }: { initialKind: Kind; cl
             report("");
             (opener.current?.isConnected ? opener.current : heading.current)?.focus();
           }}>Cancelar</button>}
+          <SaveForLater draft={copy} fields={form => textFields(form, "codigo", "nombre", "activo")} leave={close} />
           <button className="primary">Guardar referencia</button>
         </div>
       </fieldset>

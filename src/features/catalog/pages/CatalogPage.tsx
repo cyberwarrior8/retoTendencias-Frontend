@@ -1,3 +1,4 @@
+import { useFormDraft } from "../../../shared/ui/FormDraft";
 import { SymbolIcon } from "../../../shared/ui/Symbol";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
@@ -31,6 +32,8 @@ export function CatalogPage() {
   const [data, populate] = useState<CatalogData>();
   const [manage, administer] = useState<Kind>();
   const [mode, edit] = useState<Mode>();
+  const item = typeof mode === "object" ? mode : undefined;
+  const copy = useFormDraft(["insumo", item?.codigo], item?.revision);
   const [failure, fail] = useState(false);
   const [busy, saving] = useState(false);
   const [pending, track] = useState<Request>();
@@ -65,6 +68,7 @@ export function CatalogPage() {
     markMissing(false);
     try {
       const confirmed = await (lookup ? service.lookup(request.reference) : service.send(request));
+      if (mode !== "import") copy.forget();
       track(undefined);
       refresh({ ...initial, vista: "historial", texto: confirmed.filas.length === 1 ? confirmed.filas[0].codigo : "" });
       show(confirmed);
@@ -114,7 +118,7 @@ export function CatalogPage() {
           {missing && <button onClick={() => submit(pending)}>Reintentar el mismo envío</button>}
         </div>
       </>}
-      <Editor mode={mode} locked={busy || !!pending} loadReferences={service.references} date={page.fecha} cancel={() => refresh(query)} send={submit} />
+      <Editor copy={copy} mode={mode} locked={busy || !!pending} loadReferences={service.references} date={page.fecha} cancel={() => refresh(query)} send={submit} />
     </> : <>
       <div className="toolbar">
         <h2>Insumos</h2>
