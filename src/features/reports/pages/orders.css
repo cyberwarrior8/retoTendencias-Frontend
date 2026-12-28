@@ -21,6 +21,7 @@
 }
 .order-export .error { margin-bottom: 12px; }
 .order-status:empty { position: absolute; }
+.order-export button[aria-disabled="true"] { cursor: not-allowed; color: var(--secondary); }
 .order-rows { list-style: none; margin: 16px 0 0; padding: 0; }
 .order-rows li {
   display: grid;
