@@ -226,6 +226,37 @@ test.describe("Importación de detalle en una base desechable", () => {
     expect(new Set(references).size).toBe(4);
   });
 
+  test("al rechazar un reintento el selector y la prevalidación conservan el mismo archivo", async ({ page }) => {
+    await start(page);
+    const original = csv(heading + paper);
+    await file(page).setInputFiles(original);
+    await preview(page).click();
+    await expect(page.getByRole("status")).toContainText("Prevalidación completa");
+    let attempts = 0;
+    await page.route(endpoint + "?*", route => {
+      const request = route.request();
+      if (request.method() !== "POST" || !new URL(request.url()).pathname.endsWith("/importaciones"))
+        return route.continue();
+      if (++attempts === 1) return route.abort();
+      return route.fulfill({ status: 409, json: { code: "PREVALIDACION_OBSOLETA" } });
+    });
+    await submit(page);
+    await expect(page.getByRole("alert")).toContainText("aún no aparece");
+    await expect(file(page)).toHaveCount(0);
+    await button(page, "Reintentar el mismo envío").click();
+    await expect(page.getByRole("alert")).toContainText("Cambió el catálogo");
+    await expect(file(page)).toHaveValue(/prueba\.csv$/);
+    await expect(file(page)).toHaveAccessibleDescription(/prueba\.csv .*bytes.*PACC-REQ-V1/);
+    expect(await file(page).evaluate(el => (el as HTMLInputElement).files?.[0]?.text())).toBe(heading + paper);
+    await preview(page).click();
+    await expect(page.getByRole("status")).toContainText("Prevalidación completa");
+    expect(attempts).toBe(2);
+    await page.getByRole("combobox", { name: "Formato", exact: true }).selectOption("xlsx");
+    await expect(file(page)).toHaveValue("");
+    await expect(file(page)).not.toHaveAccessibleDescription(/prueba\.csv/);
+    await expect(preview(page)).toBeDisabled();
+  });
+
   test("conserva el archivo al cambiar revisión o catálogo y vuelve a pedir confirmación", async ({ page, browser }) => {
     await start(page);
     await file(page).setInputFiles(csv(heading + paper.repeat(21)));
