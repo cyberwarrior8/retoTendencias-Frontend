@@ -91,23 +91,33 @@ test("recupera el resultado del corte y concilia cada aporte sin repetir la vers
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(option).toContainText("Estado sin actualizar");
   await expect(view.locator(".plan-metrics dd").first()).toHaveText("50.06 DOP");
+  let releaseCalendar!: () => void;
+  const holdCalendar = new Promise<void>(resolve => { releaseCalendar = resolve; });
   await page.route(calendar, async route => {
     const response = await route.fetch();
+    await holdCalendar;
     const [row] = await response.json();
     await route.fulfill({ json: [{ ...row, estado: "suspendido", revision: 2, admiteCaptura: false, acciones: ["reanudar"] }] });
   });
+  const refreshing = page.waitForRequest(calendar);
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(option).toContainText("(Suspendido)");
+  await refreshing;
   await expect(page.getByText("Versión confirmada.")).toBeVisible();
   expect(refs).toEqual([original.referenciaOperacion]);
-  const complete = page.waitForResponse(r => r.url().endsWith("/consolidaciones") && r.request().method() === "POST");
-  await page.getByText("Repetir la misma operación").click();
-  await complete;
-  await expect(page.getByText("Versión confirmada.")).toBeVisible();
-  expect(refs).toEqual([original.referenciaOperacion, original.referenciaOperacion]);
-  const read = page.waitForResponse(r => r.url().endsWith("/versiones/" + original.version.versionId));
-  await page.getByText("Consultar versión", { exact: true }).click();
-  expect(await (await read).json()).toEqual(original.version);
+  try {
+    const complete = page.waitForResponse(r => r.url().endsWith("/consolidaciones") && r.request().method() === "POST");
+    await page.getByText("Repetir la misma operación").click();
+    await complete;
+    await expect(page.getByText("Versión confirmada.")).toBeVisible();
+    expect(refs).toEqual([original.referenciaOperacion, original.referenciaOperacion]);
+    const read = page.waitForResponse(r => r.url().endsWith("/versiones/" + original.version.versionId));
+    await page.getByText("Consultar versión", { exact: true }).click();
+    expect(await (await read).json()).toEqual(original.version);
+  } finally {
+    releaseCalendar();
+  }
+  await expect(option).toContainText("(Suspendido)");
+  await expect(view.locator(".plan-metrics dd").first()).toHaveText("50.06 DOP");
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.setViewportSize({ width: 320, height: 740 });
   await appearance(page, "dark");
@@ -170,6 +180,16 @@ test("una ejecución en curso o con origen contradictorio no se presenta como ve
   await expect(page.getByRole("alert")).toContainText("datos incompatibles");
   expect(commands).toHaveLength(2);
   expect(commands[1]).toEqual(commands[0]);
+
+  await page.route("**/api/v1/periodos?ejercicioId=*", route => route.abort(), { times: 1 });
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.getByText(/No se pudo actualizar el calendario/)).toBeVisible();
+  await page.route("**/consolidaciones", route => route.fulfill({ status: 422, json: {} }), { times: 1 });
+  await page.getByText("Reintentar con la misma referencia").click();
+  await expect(page.getByRole("alert")).toContainText("rechazó el corte");
+  await expect(page.getByText(/Se conserva la operación|Referencia de operación/)).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Periodo", exact: true }).locator("option:checked"))
+    .toContainText("(Abierto)");
 });
 
 test("el periodo coincide con el calendario y la elegibilidad prevalece al cambiar el estado", async ({ page }, info) => {
