@@ -103,7 +103,7 @@ def create_user(page, role, email, department):
 
 
 def catalog(page):
-    button(page, "Gestionar referencias").click()
+    button(page, "Clasificación UNSPSC").click()
     for family, code in [("unspsc", "14111507"), ("auxiliares", "211101"), ("unidades", "RES")]:
         combo(page, "Tipo de referencia").select_option(family)
         page.get_by_label("Código de referencia").fill(code)

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import type { components } from "../../../shared/api/contract/openapi";
 import { id } from "../../../shared/api/contract/id";
@@ -11,7 +11,12 @@ const families = {
   auxiliares: ["Auxiliar presupuestario", "[A-Z0-9.\\-]{2,20}", "2 a 20 letras mayúsculas, dígitos, puntos o guiones"],
   unidades: ["Unidad de medida", "[A-Z0-9]{2,16}", "2 a 16 letras mayúsculas o dígitos"],
 } as const;
-type Kind = keyof typeof families;
+export type Kind = keyof typeof families;
+export const referenceLinks = [
+  ["unspsc", "Clasificación UNSPSC"],
+  ["auxiliares", "Auxiliares presupuestarios"],
+  ["unidades", "Unidades de medida"],
+] as const satisfies readonly (readonly [Kind, string])[];
 type Row = ReturnType<typeof read>;
 const route = "catalogo/referencias/gestion";
 
@@ -22,10 +27,10 @@ function read(value: unknown) {
   return { ...r, revision: id(numberLiteral(r.revision)) };
 }
 
-export function ReferencesEditor({ close }: { close: () => void }) {
+export function ReferencesEditor({ initialKind, close }: { initialKind: Kind; close: () => void }) {
   const { api } = usePortal();
   const [rows, show] = useState<Row[]>();
-  const [kind, choose] = useState<Kind>("unspsc");
+  const [kind, choose] = useState<Kind>(initialKind);
   const [editing, edit] = useState<Row>();
   const [query, search] = useState("");
   const [error, fail] = useState("");
@@ -33,6 +38,10 @@ export function ReferencesEditor({ close }: { close: () => void }) {
   const [busy, wait] = useState(false);
   const [reload, refresh] = useState(0);
   const [label, pattern, hint] = families[kind];
+  const heading = useRef<HTMLHeadingElement>(null);
+  const name = useRef<HTMLInputElement>(null);
+  useEffect(() => { heading.current?.focus(); }, []);
+  useEffect(() => { if (editing) name.current?.focus(); }, [editing]);
   useEffect(() => {
     const controller = new AbortController();
     api(route, data => (data as unknown[]).map(read), { parseJson: parseExact, signal: controller.signal })
@@ -77,13 +86,13 @@ export function ReferencesEditor({ close }: { close: () => void }) {
     (r.codigo + " " + r.nombre).toLowerCase().includes(query.trim().toLowerCase()));
   return <>
     <div className="toolbar">
-      <h2>Referencias del catálogo</h2>
+      <h2 ref={heading} tabIndex={-1}>{referenceLinks.find(([key]) => key === kind)?.[1]}</h2>
       <button disabled={busy} onClick={close}>Volver a insumos</button>
     </div>
     {error && <p role="alert">{error}</p>}
     {status && <p role="status">{status}</p>}
     <div className="catalog-filters">
-      <label>Tipo de referencia<WrappedSelect value={kind} disabled={busy || !!editing} onChange={e => {
+      <label>Tipo de referencia<WrappedSelect value={kind} disabled={busy || !rows || !!editing} onChange={e => {
         choose(e.target.value as Kind); search(""); report(""); fail("");
       }}>
         {Object.entries(families).map(([key, [name]]) => <option key={key} value={key}>{name}</option>)}
@@ -91,6 +100,7 @@ export function ReferencesEditor({ close }: { close: () => void }) {
       <label>Buscar referencia<input type="search" value={query} onChange={e => search(e.target.value)} /></label>
       <button disabled={busy} onClick={() => { reset(); report(""); }}>Actualizar referencias</button>
     </div>
+    {!rows && !error && <p role="status">Consultando referencias…</p>}
     {rows && <form key={kind + editing?.codigo} onSubmit={e => { e.preventDefault(); void save(e.currentTarget); }}>
       <fieldset disabled={busy}>
         <legend>{editing ? "Editar" : "Registrar"} · {label}</legend>
@@ -98,8 +108,8 @@ export function ReferencesEditor({ close }: { close: () => void }) {
           <label>Código de referencia<input name="codigo" required pattern={pattern} title={hint}
             readOnly={!!editing} defaultValue={editing?.codigo} aria-describedby="ref-hint" />
             <small id="ref-hint">{hint}</small></label>
-          <label>Nombre de referencia<input name="nombre" required maxLength={200} defaultValue={editing?.nombre} /></label>
-          {editing && <label>Estado de referencia<WrappedSelect name="activo" defaultValue={editing.activo ? "si" : "no"}>
+          <label>Nombre de referencia<input ref={name} name="nombre" required maxLength={200} defaultValue={editing?.nombre} /></label>
+          {editing && <label>Estado de la referencia<WrappedSelect name="activo" defaultValue={editing.activo ? "si" : "no"}>
             <option value="si">Activa</option><option value="no">Inactiva</option>
           </WrappedSelect></label>}
         </div>
@@ -109,7 +119,7 @@ export function ReferencesEditor({ close }: { close: () => void }) {
         </div>
       </fieldset>
     </form>}
-    {filtered && <p>{filtered.length} referencias · Las inactivas se conservan en el historial.</p>}
+    {filtered && <p>{filtered.length === 1 ? "1 referencia" : filtered.length + " referencias"}. Las inactivas se conservan en el historial.</p>}
     {filtered?.map(row => <article className="toolbar" key={row.codigo}>
       <div><strong>{row.codigo} · {row.nombre}</strong><p>{row.activo ? "Activa" : "Inactiva"} · Revisión {row.revision}</p></div>
       <button disabled={busy} onClick={() => { edit(row); fail(""); report(""); }}>Editar referencia {row.codigo}</button>

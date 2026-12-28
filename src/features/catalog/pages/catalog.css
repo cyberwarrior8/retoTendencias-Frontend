@@ -31,3 +31,21 @@
   .catalog .actions { width: 100%; }
   .catalog .actions button { flex: auto; }
 }
+.catalog-directory {
+  margin-top: 24px;
+}
+.catalog-directory > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.catalog-directory button {
+  background: var(--tint);
+  color: var(--accent);
+  text-align: start;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.catalog-directory button svg { flex-shrink: 0; }
