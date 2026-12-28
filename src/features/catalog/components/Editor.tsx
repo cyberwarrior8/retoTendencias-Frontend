@@ -1,32 +1,38 @@
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
+import { useActiveReferences, type LoadReferences } from "./useActiveReferences";
 import { useState } from "react";
 import { change, upload, type References, type Item, type Request } from "../api/catalog";
 
 export type Mode = "new" | "import" | Item;
 type Props = {
-  mode: Mode; refs: References; date: string; locked: boolean; cancel: () => void; send: (input: Request) => void;
+  mode: Mode; loadReferences: LoadReferences; date: string; locked: boolean; cancel: () => void; send: (input: Request) => void;
 };
 const template = "version_plantilla,codigo_insumo,nombre_insumo,descripcion_tecnica,codigo_unspsc,"
   + "codigo_auxiliar,codigo_unidad,precio_referencia,estado,vigente_desde\r\n"
   + "PACC-CAT-V1,INS-0002,Resma reciclada,,14111507,211101,RES,12.50,ACTIVO,2027-01-01\r\n";
 
-function Options({ list, label, field, code }: {
-  list: References["unidades"]; label: string; field: string; code?: string;
+function Options({ list, label, field, code, ready }: {
+  list?: References["unidades"]; ready: boolean; label: string; field: string; code?: string;
 }) {
-  const exists = list.some(row => row.codigo === code);
+  const [choice, choose] = useState(code ?? "");
+  const exists = list?.some(row => row.codigo === choice);
   return <label>{label}
-    <WrappedSelect name={field} required defaultValue={exists ? code : ""}>
-      <option value="">{code && !exists ? code + " sin vigencia. Reemplazar" : "Selecciona una opción"}</option>
-      {list.map(row => <option key={row.codigo} value={row.codigo}>{row.codigo} · {row.nombre}</option>)}
+    <WrappedSelect name={field} required disabled={!ready} value={exists ? choice : ""}
+      onChange={event => choose(event.target.value)}>
+      <option value="">{ready && choice && !exists ? choice + " sin vigencia. Reemplazar" : "Selecciona una opción"}</option>
+      {list?.map(row => <option key={row.codigo} value={row.codigo}>{row.codigo} · {row.nombre}</option>)}
     </WrappedSelect>
   </label>;
 }
 
-export function Editor({ mode, refs, date, locked, cancel, send }: Props) {
+export function Editor({ mode, loadReferences, date, locked, cancel, send }: Props) {
   const item = typeof mode === "object" ? mode : undefined;
+  const { refs, state, retry } = useActiveReferences(loadReferences, mode !== "import" && !locked);
+  const ready = mode === "import" || state === "ready";
   const [message, setMessage] = useState("");
   return <form onSubmit={event => {
     event.preventDefault();
+    if (!ready || locked) return;
     const fields = new FormData(event.currentTarget);
     const value = (key: string) => String(fields.get(key) ?? "");
     // El navegador representa CRLF y CR como LF en textarea. No cambiar el texto al editar solo el precio.
@@ -63,9 +69,9 @@ export function Editor({ mode, refs, date, locked, cancel, send }: Props) {
         <label>Código del insumo<input name="codigo" defaultValue={item?.codigo} required readOnly={!!item}
           pattern="[A-Z0-9_\-]{2,32}" title="De 2 a 32 letras mayúsculas, dígitos, guion o guion bajo" /></label>
         <label>Nombre del insumo<textarea rows={2} name="nombre" defaultValue={item?.nombre} required /></label>
-        <Options label="UNSPSC" field="unspsc" code={item?.codigoUnspsc} list={refs.unspsc} />
-        <Options label="Auxiliar presupuestario" field="auxiliar" code={item?.codigoAuxiliar} list={refs.auxiliares} />
-        <Options label="Unidad de medida" field="unidad" code={item?.codigoUnidad} list={refs.unidades} />
+        <Options ready={ready} label="UNSPSC" field="unspsc" code={item?.codigoUnspsc} list={refs?.unspsc} />
+        <Options ready={ready} label="Auxiliar presupuestario" field="auxiliar" code={item?.codigoAuxiliar} list={refs?.auxiliares} />
+        <Options ready={ready} label="Unidad de medida" field="unidad" code={item?.codigoUnidad} list={refs?.unidades} />
         <label>Precio de referencia<input name="precio" inputMode="decimal" required
           pattern="[0-9]{1,16}([.][0-9]{1,2})?" title="Usa un punto y hasta dos decimales"
           defaultValue={item?.precioReferencia} /></label>
@@ -76,10 +82,14 @@ export function Editor({ mode, refs, date, locked, cancel, send }: Props) {
           defaultValue={item?.vigenteDesde ?? date} /></label>
         <label className="catalog-wide">Descripción técnica<textarea name="descripcion" defaultValue={item?.descripcionTecnica ?? ""} /></label>
       </div>}
+      {!ready && !locked && (state === "loading" ? <p role="status">Consultando referencias vigentes…</p> : <>
+        <p role="alert">No se pudieron comprobar las referencias. Se conservan los datos del insumo.</p>
+        <button type="button" onClick={retry}>Reintentar consulta de referencias</button>
+      </>)}
       {message && <p role="alert" className="error">{message}</p>}
       <div className="actions">
         <button type="button" onClick={cancel}>Cancelar</button>
-        <button className="primary">{mode === "import" ? "Validar e importar" : "Guardar insumo"}</button>
+        <button className="primary" disabled={!ready}>{mode === "import" ? "Validar e importar" : "Guardar insumo"}</button>
       </div>
     </fieldset>
   </form>;

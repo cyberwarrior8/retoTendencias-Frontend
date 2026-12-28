@@ -71,6 +71,11 @@ export function upload(file: File, reference: string): Request {
 export function catalogService(api: ApiClient, lifetime: AbortSignal) {
   const options = () => ({ signal: AbortSignal.any([lifetime, AbortSignal.timeout(45_000)]), parseJson: parseExact });
   return {
+    references(signal: AbortSignal) {
+      const opts = options();
+      return api("catalogo/referencias", readReferences,
+        { ...opts, signal: AbortSignal.any([signal, opts.signal]) });
+    },
     async load(query: Query) {
       const params = new URLSearchParams({ vista: query.vista, pagina: String(query.pagina), tamano: "20" });
       if (query.texto) params.set("texto", query.texto);
