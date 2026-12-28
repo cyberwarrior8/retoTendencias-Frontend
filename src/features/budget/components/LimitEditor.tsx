@@ -15,7 +15,11 @@ export function LimitEditor({ row, year, level, scope, refresh, label }: {
   const [busy, wait] = useState(false);
   const [error, fail] = useState("");
   const [stale, block] = useState(false);
-  if (session.departamentoId !== null || !session.permisos.includes("techos.administrar")) return null;
+  if (session.departamentoId !== null || !session.permisos.includes("techos.administrar")) {
+    return row.monto === null
+      ? <small>Solicita el alta a la administración institucional o a un responsable de Presupuesto con permiso para crear techos.</small>
+      : null;
+  }
   const action = row.techoId ? "Ajustar techo" : "Crear techo";
   const close = () => {
     if (!busy) {

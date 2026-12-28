@@ -20,6 +20,8 @@ class Limits(Budget):
         self.browser("limits.spec.ts", PACC_GESTION=1, PACC_TECHOS="ajustar")
         inst = next(t for t in self.request(ADMIN, 200, base + "/techos") if t["nivel"] == "INSTITUCIONAL")
         self.assertEqual((inst["monto"], inst["disponible"], inst["revision"]), ("120.00", "60.00", 2))
+        self.assertEqual(db.sql("""SELECT anterior->>'monto',posterior->>'monto' FROM pacc.evento_auditoria
+            WHERE entidad='techo' AND tenant_id=101 AND revision>1 ORDER BY revision"""), "100.00|120.00")
 
 
 if __name__ == "__main__":
