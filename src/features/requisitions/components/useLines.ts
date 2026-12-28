@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import type { Details, Result } from "../api/lines";
-import { intent, sameLines, validate, type Intent, type Issue, type Line, type Snapshot } from "../model/lines";
+import { editedLines, intent, sameLines, validate, type Intent, type Issue, type Line, type Snapshot } from "../model/lines";
 import { rejection } from "../model/rejection";
 
 type Pending = { action: Intent; missing?: boolean; revision?: string };
@@ -9,7 +9,8 @@ type Sent = Extract<Result, { type: "send" }>["receipt"];
 
 export function useLines(id: string, service: Details, verify: () => Promise<boolean>) {
   const [source, load] = useState<Snapshot>();
-  const [lines, set] = useState<Line[]>([]);
+  const [proposal, set] = useState<Line[]>([]);
+  const lines = useMemo(() => source ? editedLines(source.lines, proposal) : proposal, [source, proposal]);
   const [row, select] = useState(0);
   const [issue, fail] = useState<Issue>();
   const [notice, report] = useState("");
