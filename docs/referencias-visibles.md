@@ -21,12 +21,13 @@ El encabezado muestra el dato con que una persona reconoce la operación. Al abr
 | Compras | Rubro, unidad solicitante, trimestre, fechas, expediente, proceso PC y solicitud SC. | Búsqueda por datos de línea y número de trámite. Operaciones confirmadas en la ficha. Registros de ejecución y carga en su detalle. |
 | Reportes | Año, moneda, fechas, departamentos y totales del corte seleccionado. | Referencias de los filtros aplicados y del origen de cada registro. Se conserva el formato de exportación. |
 
-Las claves de operaciones sin confirmar permanecen visibles para su conciliación. Los números de trámite, versiones, revisiones, códigos oficiales y autores de la cronología siguen identificando hechos de negocio. Las etiquetas de directorio son orientativas al consultar, incluso en periodos pasados. Si faltan, la interfaz utiliza las claves originales sin inventar nombres. Cuando dos opciones tienen el mismo nombre se mantiene una referencia para distinguirlas.
+Las claves de operaciones sin confirmar permanecen visibles para su conciliación. Los números de trámite, versiones, revisiones, códigos oficiales y autores de la cronología siguen identificando hechos de negocio. Las etiquetas de directorio son orientativas al consultar, incluso en periodos pasados. Si faltan, la interfaz utiliza las claves originales sin inventar nombres. Cuando dos opciones tienen el mismo nombre se mantiene una referencia para distinguirlas. Esto incluye los niveles históricos, las diferencias entre versiones y las propuestas en conflicto al editar cabeceras o líneas.
 
 ## Verificación
 
 - Con ambos repositorios preparados, ejecutar `npm run build` y `npm test`. Los casos unitarios comprueban la recuperación de claves extensas, homónimos, fechas entre años y respuestas sin contexto.
 - En el backend, ejecutar `python -B tests/Pacc.IntegrationTests/qa_roles_web.py ../retoF` para perfiles de consulta y gestión. En el portal, ejecutar `python -B tests/fixtures/requerimientos.py ../retoB cabecera` y `python -B tests/run_approvals.py ../retoB`.
+- Ejecutar `python -B tests/fixtures/organizacion.py ../retoB` para probar las coincidencias de códigos y nombres en una base nueva. Cada ejecución genera sus propios niveles y el código 11. Reservar el puerto 5211 en un turno distinto al de `qa_roles_web.py`.
 - Para las demás suites se usa `python -B tests/fixtures/<nombre>.py ../retoB`. Comprobar `calendario`, `corrections`, `notificaciones`, `consolidacion`, `versiones`, `cu040`, `compras`, `ejecucion`, `panel` y `reportes`. Usar copias locales de los repositorios y datos sintéticos.
 - Verificar que al cambiar de institución desaparecen los textos y las claves de la sesión anterior. Abrir una referencia con Intro, usar Copiar mediante el teclado y comprobar que el valor corresponde al elemento elegido. En móvil, comprobar etiquetas largas, focos y desbordamiento horizontal.
 

@@ -2,7 +2,7 @@ import { requestContext, shortKey } from "../../../shared/references";
 import { RequestRefs } from "../../../shared/ui/References";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import type { Header, Options } from "../api/headers";
-import { caption, choices, editable, fields, fixed, labels, values, type Field, type Values } from "../model/headers";
+import { caption, choices, comparedLabels, editable, fields, fixed, labels, values, type Field, type Values } from "../model/headers";
 
 type Props = {
   options: Options; source?: Header; data: Values; errors?: Partial<Values>;
@@ -71,11 +71,15 @@ export function Changes({ source, draft, current, options }: {
   return <div>
     <p>Revisión {source.revision} → {current.revision}. Revisa los cambios antes de seguir.</p>
     {changed.length ? <dl className="draft-comparison">
-      {changed.map(field => <div key={field}>
-        <dt>{labels[field]}</dt>
-        <dd>Actual {display(field, latest[field])}</dd>
-        <dd>Tu propuesta {display(field, draft[field])}</dd>
-      </div>)}
+      {changed.map(field => {
+        const [actual, proposal] = comparedLabels(latest[field], display(field, latest[field]),
+          draft[field], display(field, draft[field]));
+        return <div key={field}>
+          <dt>{labels[field]}</dt>
+          <dd>Actual {actual}</dd>
+          <dd>Tu propuesta {proposal}</dd>
+        </div>;
+      })}
     </dl> : <p>La cabecera conserva los mismos valores.</p>}
     <p>Al conservar tu propuesta solo se reemplazarán los campos que editaste.</p>
   </div>;
