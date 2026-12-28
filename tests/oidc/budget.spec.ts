@@ -192,7 +192,14 @@ test("GAP-02 · ocho dimensiones, sustitución y clasificación con auxiliar", a
   await catalog.getByRole("searchbox").clear();
   await manage("partida");
   await select("Registro").selectOption({ label: "G2 - Partida" });
-  await dialog.getByLabel("Nombre", { exact: true }).fill("Partida actual");
+  const name = dialog.getByLabel("Nombre", { exact: true });
+  await name.clear();
+  await dialog.getByRole("button", { name: "Guardar para después" }).click();
+  await page.getByRole("button", { name: "Gestionar clasificadores" }).click();
+  await expect(name).toHaveValue("");
+  await dialog.getByRole("button", { name: "Eliminar copia de esta sesión" }).press("Enter");
+  await expect(name).toHaveValue("");
+  await name.fill("Partida actual");
   await save(true);
   await page.reload();
   await manage("combinacion");
@@ -203,6 +210,22 @@ test("GAP-02 · ocho dimensiones, sustitución y clasificación con auxiliar", a
   await select("Auxiliar del catálogo").selectOption("211101");
   for (const type of types.filter(t => !["Programa", "Subprograma"].includes(t)))
     await select(type).selectOption({ label: type === "Actividad" ? branch + " → G2 - Actividad" : "G2 - " + type + (type === "Partida" ? " actual" : "") });
+  const project = select("Proyecto");
+  const oldId = await project.inputValue();
+  await dialog.getByRole("button", { name: "Guardar para después" }).click();
+  await manage("proyecto");
+  await select("Registro").selectOption({ label: "G2 - Proyecto" });
+  await name.fill("Proyecto vigente");
+  await save(true);
+  await page.reload();
+  await page.getByRole("button", { name: "Gestionar clasificadores" }).click();
+  await expect(project).toHaveValue(oldId);
+  await expect(project.locator("option:checked")).toHaveText(/Sin vigencia/);
+  await dialog.getByRole("button", { name: "Crear registro" }).click();
+  await expect(project).toBeFocused();
+  await expect(dialog.getByRole("alert")).toContainText("ya no está vigente");
+  await expect(dialog.getByRole("button", { name: "Eliminar copia de esta sesión" })).toBeVisible();
+  await project.selectOption({ label: "G2 - Proyecto vigente" });
   await save();
   await page.reload();
   await manage("combinacion");

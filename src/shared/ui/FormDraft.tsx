@@ -68,6 +68,15 @@ export function useFormDraft(parts: readonly Part[], version: Part = "") {
 
 export type FormDraft = ReturnType<typeof useFormDraft>;
 
+// Se monta dentro de la sección identificada por la operación y el registro.
+// Los campos nativos conservan sus valores iniciales aunque se quite la copia.
+export function DraftDefaults({ draft, children }: {
+  draft: FormDraft; children: (fields: Fields) => ReactNode;
+}) {
+  const [initial] = useState(() => draft.saved ?? {});
+  return children(initial);
+}
+
 // Leer únicamente campos de texto nombrados por el editor. No copiar ficheros ni controles de autenticación.
 export function textFields(form: HTMLFormElement | null, ...names: string[]): Fields {
   const values: Fields = {};

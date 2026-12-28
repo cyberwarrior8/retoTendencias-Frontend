@@ -1,4 +1,4 @@
-import { SaveForLater, textFields, useFormDraft, useLastForm } from "../../../shared/ui/FormDraft";
+import { DraftDefaults, SaveForLater, textFields, useFormDraft, useLastForm } from "../../../shared/ui/FormDraft";
 import { useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import { usePortal } from "../../../shared/auth/context";
@@ -31,6 +31,11 @@ export function ClassificationEditor({ service, catalog, year, done }: Props) {
 
   async function save(form: HTMLFormElement) {
     if (busy) return;
+    const expired = Array.from(form.querySelectorAll("select")).find(input => input.selectedOptions[0]?.disabled);
+    if (expired) {
+      expired.focus();
+      return fail("Una opción ya no está vigente. Revisa la selección antes de guardar.");
+    }
     const fields = new FormData(form);
     const value = (field: string) => String(fields.get(field) ?? "").trim();
     const body = combo ? {
@@ -63,11 +68,14 @@ export function ClassificationEditor({ service, catalog, year, done }: Props) {
     show(true);
   }
 
-  function field(type: Kind, fieldName: string, selected?: string | null) {
+  function field(type: Kind, fieldName: string, id?: string | null) {
+    const choices = items(type);
     return <label key={type}>{labels[type]}
-      <WrappedSelect required={type !== "proyecto"} name={fieldName} defaultValue={copy.saved?.[fieldName] ?? selected ?? ""}>
+      <WrappedSelect required={type !== "proyecto"} name={fieldName} defaultValue={id ?? ""}>
         <option value="">{type === "proyecto" ? "Sin proyecto" : "Selecciona una opción"}</option>
-        {items(type).map(row => <option key={row.id} value={row.id}>{hierarchy(catalog.items, row)}</option>)}
+        {id && !choices.some(row => row.id === id) &&
+          <option value={id} disabled>Sin vigencia. Vuelve a elegir</option>}
+        {choices.map(row => <option key={row.id} value={row.id}>{hierarchy(catalog.items, row)}</option>)}
       </WrappedSelect>
     </label>;
   }
@@ -75,7 +83,6 @@ export function ClassificationEditor({ service, catalog, year, done }: Props) {
     <div className="toolbar"><h3>Administrar clasificadores</h3>
       <button onClick={openEditor}>Gestionar clasificadores</button>
     </div>
-    <small>Cada cambio crea una versión.</small>
     {open && <Dialog title={"Clasificadores " + year.anio} close={() => { if (!busy) show(false); }}>
       <form onSubmit={event => { event.preventDefault(); void save(event.currentTarget); }}>
         <fieldset disabled={busy} className="budget-editor">
@@ -95,17 +102,22 @@ export function ClassificationEditor({ service, catalog, year, done }: Props) {
             </option>) : items(kind).map(row => <option key={row.id} value={row.id}>{hierarchy(catalog.items, row)}</option>)}
           </WrappedSelect></label>
           <div key={kind + "/" + target} className="budget-filters">
-            {combo ? <>
-              <label>Auxiliar del catálogo<WrappedSelect name="auxiliar" defaultValue={copy.saved?.auxiliar ?? link?.codigoAuxiliar ?? ""} required>
-                <option value="">Selecciona un auxiliar</option>
-                {catalog.auxiliaries.map(a => <option key={a.codigo} value={a.codigo}>{name(a)}</option>)}
-              </WrappedSelect></label>
-              {parts.map(type => field(type, type, link?.[`${type}Id`]))}
-            </> : <>
-              <label>Código<input name="codigo" placeholder="Ej. A01" required maxLength={100} pattern="\S+" defaultValue={copy.saved?.codigo ?? current?.codigo} /></label>
-              <label>Nombre<input name="nombre" required maxLength={200} defaultValue={copy.saved?.nombre ?? current?.nombre} /></label>
-              {parent && field(parent, "padre", current?.padreId)}
-            </>}
+            <DraftDefaults draft={copy}>{initial => {
+              const auxiliary = initial.auxiliar ?? link?.codigoAuxiliar ?? "";
+              return combo ? <>
+                <label>Auxiliar del catálogo<WrappedSelect name="auxiliar" defaultValue={auxiliary} required>
+                  <option value="">Selecciona un auxiliar</option>
+                  {auxiliary && !catalog.auxiliaries.some(row => row.codigo === auxiliary) &&
+                    <option value={auxiliary} disabled>Sin vigencia. Vuelve a elegir</option>}
+                  {catalog.auxiliaries.map(a => <option key={a.codigo} value={a.codigo}>{name(a)}</option>)}
+                </WrappedSelect></label>
+                {parts.map(type => field(type, type, initial[type] ?? link?.[`${type}Id`]))}
+              </> : <>
+                <label>Código<input name="codigo" placeholder="Ej. A01" required maxLength={100} pattern="\S+" defaultValue={initial.codigo ?? current?.codigo} /></label>
+                <label>Nombre<input name="nombre" required maxLength={200} defaultValue={initial.nombre ?? current?.nombre} /></label>
+                {parent && field(parent, "padre", initial.padre ?? current?.padreId)}
+              </>;
+            }}</DraftDefaults>
           </div>
           {error && <p role="alert">{error}</p>}
           <div className="actions">
