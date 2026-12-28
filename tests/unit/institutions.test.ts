@@ -117,6 +117,8 @@ it("editar región conserva valores anidados y precisión sin interpretar el est
   expect(field.change("Oeste").replace(/\s/g, "")).toBe(source.replace("Este", "Oeste"));
   expect(field.change("").replace(/\s/g, "")).toBe(source.replace(',"region":"Este"', ''));
   expect(regionField("{}")?.value).toBe("");
+  const full = Object.fromEntries(Array.from({ length: 50 }, (_, i) => [i, "x"]));
+  expect(regionField(JSON.stringify(full))?.full).toBe(true);
   for (const invalid of ["[1]", "{", '{"region":null}', '{"region":{"zona":1}}', '{"region":"a\\nb"}'])
     expect(regionField(invalid)).toBeUndefined();
 });

@@ -334,6 +334,7 @@ test("01 · primer administrador sin departamento, reanudación y cambio obligat
 });
 
 test("administración · alta con región sin escribir JSON y recuperación de un error técnico", async ({ page }) => {
+  test.skip(!process.env.PLATFORM, "Requiere el operador de BE-01-02");
   const key = "ZONA" + Date.now();
   const row = page.getByRole("article").filter({ hasText: key });
   const region = page.getByLabel("Región (opcional)");
@@ -347,6 +348,8 @@ test("administración · alta con región sin escribir JSON y recuperación de u
   await page.getByLabel("Dominio").fill(key.toLowerCase() + ".example.invalid");
   await page.getByLabel("Ejercicio fiscal").fill("2026");
   await expect(technical).toBeHidden();
+  await region.fill("z".repeat(501));
+  await expect(region).toHaveValue("z".repeat(500));
   await region.fill("Centro");
   await save.click();
   await expect(row).toContainText("Activa");
@@ -355,6 +358,8 @@ test("administración · alta con región sin escribir JSON y recuperación de u
   await expect(region).toHaveValue("Centro");
   const toggle = page.getByText("Datos técnicos", { exact: true });
   await toggle.click();
+  const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(audit.violations.map(v => v.id)).toEqual([]);
   await technical.fill("{");
   await toggle.click();
   await save.click();

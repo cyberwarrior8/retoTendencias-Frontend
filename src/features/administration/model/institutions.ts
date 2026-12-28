@@ -11,6 +11,7 @@ export function regionField(source: string) {
     if (region !== undefined && (typeof region !== "string" || /[\r\n]/.test(region))) return;
     return {
       value: region ?? "",
+      full: region === undefined && Object.keys(data).length >= 50,
       change(value: string) {
         const next = { ...data };
         if (!value) delete next.region;
