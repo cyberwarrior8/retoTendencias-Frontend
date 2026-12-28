@@ -82,6 +82,7 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
 
   async function choose(nextYear?: string, nextPeriod?: string) {
     const signal = begin("Consultando periodos y elegibilidad…");
+    let target: [string?, string?] = [nextYear, nextPeriod];
     retrySelection.current = null;
     const samePeriod = !!preview && nextYear === year && nextPeriod === period;
     clearOperation();
@@ -118,14 +119,15 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
         setPeriod("");
         return;
       }
+      target = [fiscal.ejercicioId, pick.periodoId];
       setPeriod(pick.periodoId);
       const data = await consolidation(api, pick, signal).preview();
       if (!signal.aborted) setPreview(data);
     } catch {
       if (!signal.aborted) {
         setPreview(undefined);
-        // El calendario puede fallar después de fijar el año y antes de leer el periodo guardado.
-        retrySelection.current = [nextYear, nextPeriod];
+        // Conservar el periodo resuelto aunque se elimine la copia antes del reintento.
+        retrySelection.current = target;
         setError("No se pudo consultar el periodo. Vuelve a actualizar la elegibilidad.");
       }
     } finally {

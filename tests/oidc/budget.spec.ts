@@ -147,7 +147,8 @@ test("al desaparecer el departamento guardado no se consultan los saldos de otro
   await page.route("**/api/v1/presupuesto", async route => {
     const response = await route.fetch();
     const data = await response.json();
-    data.departamentos = data.departamentos.filter((d: { departamentoId: number }) => d.departamentoId !== 12);
+    // Tras el cambio de ámbito solo queda el departamento 11.
+    data.departamentos = data.departamentos.filter((d: { departamentoId: number }) => d.departamentoId === 11);
     await route.fulfill({ response, json: data });
   });
   const queries: string[] = [];

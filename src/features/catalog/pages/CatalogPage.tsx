@@ -98,9 +98,14 @@ export function CatalogPage() {
     }
   }
   const term = catalogTerm(criteria.texto);
+  const retry = failure && term === query.texto && criteria.fecha === query.fecha &&
+    criteria.vista === query.vista && criteria.estado === query.estado;
   const filterForm = <form className="catalog-filters" onSubmit={event => {
       event.preventDefault();
-      refresh({ ...criteria, texto: term ?? criteria.texto, pagina: 1 });
+      if (retry) {
+        fail(false);
+        search({ ...query });
+      } else refresh({ ...criteria, texto: term ?? criteria.texto, pagina: 1 });
     }}>
       <label>Buscar por código o nombre<input name="texto" type="search" value={criteria.texto} maxLength={200}
         aria-invalid={term === null} aria-describedby={term === null ? "catalog-term-error" : undefined}
@@ -117,7 +122,7 @@ export function CatalogPage() {
         <option value="">Todos</option><option value="ACTIVO">Activo</option><option value="INACTIVO">Inactivo</option>
       </select></label>
       <div className="actions">
-        <button><SymbolIcon name="search" />Buscar</button>
+        <button><SymbolIcon name="search" />{retry ? "Reintentar consulta" : "Buscar"}</button>
         <SaveQuery name="filtros del catálogo" draft={filters}
           fields={{ texto: term ?? criteria.texto, fecha: criteria.fecha, vista: criteria.vista, estado: criteria.estado }} />
         <button type="button" className="link" onClick={() => refresh(initial)}>Limpiar filtros</button>
@@ -136,7 +141,6 @@ export function CatalogPage() {
     </div>}
     {editable && manage ? <ReferencesEditor initialKind={manage} close={() => { administer(undefined); refresh(query); }} /> : catalogTerm(query.texto) === null ? filterForm : failure ? <>
       <p role="alert">No se pudo consultar el catálogo. Revisa la conexión o los filtros.</p>
-      <button onClick={() => { fail(false); search({ ...query }); }}>Reintentar consulta</button>
       {filterForm}
     </> : !page || !refs ? <p role="status">Consultando catálogo…</p> : mode ? <>
       {issue && <div role="alert">
@@ -172,36 +176,38 @@ export function CatalogPage() {
           </button>)}</div>
       </section>}
       {filterForm}
-      <p role="status">{page.total} {page.total === "1" ? "resultado" : "resultados"}. Vigencia al {page.fecha}
-        {query.vista === "historial" && ". Incluye revisiones históricas y futuras."}</p>
-      {!page.items.length && <p>No hay insumos con estos filtros. Prueba otra fecha o consulta el historial.</p>}
-      {page.items.map(row => <article key={row.codigo + "/" + row.revision}>
-        <div className="toolbar">
-          <div>
-            <small>{row.codigo}</small><small>Revisión {row.revision} {row.estado}</small>
-            <h3>{row.nombre}</h3>
+      {term !== null && <>
+        <p role="status">{page.total} {page.total === "1" ? "resultado" : "resultados"}. Vigencia al {page.fecha}
+          {query.vista === "historial" && ". Incluye revisiones históricas y futuras."}</p>
+        {!page.items.length && <p>No hay insumos con estos filtros. Prueba otra fecha o consulta el historial.</p>}
+        {page.items.map(row => <article key={row.codigo + "/" + row.revision}>
+          <div className="toolbar">
+            <div>
+              <small>{row.codigo}</small><small>Revisión {row.revision} {row.estado}</small>
+              <h3>{row.nombre}</h3>
+            </div>
+            <strong>{row.precioReferencia} {page.moneda}</strong>
           </div>
-          <strong>{row.precioReferencia} {page.moneda}</strong>
-        </div>
-        {row.descripcionTecnica && <p>{row.descripcionTecnica}</p>}
-        <dl>
-          <div><dt>UNSPSC</dt><dd>{name(refs.unspsc, row.codigoUnspsc)}</dd></div>
-          <div><dt>Auxiliar</dt><dd>{name(refs.auxiliares, row.codigoAuxiliar)}</dd></div>
-          <div><dt>Unidad</dt><dd>{name(refs.unidades, row.codigoUnidad)}</dd></div>
-        </dl>
-        <div className="toolbar">
-          <span>{row.vigente ? "Vigente" : "No vigente"}. Fecha de efecto {row.vigenteDesde}</span>
-          {editable && (row.revision === row.revisionActual
-            ? <button onClick={() => open(row)}>Editar {row.codigo}</button>
-            : <small>Para editar, abre la revisión {row.revisionActual} en el historial.</small>)}
-        </div>
-      </article>)}
-      {BigInt(page.total) > 20n && <div className="pager">
-        <button disabled={query.pagina <= 1} onClick={() => refresh({ ...query, pagina: query.pagina - 1 })}>Anterior</button>
-        Página {query.pagina}
-        <button disabled={BigInt(query.pagina * 20) >= BigInt(page.total)}
-          onClick={() => refresh({ ...query, pagina: query.pagina + 1 })}>Siguiente</button>
-      </div>}
+          {row.descripcionTecnica && <p>{row.descripcionTecnica}</p>}
+          <dl>
+            <div><dt>UNSPSC</dt><dd>{name(refs.unspsc, row.codigoUnspsc)}</dd></div>
+            <div><dt>Auxiliar</dt><dd>{name(refs.auxiliares, row.codigoAuxiliar)}</dd></div>
+            <div><dt>Unidad</dt><dd>{name(refs.unidades, row.codigoUnidad)}</dd></div>
+          </dl>
+          <div className="toolbar">
+            <span>{row.vigente ? "Vigente" : "No vigente"}. Fecha de efecto {row.vigenteDesde}</span>
+            {editable && (row.revision === row.revisionActual
+              ? <button onClick={() => open(row)}>Editar {row.codigo}</button>
+              : <small>Para editar, abre la revisión {row.revisionActual} en el historial.</small>)}
+          </div>
+        </article>)}
+        {BigInt(page.total) > 20n && <div className="pager">
+          <button disabled={query.pagina <= 1} onClick={() => refresh({ ...query, pagina: query.pagina - 1 })}>Anterior</button>
+          Página {query.pagina}
+          <button disabled={BigInt(query.pagina * 20) >= BigInt(page.total)}
+            onClick={() => refresh({ ...query, pagina: query.pagina + 1 })}>Siguiente</button>
+        </div>}
+      </>}
     </>}
   </section>;
 }
