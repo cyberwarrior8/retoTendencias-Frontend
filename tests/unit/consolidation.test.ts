@@ -55,6 +55,10 @@ test("la elegibilidad exige aprobación presupuestaria", () => {
     estado: "aprobado_area", numeroLineas: 2, elegible: false, montoAnual: null };
   const input = { ...scope, estadoPeriodo: "cerrado", revisionPeriodo: 1, requerimientos: [row] };
   expect(readPreview(input, scope).requerimientos[0].elegible).toBe(false);
+  for (const estadoPeriodo of ["abierto", "suspendido", "cerrado", "programado"])
+    expect(readPreview({ ...input, estadoPeriodo }, scope).estadoPeriodo).toBe(estadoPeriodo);
+  for (const estadoPeriodo of ["cancelado", "__proto__", null])
+    expect(() => readPreview({ ...input, estadoPeriodo }, scope)).toThrow();
   expect(() => readPreview({ ...input, requerimientos: [{ ...row, elegible: true, montoAnual: "5.00" }] }, scope))
     .toThrow();
 });

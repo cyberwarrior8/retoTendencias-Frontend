@@ -2,7 +2,7 @@ import type { components } from "../../../shared/api/contract/openapi";
 import { id } from "../../../shared/api/contract/id";
 import { parseExact } from "../../../shared/api/contract/numbers";
 import type { ApiClient } from "../../../shared/api/client";
-import type { Period } from "../../periods";
+import { isPeriodState, type Period } from "../../periods/api/periods";
 import { cents, count, identity, key, optional, quarter, requireValue, stamp, text, uuid } from "./values";
 
 type Schema = components["schemas"];
@@ -18,7 +18,7 @@ const states = ["borrador", "en_revision", "observado", "corregido", "aprobado_a
 export function readPreview(value: unknown, period: Scope) {
   const data = value as Schema["ElegibilidadPlan"];
   requireValue(key(data?.periodoId) === period.periodoId && key(data.ejercicioId) === period.ejercicioId &&
-    data.moneda === period.moneda && ["programado", "abierto", "suspendido", "cerrado"].includes(data.estadoPeriodo) &&
+    data.moneda === period.moneda && isPeriodState(data.estadoPeriodo) &&
     Array.isArray(data.requerimientos));
   const ids = new Set<string>();
   const requerimientos = data.requerimientos.map(row => {

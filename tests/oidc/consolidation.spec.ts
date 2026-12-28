@@ -154,6 +154,70 @@ test("una ejecución en curso o con origen contradictorio no se presenta como ve
   expect(commands[1]).toEqual(commands[0]);
 });
 
+test("el periodo coincide con el calendario y la elegibilidad prevalece al cambiar el estado", async ({ page }, info) => {
+  const eligible = page.waitForResponse(r => r.url().endsWith("/consolidaciones/elegibilidad"));
+  await page.goto("/#consolidacion");
+  await access(page, "admin-a", "ADMIN_A");
+  const actual = await (await eligible).json();
+  const period = page.getByRole("combobox", { name: "Periodo", exact: true });
+  const year = page.getByRole("combobox", { name: "Ejercicio fiscal", exact: true });
+  const generate = page.getByRole("button", { name: "Generar consolidado" });
+  await expect(generate).toBeEnabled();
+  const fiscal = Number((await year.locator("option:checked").innerText()).split(" ")[0]);
+  const dates = "01/01/" + fiscal + " – 31/12/" + fiscal;
+  await expect(period.locator("option:checked")).toHaveText(dates + " (Abierto)");
+  await page.getByRole("link", { name: "Periodos", exact: true }).click();
+  await expect(page.getByRole("article", { name: dates, exact: true })).toContainText("Abierto");
+
+  // Conservar la vista previa real y simular los cambios de calendario sin tocar el reloj del servidor.
+  const rows = [
+    { periodoId: 71, desde: (fiscal - 1) + "-12-20", hasta: fiscal + "-01-15", estado: "cerrado" },
+    { periodoId: 72, desde: fiscal + "-02-01", hasta: fiscal + "-02-27", estado: "abierto" },
+    { periodoId: 73, desde: fiscal + "-03-01", hasta: fiscal + "-03-15", estado: "programado" },
+  ];
+  let empty = false;
+  let current = "suspendido";
+  await page.route("**/api/v1/periodos?ejercicioId=" + actual.ejercicioId, route => {
+    const json = empty ? [] : rows.map(row => ({
+      ...row, ejercicioId: actual.ejercicioId, anio: fiscal, moneda: actual.moneda, tenantId: 101, revision: 1,
+      zonaHoraria: "America/Santo_Domingo", enPlazo: row.estado === "abierto", admiteCaptura: row.estado === "abierto",
+      acciones: row.estado === "abierto" ? ["suspender"] : [],
+    }));
+    return route.fulfill({ json });
+  });
+  await page.route("**/periodos/*/consolidaciones/elegibilidad", route => {
+    const periodoId = Number(new URL(route.request().url()).pathname.split("/").at(-3));
+    const row = rows.find(p => p.periodoId === periodoId)!;
+    return route.fulfill({ json: { ...actual, periodoId, revisionPeriodo: 2,
+      estadoPeriodo: periodoId === 72 ? current : row.estado } });
+  });
+  await page.getByRole("link", { name: "Consolidación", exact: true }).click();
+  await expect(period.locator("option:checked")).toHaveText("20/12/" + (fiscal - 1) + " – 15/01/" + fiscal + " (Cerrado)");
+  await expect(generate).toBeEnabled();
+  await period.selectOption("73");
+  await expect(period.locator("option:checked")).toHaveText("01/03/" + fiscal + " – 15/03/" + fiscal + " (Programado)");
+  await expect(generate).toBeDisabled();
+  await period.selectOption("72");
+  const text = "01/02/" + fiscal + " – 27/02/" + fiscal;
+  await expect(period.locator("option:checked")).toHaveText(text + " (Suspendido)");
+  await expect(generate).toBeDisabled();
+  await page.setViewportSize({ width: 320, height: 720 });
+  const shown = page.locator(".wrapped-select").filter({ has: period }).locator("span[aria-hidden=true]");
+  await expect(shown).toHaveText(text + " (Suspendido)");
+  expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath("periodo-suspendido.png"), fullPage: true });
+  current = "abierto";
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(period.locator("option:checked")).toHaveText(text + " (Abierto)");
+  await expect(period).toHaveValue("72");
+  await expect(generate).toBeEnabled();
+  empty = true;
+  await page.getByText("Actualizar elegibilidad").click();
+  await expect(page.getByText("Selecciona un ejercicio con un periodo disponible.")).toBeVisible();
+  await expect(period).toBeDisabled();
+  await expect(generate).toHaveCount(0);
+});
+
 test("no genera un corte cuando solo quedan borradores", async ({ page }) => {
   await page.route("**/consolidaciones/elegibilidad", async route => {
     const response = await route.fetch();

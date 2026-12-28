@@ -1,4 +1,4 @@
-import { useFiscalRefresh } from "../../periods";
+import { interval, stateNames, useFiscalRefresh } from "../../periods";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
@@ -37,6 +37,12 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
   const focusResult = useRef(false);
   const pending = !!batch && !result?.version && result?.estado !== "fallido";
   const selected = periods.find(p => p.periodoId === period);
+  // La elegibilidad se consulta después del calendario y puede reflejar un cambio de estado.
+  function periodLabel(row: Period) {
+    const state = preview?.periodoId === row.periodoId && preview.ejercicioId === row.ejercicioId
+      ? preview.estadoPeriodo : row.estado;
+    return interval(row) + " (" + stateNames[state] + ")";
+  }
   const eligible = preview?.requerimientos.some(row => row.elegible);
   const ready = !!preview && ["abierto", "cerrado"].includes(preview.estadoPeriodo) && !!eligible;
 
@@ -180,7 +186,7 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
           <WrappedSelect disabled={!!busy || pending || !periods.length} value={period}
             onChange={e => void choose(year, e.target.value)}>
             {!period && <option value="">Sin selección</option>}
-            {periods.map(p => <option key={p.periodoId} value={p.periodoId}>{p.desde} – {p.hasta}</option>)}
+            {periods.map(p => <option key={p.periodoId} value={p.periodoId}>{periodLabel(p)}</option>)}
           </WrappedSelect>
         </label>
         <button disabled={!!busy || pending} onClick={() => void choose(year || undefined, period || undefined)}>
