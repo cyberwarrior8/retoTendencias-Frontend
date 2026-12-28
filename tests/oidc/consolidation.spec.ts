@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { components } from "../../src/shared/api/contract/openapi";
 import AxeBuilder from "@axe-core/playwright";
-import { access } from "./support";
+import { access, appearance } from "./support";
 
 test.skip(process.env.PACC_CONSOLIDACION_DEMO !== "1", "Usar el ensayo aislado de FE-05-03");
 
@@ -89,7 +89,7 @@ test("recupera el resultado del corte y concilia cada aporte sin repetir la vers
   expect(await (await read).json()).toEqual(original.version);
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
+  await appearance(page, "dark");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath("version.png"), fullPage: true });
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { access } from "./support";
+import { access, appearance } from "./support";
 
 // Los recorridos con efectos sobre el proveedor solo se habilitan para un entorno desechable.
 const mode = process.env.PACC_USERS_DEMO;
@@ -131,7 +131,7 @@ test("RF-002 y RF-003 · la cuenta con clave temporal guarda el acceso inicial s
   await page.evaluate(() => window.scrollTo(0, 0));
   await inspect(page, info, "invitacion-con-permisos");
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
+  await appearance(page, "dark");
   await inspect(page, info, "invitacion-movil");
   const result = page.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith("/usuarios"));
   const preparation = page.waitForRequest(r => r.url().endsWith("/usuarios/clave"));
@@ -190,7 +190,7 @@ test("asigna, edita y retira el acceso de una cuenta pendiente sin emitir otra c
   await expect(detail).toContainText("Consultar requerimientos");
   await inspect(page, info, "invitado-con-acceso");
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
+  await appearance(page, "dark");
   await button("Editar rol y permisos").click();
   await expect(role).toHaveValue("planificador");
   await inspect(page, info, "editar-acceso-inicial-movil");
@@ -300,7 +300,7 @@ test("RF-003 · cambiar rol, leer como consultor, retirar permisos y bloquear", 
   await page.getByRole("checkbox", { name: "Editar requerimientos", exact: true }).check();
   await expect(page.getByRole("checkbox", { name: "Consultar requerimientos", exact: true })).toBeChecked();
   await page.setViewportSize({ width: 320, height: 720 });
-  await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
+  await appearance(page, "dark");
   await inspect(page, info, "permisos-movil");
   for (const check of await page.getByRole("checkbox").all()) await check.check();
   await button("Guardar permisos").click();

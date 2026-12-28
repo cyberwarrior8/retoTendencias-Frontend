@@ -1,4 +1,4 @@
-import { ThemePicker } from "../../shared/theme/ThemePicker";
+import { ThemePicker, useThemePreference } from "../../shared/theme/ThemePicker";
 import { Brand } from "../../shared/ui/Symbol";
 import { Navigation } from "./Navigation";
 import { useEffect, useRef, useState } from "react";
@@ -45,6 +45,7 @@ export function Workspace({
 }: {
   read: (scope: Scope, corrections: boolean) => Item[];
 }) {
+  const preference = useThemePreference();
   const [scope, update] = useState<Scope>({
     institution: "Instituto Norte",
     year: "2026",
@@ -90,7 +91,7 @@ export function Workspace({
       </a>
       <header className="demo-header">
         <Brand />
-        <ThemePicker />
+        <ThemePicker preference={preference} />
         {(Object.keys(choices) as (keyof Scope)[]).map((key) => (
           <label key={key}>
             {captions[key]}

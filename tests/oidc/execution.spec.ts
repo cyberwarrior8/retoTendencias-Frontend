@@ -1,6 +1,6 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { access } from "./support";
+import { access, appearance } from "./support";
 
 test.skip(process.env.PACC_EJECUCION_DEMO !== "1", "Utilizar tests/fixtures/ejecucion.py");
 
@@ -147,7 +147,7 @@ test.describe("FE-06-02 · ESC-034", () => {
   test("consulta móvil sin registro y cambio de institución", async ({ page }, info) => {
     await page.setViewportSize({ width: 320, height: 760 });
     await login(page, "presupuesto-a", "READER");
-    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
+    await appearance(page, "dark");
     await expect(page.getByText("Solo consulta", { exact: true })).toBeVisible();
     await expect(entry(page, "Factura FAC-2")).toContainText("Disponible 1.51 DOP");
     await expect(page.getByRole("button", { name: /^Registrar / })).toHaveCount(0);

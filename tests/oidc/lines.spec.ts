@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { access } from "./support";
+import { access, appearance } from "./support";
 
 const endpoint = "**/api/v1/requerimientos/*/";
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -136,7 +136,7 @@ test.describe("Detalle y envío en base desechable", () => {
     await expect(page.locator(".line-total")).toContainText("20.03 DOP");
     await inspect(page, info, "detalle");
     await page.setViewportSize({ width: 320, height: 720 });
-    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
+    await appearance(page, "dark");
     await price.fill("10.02");
     await save.click();
     await expect(page.getByRole("status")).toContainText("Revisión 3");

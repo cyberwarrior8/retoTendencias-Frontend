@@ -1,6 +1,6 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { access } from "./support";
+import { access, appearance } from "./support";
 
 const route = "**/api/v1/auditoria?*";
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -97,7 +97,7 @@ test.describe("Auditoría institucional en una base desechable", () => {
       expect(url.searchParams.has("tenantId")).toBe(false);
     }
     await page.setViewportSize({ width: 320, height: 840 });
-    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
+    await appearance(page, "dark");
     await expect(records(page)).toContainText("9007199254740993");
     await inspect(page, info, "movil");
     await detail(page).click();

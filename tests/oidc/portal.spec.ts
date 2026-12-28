@@ -1,6 +1,6 @@
 import { test, expect, type Locator } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { access } from "./support";
+import { access, appearance } from "./support";
 
 const reports = process.env.PACC_UI_REPORTES === "1";
 test.skip(!reports && process.env.PACC_ENTRADAS !== "1", "Ejecutar tests/fixtures/entradas.py o interfaz.py");
@@ -29,7 +29,7 @@ for (const { user, key, expected } of accounts) {
     test.setTimeout(120_000);
     await page.goto(user === "plataforma" ? "/plataforma" : "/");
     await access(page, user, key);
-    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("system");
+    await appearance(page, "system");
     const menu = page.getByRole("navigation", { name: "Principal" });
     const links = await menu.getByRole("link").all();
     const sections = await menu.locator("a").evaluateAll(items => items.map(a => a.getAttribute("href")?.slice(1)));
@@ -125,7 +125,7 @@ if (!reports) {
     test("Los formularios de " + user + " admiten texto ampliado y teclado", async ({ page }) => {
       await page.goto(user === "plataforma" ? "/plataforma" : "/");
       await access(page, user, key);
-      await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("system");
+      await appearance(page, "system");
       for (const [id, action] of forms) {
         await page.locator('nav a[href="#' + id + '"]').press("Enter");
         await page.getByRole("button", { name: action, exact: true }).press("Enter");

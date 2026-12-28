@@ -120,14 +120,6 @@ header {
 header strong { margin-right: auto; }
 .portal-context { text-align: right; margin-right: 12px; }
 .portal-context small::first-letter { text-transform: uppercase; }
-.session-tools, .session-tools button { display: flex; align-items: center; gap: 8px; }
-.session-tools { flex-wrap: wrap; }
-.session-tools button {
-  justify-content: center;
-  border: 0;
-  background: var(--bg);
-  font-size: var(--subhead);
-}
 .theme-picker { min-width: 0; max-width: 100%; }
 .theme-control { position: relative; width: fit-content; max-width: 100%; }
 .theme-control .symbol {
@@ -153,7 +145,7 @@ header strong { margin-right: auto; }
   .theme-control select { border-color: var(--ink); }
 }
 @media (max-width: 600px) {
-  .portal-header .theme-picker { order: -1; }
+  .portal-header .settings-link { order: -1; }
   .portal-header .brand { order: -2; }
   .portal-header .portal-context { flex-basis: 100%; text-align: start; }
   .theme-control select { font-size: var(--small); }
@@ -262,14 +254,14 @@ button:active:enabled, .modules a:active, summary:active {
 .layout button.link.error { color: var(--danger); }
 .layout button.link:disabled { color: var(--secondary); }
 @media (prefers-reduced-motion: no-preference) {
-  .layout :is(a, button, summary), .session-tools button { transition: opacity 100ms cubic-bezier(.2,.8,.2,1); }
+  .layout :is(a, button, summary), .settings-link { transition: opacity 100ms cubic-bezier(.2,.8,.2,1); }
 }
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 @media (pointer: coarse) {
-  .layout :is(button.primary, .actions button), .session-tools button { border-radius: var(--capsule); }
+  .layout :is(button.primary, .actions button), .settings-link { border-radius: var(--capsule); }
 }
 .skip {
   position: absolute;
@@ -431,7 +423,7 @@ dialog {
 dialog::backdrop { background: rgb(10 16 28 / 42%); }
 dialog > h2 { margin-bottom: 16px; }
 @media (prefers-contrast: more), (forced-colors: active) {
-  .surface, .notice, dialog, .modules a[aria-current], .session-tools button, .layout button:not(.link), .badge {
+  .surface, .notice, dialog, .modules a[aria-current], .settings-link, .layout button:not(.link), .badge {
     border: 1px solid currentColor;
   }
 }

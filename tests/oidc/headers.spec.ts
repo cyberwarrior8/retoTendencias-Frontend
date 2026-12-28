@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { access } from "./support";
+import { access, appearance } from "./support";
 
 const endpoint = "**/api/v1/requerimientos";
 const options = endpoint + "/opciones";
@@ -103,7 +103,7 @@ test.describe("Cabeceras en una base desechable", () => {
     await expect(owner).toHaveValue(responsible);
     await expect(fund).toHaveValue(selectedFund);
     await expect(project).toHaveValue(selectedProject);
-    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
+    await appearance(page, "dark");
     await inspect(page, info, "edicion-movil");
 
     const context = await browser.newContext();

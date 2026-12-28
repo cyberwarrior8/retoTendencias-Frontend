@@ -1,0 +1,37 @@
+.portal-header .settings-link {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
+  min-height: 44px;
+  border-radius: var(--capsule);
+  color: var(--ink);
+  background: var(--bg);
+}
+.settings-link .symbol { width: 22px; height: 22px; }
+.portal-header .settings-link:is(:hover, [aria-current]) {
+  color: var(--accent);
+  background: var(--tint);
+}
+.account-settings { max-width: 48rem; }
+.account-settings .surface { padding-block: 0; }
+.preference-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 24px;
+  align-items: center;
+  padding-block: var(--inset);
+}
+.preference-row + .preference-row { border-top: 1px solid var(--line); }
+.preference-row h2 { font-size: var(--title); margin: 0; }
+.preference-row p { margin: 4px 0 0; color: var(--secondary); max-width: 44ch; }
+.account-settings button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.account-settings > button { margin-top: 12px; }
+.preference-row .theme-control { width: 100%; }
+.preference-row .theme-control select { width: 100%; border-color: var(--edge); }
+@media (max-width: 720px) {
+  .preference-row { grid-template-columns: minmax(0, 1fr); }
+  .preference-row button { width: 100%; }
+}
+@media (forced-colors: active) {
+  .portal-header .settings-link { border: 1px solid LinkText; }
+}

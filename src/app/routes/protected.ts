@@ -45,11 +45,14 @@ export function navigation(
       (department === null && permissions.includes(permission));
     return permissions.includes(permission) || (id === "usuarios" && permissions.includes("usuarios.consultar"));
   });
-  const current = menu.find(({ id }) => "#" + id === (hash || "#inicio"));
+  const current = hash === "#configuracion" && permissions.includes("sesion.consultar")
+    ? { id: "configuracion", label: "Configuración", permission: "sesion.consultar" } as const
+    : menu.find(({ id }) => "#" + id === (hash || "#inicio"));
   return { menu, current };
 }
 
 export function destination(hash: unknown) {
+  if (hash === "#configuracion") return hash;
   return typeof hash === "string" && sections.some(({ id }) => "#" + id === hash)
     ? hash : "#inicio";
 }

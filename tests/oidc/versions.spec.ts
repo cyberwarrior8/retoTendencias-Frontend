@@ -1,6 +1,6 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { access } from "./support";
+import { access, appearance } from "./support";
 
 test.skip(process.env.PACC_VERSIONES_DEMO !== "1", "Utilizar tests/fixtures/versiones.py");
 const v1 = process.env.PACC_FIRST!;
@@ -135,7 +135,7 @@ test.describe("FE-05-04 · vigencia del plan", () => {
       await expect(record(other)).toContainText("Aprobada por autoridad. Revisión 2");
       await expect(button(other, "Aprobar versión")).toHaveCount(0);
       await page.setViewportSize({ width: 320, height: 760 });
-      await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
+      await appearance(page, "dark");
       await button(page, "Publicar internamente").click();
       await page.getByRole("textbox", { name: "Comentario opcional" }).fill("\u0085");
       await expect(page.getByRole("dialog")).toContainText("No se enviarán archivos");

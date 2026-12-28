@@ -17,7 +17,7 @@ const items: Record<Route, [number, Icon]> = {
 
 export function Navigation({ menu, current }: {
   menu: readonly { id: Route; label: string }[];
-  current?: Route;
+  current?: Route | "configuracion";
 }) {
   const navigation = useRef<HTMLDivElement>(null);
   const [expanded, expand] = useState(false);

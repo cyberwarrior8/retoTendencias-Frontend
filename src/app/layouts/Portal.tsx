@@ -1,5 +1,6 @@
 import { Dialog } from "../../shared/ui";
-import { ThemePicker } from "../../shared/theme/ThemePicker";
+import { Settings } from "./Settings";
+import { ThemePicker, useThemePreference } from "../../shared/theme/ThemePicker";
 import { Brand, SymbolIcon } from "../../shared/ui/Symbol";
 import { Navigation } from "./Navigation";
 import { Home } from "./Home";
@@ -13,7 +14,7 @@ import { AuditPage } from "../../features/audit";
 import { CorrectionsPage, Drafts } from "../../features/requisitions";
 import { ApprovalQueue } from "../../features/approvals";
 import { Notifications } from "../../features/notifications";
-import { navigation } from "../routes/protected";
+import { destination, navigation } from "../routes/protected";
 
 function PlanUnavailable() {
   return <p role="alert">No se pudo cargar el módulo de planes. Revisa la conexión y vuelve a cargar el portal.</p>;
@@ -58,12 +59,36 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
   const [hash, navigate] = useState(location.hash);
   const [period, setPeriod] = useState<Period>();
   const [warning, warn] = useState<string | null>(null);
-  const [leaving, confirmExit] = useState<"logout" | "change">();
-  function leave(action: "logout" | "change") {
-    if (warning || changesInRecord() || document.querySelector('#contenido [data-unsaved="true"]')) confirmExit(action);
-    else if (action === "logout") logout();
-    else changeAccount();
+  const preference = useThemePreference(session);
+  const [leaving, confirmExit] = useState(false);
+
+  function edited() {
+    return !!warning || changesInRecord() || !!document.querySelector('#contenido [data-unsaved="true"]');
   }
+
+  function openSettings() {
+    confirmExit(false);
+    if (hash === "#configuracion") {
+      heading.current?.focus();
+      return;
+    }
+    history.pushState({ paccFrom: destination(hash) }, "", "#configuracion");
+    navigate("#configuracion");
+  }
+
+  function previous() {
+    const from = history.state?.paccFrom;
+    return typeof from === "string" && from !== "#configuracion" && destination(from) === from ? from : undefined;
+  }
+
+  function back() {
+    if (previous()) history.back();
+    else {
+      history.replaceState(null, "", "#inicio");
+      navigate("#inicio");
+    }
+  }
+
   const heading = useRef<HTMLHeadingElement>(null);
   const platform = session.tenantId === "0";
   const { menu, current } = navigation(session.permisos, hash, platform, session.departamentoId, session.rol);
@@ -72,7 +97,9 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
     const entry = window.navigation?.currentEntry?.index;
     const changed = () => {
       if (location.hash === hash) return;
-      if (warning && !window.confirm(warning)) {
+      const settings = location.hash === "#configuracion";
+      if (settings ? edited() : warning && !window.confirm(warning)) {
+        if (settings) confirmExit(true);
         // Al cancelar Atrás/Adelante, restaurar la entrada sin perder el destino del historial.
         const current = window.navigation?.currentEntry?.index;
         if (entry != null && current != null && entry !== current) history.go(entry - current);
@@ -107,19 +134,20 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
           <small>{session.rol}</small>
           {period?.tenantId === session.tenantId && <small>Ejercicio seleccionado {period.anio}</small>}
         </div>
-        <ThemePicker session={session} />
-        <div className="session-tools">
-        <button onClick={() => leave("change")}><SymbolIcon name="swap" />Cambiar cuenta</button>
-        <button onClick={() => leave("logout")}><SymbolIcon name="exit" />Cerrar sesión</button>
-        </div>
+        <a className="settings-link" href="#configuracion" aria-label="Configuración" title="Configuración"
+          aria-current={current?.id === "configuracion" ? "page" : undefined}
+          onClick={event => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+            event.preventDefault();
+            if (edited()) confirmExit(true);
+            else openSettings();
+          }}><SymbolIcon name="settings" /></a>
       </header>
-      {leaving && <Dialog title={warning ? "Antes de salir" : "Tienes cambios sin guardar"} close={() => confirmExit(undefined)}>
+      {leaving && <Dialog title={warning ? "Antes de salir" : "Tienes cambios sin guardar"} close={() => confirmExit(false)}>
         <p>{warning ?? "Si sales, se perderán."}</p>
         <div className="actions">
-          <button type="button" onClick={() => confirmExit(undefined)}>Seguir editando</button>
-          <button type="button" className="danger" onClick={leaving === "logout" ? logout : changeAccount}>
-            {leaving === "logout" ? "Salir sin guardar" : "Descartar y continuar"}
-          </button>
+          <button type="button" onClick={() => confirmExit(false)}>Seguir editando</button>
+          <button type="button" className="danger" onClick={openSettings}>Descartar y continuar</button>
         </div>
       </Dialog>}
       <div className="layout">
@@ -131,6 +159,11 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
               <p>Tu perfil no tiene acceso a la página solicitada.</p>
               <a href="#inicio">Volver al inicio</a>
             </section>
+          ) : current.id === "configuracion" ? (
+            <Settings theme={<ThemePicker preference={preference} />} logout={logout} back={back} changeAccount={() => {
+              history.replaceState(null, "", previous() ?? "#inicio");
+              changeAccount();
+            }} />
           ) : current.id === "bandeja" ? (
             <ApprovalQueue warn={warn} refreshAccess={refresh} />
           ) : current.id === "catalogo" ? (
