@@ -3,12 +3,14 @@ import { completeAmount, displayQuantity } from "../../../shared/decimal";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Dialog } from "../../../shared/ui";
-import { command, quantified, stages, validate, type Command, type Execution, type Fields, type Target } from "../model/execution";
+import { command, quantified, stages, validate, type Command, type Execution, type Fields, type Stage, type Target } from "../model/execution";
 import { BalanceView } from "./ExecutionHistory";
 
-export type Pending = { sent: Command; retry?: boolean };
+export type Pending = { sent: Command; finish: () => void; retry?: boolean };
 type Props = {
   copy: FormDraft;
+  other?: Stage;
+  alternative?: FormDraft["saved"];
   warn: (message: string | null) => void;
   data: Execution;
   target: Target;
@@ -19,7 +21,9 @@ type Props = {
   submit: (sent: Command, lookup?: boolean) => void;
 };
 
-export function MovementDialog({ copy, warn, data, target, pending, busy, error, close, submit }: Props) {
+export function MovementDialog({ copy, other, alternative, warn, data, target, pending, busy, error, close, submit }: Props) {
+  const [accepted, accept] = useState<FormDraft["saved"]>();
+  const blocked = !!other && !!alternative && alternative !== accepted;
   const [fields, update] = useState<Fields>(() => ({
     numero: copy.saved?.numero ?? "", fecha: copy.saved?.fecha ?? "",
     importe: copy.saved?.importe ?? "", cantidad: quantified(target.tipo) ? copy.saved?.cantidad ?? "" : "",
@@ -80,11 +84,11 @@ export function MovementDialog({ copy, warn, data, target, pending, busy, error,
     <p>Origen <strong>{parent ? stages[parent.tipo] + " " + parent.numero : "SC-" + data.solicitudId}</strong>
       <small>Expediente {data.expedienteId}</small></p>
     <BalanceView data={data} origin={target.origenId} />
-    {parent?.tipo === "orden" && <p>La primera vinculación fija la vía para toda la orden, por contrato o recepción directa.</p>}
+    {other && !alternative && <p>La primera vinculación fija la vía para toda la orden, por contrato o recepción directa.</p>}
     {target.tipo === "pago" && <p>El registro documenta un pago. No se transfieren fondos desde el portal.</p>}
     <form noValidate onSubmit={e => {
       e.preventDefault();
-      if (disabled) return;
+      if (disabled || blocked) return;
       const invalid = validate(data, target, fields);
       setIssue(invalid);
       if (!invalid) {
@@ -119,6 +123,15 @@ export function MovementDialog({ copy, warn, data, target, pending, busy, error,
           </div>
         </>}
       </div>
+      {!pending && other && alternative && <div className="related-copies">
+        <p>Esta orden ya tiene una copia de {other === "contrato" ? "contrato" : "recepción directa"}.
+          Solo se puede usar una de las dos vías.</p>
+        <label>
+          <input type="checkbox" checked={!blocked} disabled={disabled}
+            onChange={event => accept(event.target.checked ? alternative : undefined)} />
+          Descartar esa copia al confirmar el registro
+        </label>
+      </div>}
       {pending && <small>Referencia {pending.sent.referenciaOperacion}</small>}
       {busy && <p role="status">{busy}</p>}
       {issue?.field === null && <p role="alert" className="error">{issue.message}</p>}
@@ -133,7 +146,7 @@ export function MovementDialog({ copy, warn, data, target, pending, busy, error,
           <button type="button" disabled={!!busy} onClick={() => submit(pending.sent, true)}>Consultar resultado</button>
           {pending.retry && <button type="button" className="primary" disabled={!!busy}
             onClick={() => submit(pending.sent)}>Reintentar la misma operación</button>}
-        </> : <button className="primary" disabled={disabled}>Confirmar registro</button>}
+        </> : <button className="primary" disabled={disabled || blocked}>Confirmar registro</button>}
       </div>
     </form>
   </Dialog>;

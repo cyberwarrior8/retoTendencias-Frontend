@@ -110,6 +110,11 @@ export function DocumentPanel({ file, warn, refreshAccess, back }: Props) {
     check(request);
     const attempt: Draft = { ...current, request, action: "lookup", checkedFile: !!current.file };
     edit(attempt);
+    // Una vez registrada, la vigencia se recupera del historial aunque fallen el PUT y la consulta.
+    // Al reanudar desde el historial no se toca una copia posterior del mismo documento.
+    const registered = () => {
+      if (copy.saved && (!current.request || !current.target || current.target.version)) copy.forget();
+    };
     let result: Entry | undefined;
     let problem: unknown;
     try {
@@ -120,6 +125,7 @@ export function DocumentPanel({ file, warn, refreshAccess, back }: Props) {
         if (["new", "restart", "register"].includes(current.action)) {
           wait("Registrando el intento…");
           result = await service.register(request);
+          registered();
         }
         if (!result || (result.estadoCarga === "pendiente" && !obsolete(result))) {
           wait("Enviando el archivo y verificando su huella…");
@@ -139,8 +145,10 @@ export function DocumentPanel({ file, warn, refreshAccess, back }: Props) {
     }
     if (!result) {
       wait("Consultando el intento por referencia…");
-      try { result = await service.lookup(request); }
-      catch {
+      try {
+        result = await service.lookup(request);
+        if (result) registered();
+      } catch {
         fail("No se pudo verificar el resultado. Consulta el intento antes de volver a enviar el archivo.");
         return;
       }
@@ -150,8 +158,6 @@ export function DocumentPanel({ file, warn, refreshAccess, back }: Props) {
       fail("No consta el intento en el expediente. Comprueba la referencia antes de continuar.");
       return;
     }
-    // El historial ya permite recuperar el intento. No generar otra carga al volver a abrir el formulario.
-    if (!current.request || !current.target || current.target.version) copy.forget();
     if (!result.version) {
       const next = recover(result);
       edit({ ...attempt, target: result, action: next.action });

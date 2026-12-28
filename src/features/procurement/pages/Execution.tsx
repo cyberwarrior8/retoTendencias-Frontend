@@ -29,10 +29,14 @@ export function Execution({ file, warn, refreshAccess, back }: Props) {
   const notice = useRef<HTMLParagraphElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const locked = useRef(false);
+  const closed = useRef<Pending | undefined>(undefined);
   const enabled = canStart(session);
   const balance = target && data?.balances.get(target.origenId);
-  const copy = useFormDraft(["movimiento", data?.expedienteId, data?.solicitudId, target?.tipo, target?.origenId],
-    balance && [available(balance), remaining(balance), ...balance.children].join("/"));
+  const revision = balance && [available(balance), remaining(balance), ...balance.children].join("/");
+  const other = target && balance?.origin?.tipo === "orden" && balance.children.includes(target.tipo)
+    ? balance.children.find(type => type !== target?.tipo) : undefined;
+  const copy = useFormDraft(["movimiento", data?.expedienteId, data?.solicitudId, target?.tipo, target?.origenId], revision);
+  const alternative = useFormDraft(["movimiento", data?.expedienteId, data?.solicitudId, other, target?.origenId], revision);
 
   useEffect(() => {
     if (busy || target) return;
@@ -46,7 +50,12 @@ export function Execution({ file, warn, refreshAccess, back }: Props) {
     fail("");
     report("");
     wait(sent && !lookup ? "Registrando documento…" : "Consultando ejecución…");
-    if (sent) track({ sent });
+    // Los reintentos conservan las copias concretas aceptadas antes del primer envío.
+    const finish = pending?.finish ?? (() => {
+      copy.forget();
+      if (other && alternative.saved) alternative.forget();
+    });
+    if (sent) track({ sent, finish });
     let received: Movement | undefined;
     let refused: string | undefined;
     try {
@@ -60,11 +69,15 @@ export function Execution({ file, warn, refreshAccess, back }: Props) {
         wait("Verificando el historial…");
       }
       const current = await service.read();
-      const saved = data && reconcile(data, current, sent, received);
+      const saved = data && reconcile(data, current, sent ?? closed.current?.sent, received);
       show(current);
-      if (!sent) return;
+      if (!sent) {
+        if (saved) closed.current?.finish();
+        closed.current = undefined;
+        return;
+      }
       if (saved && !refused) {
-        copy.forget();
+        finish();
         track(undefined);
         choose(undefined);
         report("Registro " + saved.registroId + " confirmado. " + stages[saved.tipo] + " " + saved.numero + ".");
@@ -72,7 +85,7 @@ export function Execution({ file, warn, refreshAccess, back }: Props) {
         track(undefined);
         fail(refused);
       } else {
-        track({ sent, retry: true });
+        track({ sent, finish, retry: true });
         fail("Aún no consta la referencia. Puedes consultar de nuevo o repetir exactamente la misma operación.");
       }
     } catch {
@@ -108,12 +121,15 @@ export function Execution({ file, warn, refreshAccess, back }: Props) {
     <PurchaseFile record={file} />
     {data && <ExecutionHistory data={data} disabled={!!busy || !!error && !target}
       select={enabled ? origin => { report(""); choose(origin); } : undefined} />}
-    {target && data && <MovementDialog copy={copy} warn={warn} target={target} data={data} pending={pending}
+    {target && data && <MovementDialog copy={copy} other={other} alternative={alternative.saved} warn={warn} target={target} data={data} pending={pending}
       busy={busy} error={error} submit={run} close={() => {
         choose(undefined);
         track(undefined);
         fail("");
-        if (pending) void run();
+        if (pending) {
+          closed.current = pending;
+          void run();
+        }
       }} />}
   </div>;
 }

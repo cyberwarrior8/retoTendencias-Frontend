@@ -13,10 +13,11 @@ export function PurchaseDialog({ copy, warn, choice, methods, send, close }: {
   warn: (message: string | null) => void;
   choice: Selection; methods: Method[]; send: (command: Intent) => void; close: () => void;
 }) {
-  const [selected, pick] = useState(() => methods.find(m => m.codigo === copy.saved?.modalidad)?.codigo ?? "");
+  const [selected, pick] = useState(() => copy.saved?.modalidad ?? "");
   const [error, fail] = useState("");
   const input = useRef<HTMLSelectElement>(null);
   const method = methods.find(m => m.codigo === selected);
+  const unavailable = !!selected && !method;
   const dirty = "line" in choice && selected !== (copy.saved?.modalidad ?? "");
   useLayoutEffect(() => {
     warn(dirty ? "Se perderá tu selección. ¿Quieres salir?" : null);
@@ -36,9 +37,10 @@ export function PurchaseDialog({ copy, warn, choice, methods, send, close }: {
         <p>{choice.line.rubro}, {requestContext(choice.line)} en T{choice.line.trimestre}</p>
         <References values={{ Periodo: choice.line.periodoId, Departamento: choice.line.departamentoId }} />
         <label>Modalidad de contratación
-          <WrappedSelect ref={input} value={selected} aria-required="true" aria-invalid={!!error}
+          <WrappedSelect ref={input} value={selected} aria-required="true" aria-invalid={!!error || unavailable}
             aria-describedby="method-info" onChange={e => { pick(e.target.value); fail(""); }}>
             <option value="">Selecciona una modalidad</option>
+            {unavailable && <option value={selected} disabled>{selected} - No disponible</option>}
             {methods.map(m => <option key={m.codigo} value={m.codigo}>{m.codigo} - {m.nombre}</option>)}
           </WrappedSelect>
         </label>
