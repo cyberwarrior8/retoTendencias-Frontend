@@ -1,3 +1,4 @@
+import { useRelatedCopies } from "./relatedCopies";
 import { SaveForLater, useFormDraft, useLastForm } from "../../../shared/ui/FormDraft";
 import { useFiscalRefresh } from "../../periods";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -17,16 +18,25 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
   const [refs, replace] = useState(options);
   const [source, edit] = useState(opened);
   const recent = useLastForm(["cabecera", null]);
-  const [scope] = useState(() => period ?? recent?.contexto ?? "");
-  const copy = useFormDraft(["cabecera", source?.requerimientoId, source ? null : scope], source?.revision);
+  const [scope] = useState(() => period ?? recent?.periodoId ?? initial(options).periodoId);
+  const originalCopy = useFormDraft(["cabecera", opened?.requerimientoId, opened ? null : scope], opened?.revision);
   const [draft, setDraft] = useState(() => {
     const result = opened ? values(opened) : initial(options, period);
     for (const key of fields) {
-      const saved = copy.saved?.[key];
+      const saved = originalCopy.saved?.[key];
       if (saved !== undefined && (!opened || !fixed(key))) result[key] = saved;
     }
     return result;
   });
+  const related = useRelatedCopies("cabecera", source?.requerimientoId, source?.revision);
+  const active = useFormDraft(["cabecera", source?.requerimientoId, source ? null : draft.periodoId], source?.revision);
+  // Al completar la primera selección de periodo se retira la copia sin periodo.
+  const moving = !source && !scope && !!draft.periodoId && !!originalCopy.saved;
+  const copy = moving ? {
+    ...active,
+    save: (data: Parameters<typeof active.save>[0]) => active.save(data) && originalCopy.forget(),
+    forget: () => active.forget() && originalCopy.forget(),
+  } : active;
   const [operation, wait] = useState<false | "read" | "write">(false);
   const busy = !!operation;
   const [issue, fail] = useState<Failure>();
@@ -114,6 +124,7 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
         return;
       }
       copy.forget();
+      related.confirmed();
       const latest = await service.detail(receipt.requerimientoId);
       if (BigInt(latest.revision) < BigInt(receipt.revision)) throw new Error("Revisión antigua");
       track(undefined);
@@ -173,7 +184,7 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
 
   return <form data-unsaved={!!warning} className="surface draft-editor" ref={form} noValidate onSubmit={event => {
     event.preventDefault();
-    if (pending || busy || stale || unavailable) return;
+    if (pending || busy || stale || unavailable || related.blocked) return;
     const invalid = validate(refs, draft);
     if (invalid) { report(""); fail(invalid); return; }
     void save(attempt(refs, draft, source));
@@ -183,14 +194,14 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
         {correction ? "Cabecera de la solicitud" : source ? "Cabecera del borrador" : "Nuevo requerimiento"}
       </h2>
       <button type="button" disabled={busy} onClick={() => {
-        if (!correction || !warning || window.confirm(warning)) close();
+        if (!warning || window.confirm(warning)) close();
       }}>{correction ? "Volver al expediente" : "Volver a borradores"}</button>
     </div>
     {source && <Summary row={source} />}
     {correction && <p>Guardar la cabecera deja la solicitud en Observado. Confirma la corrección desde el expediente.</p>}
     <p>{source ? "El ejercicio, el periodo y el departamento se conservan al editar."
       : "El ejercicio, el periodo y el departamento son obligatorios."} Completa los demás campos antes de enviar a revisión.</p>
-    {unavailable && <p className="error">El periodo ya no admite captura. Puedes consultar la cabecera.</p>}
+    {unavailable && !issue && <p className="error">El periodo ya no admite captura. Puedes consultar la cabecera.</p>}
     {!source && !refs.periodos.length && <p>No hay periodos abiertos dentro del plazo fiscal.</p>}
     {!source && !refs.departamentos.length && <p>No hay un departamento disponible para tu cuenta.</p>}
     {!!(issue || notice) && <p ref={feedback} tabIndex={-1} role={issue ? "alert" : "status"} className={issue ? "error" : ""}>
@@ -225,12 +236,13 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
           report("");
         }} />
     </fieldset>
+    {!stale && !pending && !busy && !unavailable && related.notice}
     {!stale && !pending && <div className="actions">
       {source && showDetail && <button type="button" disabled={busy || dirty}
         onClick={() => showDetail(source.requerimientoId)}>Detalle trimestral</button>}
       <button type="button" disabled={busy} onClick={() => reload()}>Actualizar opciones</button>
-      {!unavailable && <SaveForLater draft={copy} fields={{ ...draft, contexto: scope }} disabled={busy} leave={close} />}
-      {!unavailable && <button className="primary" disabled={busy || !refs.periodos.length || !refs.departamentos.length}>
+      {(!unavailable || dirty || copy.saved) && <SaveForLater draft={copy} fields={draft} disabled={busy} leave={close} />}
+      {!unavailable && <button className="primary" disabled={busy || related.blocked || !refs.periodos.length || !refs.departamentos.length}>
         {correction ? "Guardar cabecera" : "Guardar borrador"}
       </button>}
     </div>}

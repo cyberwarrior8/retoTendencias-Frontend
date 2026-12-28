@@ -146,6 +146,25 @@ test.describe("Cabeceras en una base desechable", () => {
     await expect(project).toHaveValue(selectedProject);
     await appearance(page, "dark");
     await inspect(page, info, "edicion-movil");
+    await project.selectOption("");
+    await page.route(options, route => route.abort(), { times: 1 });
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expect(ui.error).toContainText("No se pudo verificar el calendario");
+    await expect(ui.save).toHaveCount(0);
+    const cancel = page.waitForEvent("dialog").then(async prompt => {
+      await prompt.dismiss();
+      return prompt.message();
+    });
+    await ui.button("Volver a borradores").click();
+    expect(await cancel).toContain("cambios de cabecera");
+    await ui.button("Guardar para después").click();
+    await ui.button("Abrir borrador").click();
+    await expect(project).toHaveValue("");
+    await expect(ui.button("Eliminar copia de esta sesión")).toBeVisible();
+    await project.selectOption(selectedProject);
+    await fund.selectOption(selectedFund);
+    await ui.button("Eliminar copia de esta sesión").click();
+    await expect(project).toHaveValue(selectedProject);
 
     const context = await browser.newContext();
     try {
@@ -221,11 +240,16 @@ test.describe("Cabeceras en una base desechable", () => {
   test("ESC-014 · la suspensión desde administración impide guardar sin perder la propuesta", async ({ page, browser }) => {
     const ui = await open(page);
     const total = await page.getByRole("article").count();
-    await page.getByRole("link", { name: "Periodos" }).click();
-    await ui.button("Ver en requerimientos").click();
     await ui.button("Nuevo requerimiento").click();
     await ui.select("Proyecto").selectOption({ index: 1 });
     const project = await ui.select("Proyecto").inputValue();
+    await ui.button("Guardar para después").click();
+    await expect(ui.button("Actualizar lista")).toBeEnabled();
+    await page.getByRole("link", { name: "Periodos" }).click();
+    await ui.button("Ver en requerimientos").click();
+    await ui.button("Nuevo requerimiento").click();
+    await expect(ui.select("Proyecto")).toHaveValue(project);
+    await ui.button("Eliminar copia de esta sesión").click();
     const context = await browser.newContext();
     try {
       const admin = await context.newPage();
@@ -241,6 +265,7 @@ test.describe("Cabeceras en una base desechable", () => {
       await ui.button("Actualizar opciones").click();
       await expect(ui.save).toBeDisabled();
       await expect(ui.select("Proyecto")).toHaveValue(project);
+      page.once("dialog", prompt => prompt.accept());
       await ui.button("Volver a borradores").click();
       await expect(ui.button("Actualizar lista")).toBeEnabled();
       await expect(page.getByRole("article")).toHaveCount(total);

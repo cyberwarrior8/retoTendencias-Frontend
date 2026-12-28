@@ -221,6 +221,37 @@ def period(page, year):
     expect(page.get_by_role("article")).to_contain_text("Abierto")
 
 
+def parallel_drafts(page, current, upcoming, area):
+    def open_form(row):
+        page.get_by_role("link", name="Periodos", exact=True).click()
+        combo(page, "Ejercicio fiscal").select_option(str(row["ejercicioId"]))
+        button(page, "Ver en requerimientos").click()
+        button(page, "Nuevo requerimiento").click()
+        expect(combo(page, "Ejercicio fiscal")).to_have_value(str(row["ejercicioId"]))
+        expect(combo(page, "Periodo")).to_have_value(str(row["periodoId"]))
+
+    open_form(current)
+    combo(page, "Área").select_option(str(area))
+    button(page, "Guardar para después").click()
+    open_form(upcoming)
+    expect(combo(page, "Área")).to_have_value("")
+    combo(page, "Proyecto").select_option(index=1)
+    project = combo(page, "Proyecto").input_value()
+    if not project:
+        raise AssertionError("Falta un proyecto del ejercicio preparado")
+    button(page, "Guardar para después").click()
+    page.reload()
+    open_form(current)
+    expect(combo(page, "Área")).to_have_value(str(area))
+    expect(combo(page, "Proyecto")).to_have_value("")
+    button(page, "Eliminar copia de esta sesión").click()
+    combo(page, "Área").select_option("")
+    button(page, "Volver a borradores").click()
+    open_form(upcoming)
+    expect(combo(page, "Proyecto")).to_have_value(project)
+    expect(combo(page, "Área")).to_have_value("")
+
+
 def panel(page):
     expect(page.get_by_role("heading", name="Resultados del panel")).to_be_visible()
     values = page.locator(".panel-totals dd strong")

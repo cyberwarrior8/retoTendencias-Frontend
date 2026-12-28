@@ -1,3 +1,4 @@
+import { useRelatedCopies } from "./relatedCopies";
 import { useFormDraft, useFormReader } from "../../../shared/ui/FormDraft";
 import { resumeLines } from "../model/lineDraft";
 import { useEffect, useMemo, useState } from "react";
@@ -12,6 +13,7 @@ type Sent = Extract<Result, { type: "send" }>["receipt"];
 export function useLines(id: string, service: Details, verify: () => Promise<boolean>, writer: boolean) {
   const [source, load] = useState<Snapshot>();
   const copy = useFormDraft(["lineas", id], source?.header.revision);
+  const related = useRelatedCopies("lineas", id, source?.header.revision);
   const read = useFormReader();
   const [reason, explain] = useState("");
   const [proposal, set] = useState<Line[]>([]);
@@ -170,20 +172,21 @@ export function useLines(id: string, service: Details, verify: () => Promise<boo
         return;
       }
       copy.forget();
+      related.confirmed();
       if (result.type === "send") sent(result.receipt);
       else await afterSave(action, result.revision);
     } finally { wait(false); }
   }
 
   function start(reason?: string) {
-    if (!source || pending || stale || busy || blocked) return;
+    if (!source || pending || stale || busy || blocked || related.blocked) return;
     const problem = validate(lines);
     if (problem) reject(problem);
     else void submit(intent(source, lines, reason));
   }
 
   return {
-    source, row, lines, copy, reason, explain, resumed, busy, writing: operation === "write", blocked, receipt, stale, pending, issue, notice,
+    source, row, lines, copy, related, reason, explain, resumed, busy, writing: operation === "write", blocked, receipt, stale, pending, issue, notice,
     block, apply, change, select, start, submit, resolve, conflict, checkPeriod, retry: () => refresh(n => n + 1),
   };
 }

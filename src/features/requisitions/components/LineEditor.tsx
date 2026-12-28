@@ -10,7 +10,7 @@ import { Dialog } from "../../../shared/ui";
 import { canWrite } from "../api/headers";
 import type { Details } from "../api/lines";
 import type { Ticket } from "../api/corrections";
-import { canSend, fromCatalog, preview, quarters, sameLines } from "../model/lines";
+import { canSend, editedLines, fromCatalog, preview, quarters, sameLines } from "../model/lines";
 import { caption, comparedLabels, editable, labels } from "../model/headers";
 import { lineCount, Summary } from "./HeaderFields";
 import { ItemPicker } from "./ItemPicker";
@@ -86,14 +86,16 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
 
   const [modal, open] = useState<DialogName>();
   const [importing, showImport] = useState(false);
-  const { copy, reason, explain } = editor;
+  const { copy, related, reason, explain } = editor;
   const keep = () => writer ? lineFields(lines, row, reason) : { motivo: reason };
   const title = useRef<HTMLHeadingElement>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
   const fields = useRef<HTMLFieldSetElement>(null);
   const totals = useMemo(() => preview(lines), [lines]);
   const dirty = !!source && source.lines !== lines;
-  const unsaved = dirty && (!copy.saved || editor.resumed !== lines) || reason !== (copy.saved?.motivo ?? "");
+  const matchesCopy = useMemo(() => !!copy.saved && !!editor.resumed &&
+    editedLines(editor.resumed, lines) === editor.resumed, [copy.saved, editor.resumed, lines]);
+  const unsaved = dirty && !matchesCopy || reason !== (copy.saved?.motivo ?? "");
   const warning = receipt ? null : pending || editor.writing
     ? "Hay una operación pendiente de comprobación. Al salir se perderá la referencia local. ¿Quieres salir?"
     : unsaved ? "Se perderán los cambios sin guardar del detalle. ¿Quieres salir?" : null;
@@ -213,12 +215,13 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
             <dt>Total T{q}</dt><dd>{totals.parts[q - 1]}</dd>
           </div>)}</dl>}
       </div>
+      {!locked && (writer || !correction && canSend(session)) && related.notice}
       <div className="actions">
         {writer && !pending && !stale && <SaveForLater draft={copy} fields={keep} disabled={busy} leave={close} />}
-        {writer && <button disabled={!dirty || locked} className={dirty ? "primary" : ""}
+        {writer && <button disabled={!dirty || locked || related.blocked} className={dirty ? "primary" : ""}
           onClick={() => editor.start()}>Guardar detalle</button>}
         {!correction && canSend(session) && <button className={!dirty && lines.length ? "primary" : ""}
-          disabled={dirty || locked || !lines.length} onClick={() => open("send")}>Enviar a revisión</button>}
+          disabled={dirty || locked || related.blocked || !lines.length} onClick={() => open("send")}>Enviar a revisión</button>}
       </div>
     </>}
 
