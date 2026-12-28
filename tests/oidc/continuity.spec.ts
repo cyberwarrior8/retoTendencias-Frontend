@@ -168,3 +168,18 @@ test("una recarga usa la sesión del proveedor o avisa antes de perder la edici�
   await expect(prompt(page)).toHaveValue(name);
   await expect(page.locator("header")).toContainText("Institución A");
 });
+
+test("el aviso sobre un diálogo presupuestario conserva el clasificador sin guardar", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/#techos");
+  await access(page, "admin-a", "ADMIN_A");
+  await page.locator(".budget-catalog summary").click();
+  await page.getByRole("button", { name: "Gestionar clasificadores" }).click();
+  const field = page.getByLabel("Nombre", { exact: true });
+  await field.fill("Clasificador por terminar");
+  await page.route("**/protocol/openid-connect/token", route => route.abort(), { times: 1 });
+  await page.clock.fastForward(185_000);
+  await page.getByRole("button", { name: "Volver al formulario" }).click();
+  await expect(field).toHaveValue("Clasificador por terminar");
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+});

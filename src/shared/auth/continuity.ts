@@ -35,7 +35,7 @@ export function sameAccess(before: Session, after: Session) {
 type Options = {
   manager: UserManager; base: string; entry: string; signal: AbortSignal; fresh: boolean;
   session: Session; user: User; reject: (reason: AccessFailure) => void;
-  accept: (user: User) => void; remind: (message?: Reminder) => void;
+  accept: (user: User, name: string) => void; remind: (message?: Reminder) => void;
 };
 
 // Cada instancia vive lo mismo que el contexto autorizado. Solo renueva credenciales,
@@ -49,7 +49,8 @@ export function continuity(options: Options) {
   let pending: Promise<void> | undefined;
   let notice: Notice | undefined;
   let failed = false;
-  let dismissed = false;
+  let dismissedLimit = false;
+  let dismissedFailure = false;
   let recorded = 0;
   function persist() {
     try {
@@ -72,14 +73,15 @@ export function continuity(options: Options) {
     times.last = now;
     persist();
     failed = false;
-    dismissed = false;
+    dismissedFailure = false;
     show();
     schedule();
   }
   function dismiss() {
     if (notice === "idle") return resume();
     if (notice === "renewing") return;
-    dismissed = true;
+    if (notice === "limit") dismissedLimit = true;
+    if (notice === "failed") dismissedFailure = true;
     show();
     schedule();
   }
@@ -111,9 +113,9 @@ export function continuity(options: Options) {
       if (signal.aborted) return;
       user = next;
       renewAt = renewalTime();
-      accept(next);
+      accept(next, latest.institucion);
       failed = false;
-      dismissed = false;
+      dismissedFailure = false;
     } catch {
       if (!signal.aborted) failed = true;
     } finally {
@@ -137,8 +139,8 @@ export function continuity(options: Options) {
     if (!pending && !failed && now >= renewAt) pending = renew();
     const warning = now >= end - minute;
     if (pending && now >= expiry()) show("renewing");
-    else if (failed && !dismissed) show("failed");
-    else if (warning && !(dismissed && end === limit)) show(end === limit ? "limit" : "idle");
+    else if (failed && !dismissedFailure) show("failed");
+    else if (warning && !(dismissedLimit && end === limit)) show(end === limit ? "limit" : "idle");
     else show();
 
     const targets = [end];

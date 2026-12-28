@@ -50,12 +50,13 @@ function changesInRecord() {
 }
 
 type Props = PortalAccess & {
+  renamed?: string;
   refresh: () => void;
   changeAccount: () => void;
   logout: () => void;
 };
 
-export function Portal({ session, api, refresh, logout, changeAccount }: Props) {
+export function Portal({ session, api, refresh, logout, changeAccount, renamed }: Props) {
   const [hash, navigate] = useState(location.hash);
   const [period, setPeriod] = useState<Period>();
   const [warning, warn] = useState<string | null>(null);
@@ -130,7 +131,8 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
       <header className="portal-header">
         <Brand />
         <div className="portal-context">
-          <b>{session.institucion}</b>
+          <b>{renamed ?? session.institucion}</b>
+          {renamed && <small role="status">El nombre cambió. Guarda tu trabajo y actualiza el acceso para verlo en todas las vistas.</small>}
           <small>{session.rol}</small>
           {period?.tenantId === session.tenantId && <small>Ejercicio seleccionado {period.anio}</small>}
         </div>
