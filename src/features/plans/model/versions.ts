@@ -40,7 +40,7 @@ export function scope(data: Schema["HistorialPlan"] | Schema["ComparacionPlan"] 
 export function readHistory(value: unknown, period: Period) {
   const data = value as Schema["HistorialPlan"];
   scope(data, period);
-  requireValue(["creado", "abierto", "cerrado", "suspendido"].includes(data.estadoPeriodo) &&
+  requireValue(["programado", "abierto", "cerrado", "suspendido"].includes(data.estadoPeriodo) &&
     Array.isArray(data.versiones) && data.versiones.length);
   const ids = new Set<string>();
   let published = false;

@@ -13,7 +13,7 @@ async function inspect(page: Page, info: TestInfo, name: string) {
 }
 
 async function open(page: Page, b = false) {
-  await page.goto("http://localhost:5173/#requerimientos");
+  await page.goto(test.info().project.use.baseURL + "/#requerimientos");
   await access(page, b ? "planificador-b" : "planificador-a", b ? "USER_B" : "USER_A");
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const select = (name: string) => page.getByRole("combobox", { name, exact: true });
@@ -39,7 +39,7 @@ test("la consulta de borradores no solicita opciones de escritura", async ({ pag
 });
 
 test.describe("Cabeceras en una base desechable", () => {
-  test.skip(process.env.PACC_CABECERA_DEMO !== "1", "Preparar la muestra cabeceras.sql en una base nueva");
+  test.skip(process.env.PACC_CABECERA_DEMO !== "1", "Aplicar cabeceras.sql y reparto.sql en una base nueva");
 
   test("RF-008 · dependencias, validación, recarga y conflicto entre sesiones", async ({ page, browser }, info) => {
     const ui = await open(page);
@@ -62,6 +62,10 @@ test.describe("Cabeceras en una base desechable", () => {
     const fund = ui.select("Fuente");
     const owner = ui.select("Responsable");
     await expect(year).toBeFocused();
+    await expect(year).toHaveAccessibleDescription("Selecciona un valor. Selecciona el ejercicio fiscal.");
+    await expect(period).toHaveAccessibleDescription(/periodo abierto/);
+    await expect(year).toHaveValue("");
+    await expect(period).toHaveValue("");
     await year.selectOption({ index: 1 });
     const annual = await year.inputValue();
     for (const field of [period, project, fund, area, owner]) await field.selectOption({ index: 1 });
@@ -99,7 +103,7 @@ test.describe("Cabeceras en una base desechable", () => {
     await expect(owner).toHaveValue(responsible);
     await expect(fund).toHaveValue(selectedFund);
     await expect(project).toHaveValue(selectedProject);
-    await page.emulateMedia({ colorScheme: "dark" });
+    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
     await inspect(page, info, "edicion-movil");
 
     const context = await browser.newContext();
@@ -173,7 +177,7 @@ test.describe("Cabeceras en una base desechable", () => {
     await expect(page.getByRole("article")).toHaveCount(1);
   });
 
-  test("ESC-014 · el cierre desde administración impide guardar sin perder la propuesta", async ({ page, browser }) => {
+  test("ESC-014 · la suspensión desde administración impide guardar sin perder la propuesta", async ({ page, browser }) => {
     const ui = await open(page);
     const total = await page.getByRole("article").count();
     await page.getByRole("link", { name: "Periodos" }).click();
@@ -184,22 +188,19 @@ test.describe("Cabeceras en una base desechable", () => {
     const context = await browser.newContext();
     try {
       const admin = await context.newPage();
-      await admin.goto("http://localhost:5173/#periodos");
+      await admin.goto(test.info().project.use.baseURL + "/#periodos");
       await access(admin, "admin-a", "ADMIN_A");
-      await admin.getByRole("button", { name: "Cerrar", exact: true }).click();
+      await admin.getByRole("button", { name: "Suspender", exact: true }).click();
+      await admin.getByLabel("Motivo del cambio").fill("Verificación temporal");
       await admin.getByRole("button", { name: "Confirmar" }).click();
-      await expect(admin.getByRole("article")).toContainText("Cerrado");
-      const rejected = page.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith("/requerimientos"));
-      await ui.save.click();
-      expect((await rejected).status()).toBe(409);
-      await expect(ui.error).toContainText("periodo ya no admite captura");
-      await expect(ui.select("Periodo")).toBeFocused();
+      await expect(admin.getByRole("article")).toContainText("Suspendido");
+      await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+      await expect(ui.save).toBeDisabled();
       await expect(ui.select("Proyecto")).toHaveValue(project);
       await ui.button("Actualizar opciones").click();
       await expect(ui.save).toBeDisabled();
       await expect(ui.select("Proyecto")).toHaveValue(project);
       await answerExit(page, () => ui.button("Volver a borradores").click(), true);
-      await expect(ui.notice).toContainText("El periodo está cerrado");
       await expect(ui.button("Actualizar lista")).toBeEnabled();
       await expect(page.getByRole("article")).toHaveCount(total);
     } finally { await context.close(); }
@@ -215,7 +216,7 @@ test.describe("Cabeceras en una base desechable", () => {
     const context = await browser.newContext();
     try {
       const admin = await context.newPage();
-      await admin.goto("http://localhost:5173/#usuarios");
+      await admin.goto(test.info().project.use.baseURL + "/#usuarios");
       await access(admin, "admin-a", "ADMIN_A");
       await admin.getByRole("article", { name: "Planificador A" }).getByRole("button").click();
       await admin.getByRole("button", { name: "Asignar rol y permisos" }).click();

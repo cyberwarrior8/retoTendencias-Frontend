@@ -1,3 +1,4 @@
+import { useFiscalRefresh } from "../../periods";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
@@ -44,8 +45,8 @@ export function Versions({ refreshAccess, warn }: Props) {
   }, [pending, dialog, warn]);
   useEffect(() => {
     if (!busy && error) notice.current?.focus();
-    else if (!busy && confirmed) result.current?.focus();
-  }, [busy, error, confirmed]);
+  }, [busy, error]);
+  useEffect(() => { if (confirmed) result.current?.focus(); }, [confirmed]);
 
   function update(data?: View) {
     show(data);
@@ -62,20 +63,26 @@ export function Versions({ refreshAccess, warn }: Props) {
   async function load(target?: Period, version?: string, refresh = false) {
     wait("Consultando las versiones del periodo…");
     fail("");
-    update();
+    const background = refresh && !!version && version === view?.selected.versionId &&
+      target?.periodoId === period?.periodoId;
+    if (!background) update();
     if (!refresh) {
       save(undefined);
       reject(undefined);
     }
     try {
-      if (!await authorized()) return;
+      if (!await authorized()) { update(); return; }
       const available = await service.periods();
       setPeriods(available);
       const next = target ? available.find(p => p.periodoId === target.periodoId) : available[0];
       pick(next);
-      if (next) update(await service.load(next, version));
-      if (target) heading.current?.focus();
+      const latest = next && await service.load(next, version);
+      if (background && latest && latest.history.versiones.some(v => v.versionId === from)) {
+        show(latest);
+      } else update(latest);
+      if (target && !background) heading.current?.focus();
     } catch {
+      update();
       fail("No se pudo verificar el historial y su publicación. Actualiza las versiones.");
     } finally { wait(""); }
   }
@@ -84,6 +91,10 @@ export function Versions({ refreshAccess, warn }: Props) {
     void load();
     return () => lifetime.abort();
   }, [service]);
+
+  useFiscalRefresh(() => {
+    if (period) void load(period, view?.selected.versionId, true);
+  }, disabled || !!dialog);
 
   async function differences() {
     const source = view?.history.versiones.find(v => v.versionId === from);
@@ -213,7 +224,7 @@ export function Versions({ refreshAccess, warn }: Props) {
         {diff && <PlanComparison comparison={diff} />}
       </>}
     </section>
-    {view && <PlanSnapshot plan={view.content} />}
+    {view && <PlanSnapshot plan={view.content} year={view.history.period.anio} />}
     {dialog && view && <PlanDialog view={view} action={dialog} close={() => ask(undefined)} send={value => void submit(value)} />}
   </div>;
 }

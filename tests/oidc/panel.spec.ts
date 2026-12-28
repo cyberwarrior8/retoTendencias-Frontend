@@ -31,14 +31,16 @@ test.describe("FE-07-01 · ESC-043", () => {
     await enter(page, "otro-director-a");
     await expect(period(page)).toHaveValue(process.env.PACC_PANEL_PERIOD!);
     await expect(page.getByText(/Versión publicada/)).toContainText("Versión publicada " + process.env.PACC_PANEL_VERSION);
-    await expect(values(page)).toHaveText(["50.06 DOP", "6.00 DOP", "-44.06 DOP", "5.00 DOP",
+    await expect(values(page)).toHaveText(["50.06 DOP", "6.00 DOP", "-44.06 DOP", "5.00 DOP", "4",
       "11.99 %", "-88.01 %", "25.00 %", "4.67 días"]);
     const table = page.getByRole("table", { name: /Desglose por trimestre/ });
     await expect(table.getByRole("row").nth(1).getByRole("cell")).toHaveText(
-      ["20.02", "4.00", "-16.02", "4.50", "19.98 %", "-80.02 %", "33.33 %", "4.67 días"]);
+      ["20.02", "4.00", "-16.02", "4.50", "3", "19.98 %", "-80.02 %", "33.33 %", "4.67 días"]);
     await expect(table.getByRole("row").nth(2).getByRole("cell")).toHaveText(
-      ["30.04", "0.50", "-29.54", "0.50", "1.66 %", "-98.34 %", "0.00 %", "No aplica"]);
+      ["30.04", "0.50", "-29.54", "0.50", "1", "1.66 %", "-98.34 %", "0.00 %", "No aplica"]);
     await expect(table.getByRole("row").nth(4)).toContainText("Sin datos");
+    await expect(page.locator(".panel-totals dt").getByText("Líneas pendientes de iniciar")).toBeVisible();
+    await expect(page.getByText(/Líneas publicadas sin proceso iniciado al corte/)).toBeVisible();
     await inspect(page, info, "institucion");
     const stamp = await page.locator("time").innerText();
     await page.getByRole("button", { name: "Fijar último corte consultado" }).click();
@@ -55,14 +57,14 @@ test.describe("FE-07-01 · ESC-043", () => {
     await page.keyboard.press("Enter");
     await expect(results(page)).toBeFocused();
     await expect(page.locator("time")).toHaveText(stamp);
-    await expect(values(page)).toHaveText(["0.00 DOP", "1.50 DOP", "1.50 DOP", "0.00 DOP",
+    await expect(values(page)).toHaveText(["0.00 DOP", "1.50 DOP", "1.50 DOP", "0.00 DOP", "0",
       "No aplica", "No aplica", "No aplica", "No aplica"]);
     await quarter(page).selectOption("");
     await cut(page).fill("2026-02-01T12:00:00");
     await expect(apply(page)).toBeDisabled();
     await cut(page).fill(process.env.PACC_BEFORE_PAY!);
     await apply(page).click();
-    await expect(values(page)).toHaveText(["50.06 DOP", "0.00 DOP", "-50.06 DOP", "11.00 DOP",
+    await expect(values(page)).toHaveText(["50.06 DOP", "0.00 DOP", "-50.06 DOP", "11.00 DOP", "4",
       "0.00 %", "-100.00 %", "25.00 %", "4.67 días"]);
   });
 
@@ -70,14 +72,14 @@ test.describe("FE-07-01 · ESC-043", () => {
     await enter(page, "otro-director-a");
     await department(page).selectOption(process.env.PACC_EMPTY_DEPT!);
     await apply(page).click();
-    await expect(values(page)).toHaveText(Array(8).fill("Sin datos"));
+    await expect(values(page)).toHaveText(Array(9).fill("Sin datos"));
     await expect(page.getByRole("status")).toContainText("Sin datos");
     await department(page).selectOption("");
     await period(page).selectOption(process.env.PACC_PANEL_USD!);
     await apply(page).click();
     await expect(page.getByText(/Sin publicación al corte/)).toBeVisible();
     await expect(page.getByText(/Ejercicio 9000/)).toContainText("USD");
-    await expect(values(page)).toHaveText(Array(8).fill("Sin datos"));
+    await expect(values(page)).toHaveText(Array(9).fill("Sin datos"));
     await period(page).selectOption(process.env.PACC_PANEL_PERIOD!);
     await department(page).selectOption("12");
     await page.route("**/api/v1/reportes/panel?*", r => r.abort(), { times: 1 });
@@ -85,10 +87,10 @@ test.describe("FE-07-01 · ESC-043", () => {
     await expect(page.getByRole("alert")).toBeFocused();
     await expect(results(page)).toHaveCount(0);
     await page.getByRole("button", { name: "Reintentar consulta" }).click();
-    await expect(values(page)).toHaveText(["20.03 DOP", "1.00 DOP", "-19.03 DOP", "3.00 DOP",
+    await expect(values(page)).toHaveText(["20.03 DOP", "1.00 DOP", "-19.03 DOP", "3.00 DOP", "0",
       "4.99 %", "-95.01 %", "0.00 %", "7.00 días"]);
     await page.setViewportSize({ width: 320, height: 740 });
-    await page.emulateMedia({ colorScheme: "dark" });
+    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
     const mobile = page.getByRole("region", { name: "Desglose por trimestre", exact: true });
     await mobile.locator("summary").first().focus();
     await page.keyboard.press("Enter");
@@ -101,10 +103,10 @@ test.describe("FE-07-01 · ESC-043", () => {
     await expect(department(page)).toBeDisabled();
     await expect(department(page).locator("option")).toHaveCount(1);
     await expect(department(page)).toHaveValue("11");
-    await expect(values(page)).toHaveText(["30.03 DOP", "5.00 DOP", "-25.03 DOP", "2.00 DOP",
+    await expect(values(page)).toHaveText(["30.03 DOP", "5.00 DOP", "-25.03 DOP", "2.00 DOP", "4",
       "16.65 %", "-83.35 %", "50.00 %", "3.50 días"]);
     await access(page, "autoridad-b", "autoridad-b", "Cambiar cuenta");
-    await expect(values(page)).toHaveText(["2.50 DOP", "2.50 DOP", "0.00 DOP", "0.00 DOP",
+    await expect(values(page)).toHaveText(["2.50 DOP", "2.50 DOP", "0.00 DOP", "0.00 DOP", "0",
       "100.00 %", "0.00 %", "100.00 %", "0.00 días"]);
     await expect(department(page).locator("option[value='11']")).toHaveCount(0);
     await expect(page.getByText("30.03 DOP", { exact: true })).toHaveCount(0);

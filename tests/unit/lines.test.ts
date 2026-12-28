@@ -12,7 +12,7 @@ const actor = {
 const header = readHeader({
   ejercicioId: 1, periodoId: 2, anio: 2026, proyectoId: 1, fuenteId: 2, areaId: 3, responsableId: 4, numeroLineas: 1,
   montoAnual: "20.03", moneda: "DOP", requerimientoId: "R-1", revision: "9007199254740993",
-  estado: "borrador", departamentoId: "11",
+  estado: "borrador", estadoPeriodo: "abierto", departamentoId: "11",
 }, actor);
 const paper = {
   codigo: "PAPEL", revision: "9007199254740993", revisionActual: "9007199254740994", nombre: "Resma",
@@ -102,4 +102,14 @@ it("localiza línea y campo, muestra el nivel de techo y distingue respuestas in
     ?.message).toContain("PROYECTO");
   expect(rejection(new ApiError(503, { code: "AUDITORIA_NO_DISPONIBLE" }))?.message).toContain("revirtió");
   expect(rejection(new ApiError(502, null))).toBeUndefined();
+});
+
+it("comprueba el periodo de un remitente sin permiso para editar ni consultar el calendario", async () => {
+  const sender = { ...actor, permisos: ["sesion.consultar", "requerimientos.consultar", "requerimientos.enviar"] };
+  const signal = new AbortController().signal;
+  const api = vi.fn().mockResolvedValueOnce({ ...header, estadoPeriodo: "suspendido" }).mockResolvedValueOnce(header);
+  const service = detailService(api, sender, signal, headers(api, sender, signal));
+  expect(await service.periodOpen(header)).toBe(false);
+  expect(await service.periodOpen(header)).toBe(true);
+  expect(api.mock.calls.map(([route]) => route)).toEqual(["requerimientos/R-1", "requerimientos/R-1"]);
 });

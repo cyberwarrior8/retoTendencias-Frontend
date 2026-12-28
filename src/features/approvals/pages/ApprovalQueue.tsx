@@ -1,3 +1,4 @@
+import { useFiscalRefresh } from "../../periods";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { Pager } from "../../../shared/ui";
@@ -30,23 +31,42 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
     return same && !lifetime.signal.aborted;
   }, [service, lifetime, refreshAccess]);
 
+  // Las lecturas automáticas y la reconciliación tras un conflicto actualizan la misma bandeja.
+  const sequence = useRef(0);
+  const readQueue = useCallback(async () => {
+    const request = ++sequence.current;
+    try {
+      const list = await service.queue();
+      if (sequence.current === request) {
+        show(list);
+        fail(false);
+      }
+      return list;
+    } catch (error) {
+      if (sequence.current === request) fail(true);
+      throw error;
+    }
+  }, [service]);
+
+  const [tick, check] = useState(0);
+  useFiscalRefresh(() => check(n => n + 1));
   useEffect(() => () => lifetime.abort(), [lifetime]);
   useEffect(() => {
     if (!queue) return;
     let active = true;
     async function load() {
       if (!await verify() || !active) return;
-      const result = await service.queue();
-      if (active) show(result);
+      await readQueue().catch(() => { /* readQueue ya notificó el último error vigente. */ });
     }
     load().catch(() => { if (active) fail(true); });
     return () => { active = false; };
-  }, [attempt, service, verify, queue?.state]);
+  }, [attempt, readQueue, verify, queue?.state, tick]);
 
   useEffect(() => { if (attempt) heading.current?.focus(); }, [attempt]);
   if (!queue) return <p role="alert">Tu perfil no admite la consulta de aprobaciones.</p>;
 
   function reload(result?: Receipt) {
+    sequence.current++;
     open(undefined);
     confirm(result);
     show(undefined);
@@ -55,11 +75,15 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
     refresh(n => n + 1);
   }
 
-  if (opened) return <DecisionPanel entry={opened} service={service} verify={verify} warn={warn} close={reload} />;
+  const current = opened && !error ? rows?.find(row => row.requerimientoId === opened.requerimientoId &&
+    row.revisionActual === opened.revisionActual) : undefined;
+  if (opened) return <DecisionPanel entry={opened} current={current} readQueue={readQueue}
+    service={service} verify={verify} warn={warn} close={reload} />;
 
   const matching = rows?.filter(r => [r.requerimientoId, r.anio, r.departamentoId, r.periodoId]
     .some(text => String(text).toLowerCase().includes(filter.trim().toLowerCase())));
   const pages = Math.ceil((matching?.length ?? 0) / size);
+  const visiblePage = Math.min(page, Math.max(1, pages));
   const busy = !rows && !error;
 
   return <section className="surface approval-list">
@@ -87,10 +111,11 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
     {matching && <p aria-live="polite">{!rows?.length ? "No hay solicitudes pendientes en tu ámbito."
       : !matching.length ? "No hay coincidencias. Prueba otra búsqueda."
       : matching.length === 1 ? "1 solicitud pendiente" : matching.length + " solicitudes pendientes"}</p>}
-    {matching?.slice((page - 1) * size, page * size).map(row =>
+    {matching?.slice((visiblePage - 1) * size, visiblePage * size).map(row =>
       <article key={row.requerimientoId} className="approval-entry">
         <div>
           <strong>{row.anio} · Departamento {row.departamentoId} · Periodo {row.periodoId}</strong>
+          {row.estadoPeriodo !== "abierto" && <small>Periodo {row.estadoPeriodo}. Solo consulta.</small>}
           <small>{reviewStates[row.estado]} · Revisión {row.revisionActual} · ID {row.requerimientoId}</small>
         </div>
         <div className="approval-amount">
@@ -100,7 +125,7 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
         {session.rol !== "consultor" &&
           <button onClick={() => open(row)} aria-label={"Revisar solicitud " + row.requerimientoId}>Revisar solicitud</button>}
       </article>)}
-    {pages > 1 && <Pager page={page} total={pages} change={select} />}
+    {pages > 1 && <Pager page={visiblePage} total={pages} change={select} />}
     <div className="actions">
       {filter && <button onClick={() => { type(""); select(1); }}>Limpiar búsqueda</button>}
       <button disabled={busy} onClick={refreshAccess}>Actualizar acceso</button>

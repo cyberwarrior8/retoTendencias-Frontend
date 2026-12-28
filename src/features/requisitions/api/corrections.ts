@@ -36,6 +36,7 @@ export function readCorrections(value: unknown, session: Session): Ticket[] {
     const count = Number(row.numeroLineas);
     if (departamentoId !== session.departamentoId || typeof row.requerimientoId !== "string" ||
         !/^[\w-]+$/.test(row.requerimientoId) || seen.has(row.requerimientoId) ||
+        !["abierto", "cerrado", "programado", "suspendido"].includes(row.estadoPeriodo) ||
         !stages.includes(row.estado) || !Number.isFinite(Date.parse(row.instante)) ||
         !Number.isInteger(count) || count < 0 || count > 5000 || !/^[A-Z]{3}$/.test(row.moneda) ||
         !/^\d{4}$/.test(String(row.anio)) || !/^\d+\.\d{2}$/.test(row.montoAnual) ||

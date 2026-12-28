@@ -71,6 +71,27 @@
 .user-editor [readonly] {
   background: var(--bg);
 }
+@container module (min-width: 43rem) {
+  .user-editor .invitation-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .invitation-fields > :not(label) {
+    grid-column: 1 / -1;
+  }
+}
+.invitation-help {
+  margin-top: -8px;
+}
+.permission-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  column-gap: 16px;
+}
+.permission-set:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
 .permission-set legend {
   font-weight: 600;
   padding: 0;
@@ -84,6 +105,7 @@
   gap: 12px;
   color: var(--ink);
   min-height: 44px;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 .permission-set input {

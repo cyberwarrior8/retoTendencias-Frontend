@@ -4,7 +4,7 @@ import { id } from "../../../shared/api/contract/id";
 import type { components } from "../../../shared/api/contract/openapi";
 import { readSession, type Session } from "../../../shared/api/contract/session";
 import { readDetail, readHistory } from "../../requisitions";
-import { allowed, rules, stage, validateReason, type Command } from "../model/decisions";
+import { allowed, locationIssue, rules, stage, validateReason, type Command } from "../model/decisions";
 
 type Schema = components["schemas"];
 export type Entry = Schema["EnRevision"] & {
@@ -21,6 +21,7 @@ const base = "requerimientos/";
 function validate(row: Entry, session: Session) {
   const queue = stage(session);
   if (!queue || row.estado !== queue.state ||
+      !["abierto", "suspendido", "programado", "cerrado"].includes(row.estadoPeriodo) ||
       (session.departamentoId !== null && row.departamentoId !== session.departamentoId) ||
       !resource(row.requerimientoId) || !date(row.instante) ||
       typeof row.moneda !== "string" || !/^[A-Z]{3}$/.test(row.moneda) ||
@@ -92,6 +93,7 @@ export function approvals(api: ApiClient, session: Session, signal: AbortSignal)
     async decide(row: Entry, data: Command, lookup = false) {
       validate(row, session);
       if (!allowed(session).includes(data.accion) || data.revisionEsperada !== row.revisionActual ||
+          (!lookup && row.estadoPeriodo !== "abierto") || locationIssue(data.accion, data.ubicacion, row.numeroLineas) ||
           validateReason(data.accion, data.motivo ?? "") ||
           !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(data.referenciaOperacion)) invalid();
       const path = base + row.requerimientoId + "/acciones";

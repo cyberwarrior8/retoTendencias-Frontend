@@ -5,18 +5,41 @@ import { access } from "./support";
 
 test.skip(process.env.PACC_CONSOLIDACION_DEMO !== "1", "Usar el ensayo aislado de FE-05-03");
 
-test("recupera el resultado del corte y concilia cada aporte sin repetir la versión", async ({ page }) => {
+test("recupera el resultado del corte y concilia cada aporte sin repetir la versión", async ({ page }, info) => {
   await page.goto("/#consolidacion");
   await access(page, "admin-a", "ADMIN_A");
-  await expect(page.getByText(/2 elegibles de 3/)).toBeVisible();
-  await page.getByText("Ver elegibilidad por requerimiento").click();
+  const preview = page.getByRole("region", { name: "Vista previa" });
+  await expect(preview.locator(".plan-metrics dd")).toHaveText(["50.06 DOP", "2 de 3", "1", "6"]);
+  await page.screenshot({ path: info.outputPath("previa.png"), fullPage: true });
   await expect(page.getByText("30.03 DOP", { exact: true })).toBeVisible();
   await expect(page.getByText("20.03 DOP", { exact: true })).toBeVisible();
   await expect(page.getByText("Excluido", { exact: true })).toBeVisible();
+  await preview.getByLabel("Estado del requerimiento").selectOption("borrador");
+  await expect(preview.locator(".plan-subtotal")).toContainText("0.00 DOP");
+  await expect(preview.locator(".plan-rows")).not.toContainText("0.00 DOP");
+  await preview.getByLabel("Departamento").selectOption("12");
+  await expect(preview).toContainText("No hay solicitudes que coincidan");
+  await preview.getByRole("button", { name: "Limpiar filtros" }).click();
+  await preview.getByLabel("Departamento").selectOption("11");
+  await expect(preview.getByRole("status")).toContainText("30.03 DOP");
+  await preview.getByLabel("Departamento").focus();
+  const sync = page.waitForResponse(r => r.url().endsWith("/consolidaciones/elegibilidad"));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await sync;
+  await expect(page.getByText("Actualizar elegibilidad")).toBeEnabled();
+  await expect(preview.getByLabel("Departamento")).toBeFocused();
+  await expect(preview.getByLabel("Departamento")).toHaveValue("11");
+  await expect(preview.getByRole("status")).toContainText("30.03 DOP");
+  await expect(preview.locator(".plan-metrics dd").first()).toHaveText("50.06 DOP");
+  await page.setViewportSize({ width: 320, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath("previa-filtrada.png"), fullPage: true });
   const refs: string[] = [];
   let original!: components["schemas"]["ResultadoConsolidacion"] & { version: components["schemas"]["VersionPlan"] };
   await page.route("**/consolidaciones", async route => {
-    refs.push(route.request().postDataJSON().referenciaOperacion);
+    const payload = route.request().postDataJSON();
+    expect(Object.keys(payload).sort()).toEqual(["ejercicioId", "referenciaOperacion", "revisionEsperada"]);
+    refs.push(payload.referenciaOperacion);
     const response = await route.fetch();
     expect(response.ok()).toBe(true);
     if (refs.length === 1) {
@@ -28,10 +51,22 @@ test("recupera el resultado del corte y concilia cada aporte sin repetir la vers
   });
   await page.getByText("Generar consolidado").click();
   const view = page.getByRole("region", { name: "Versión consolidada" });
+  await expect(view.getByRole("heading", { name: /^Versión consolidada/ })).toBeFocused();
+  const year = await page.getByLabel("Ejercicio fiscal").locator("option:checked").innerText();
+  await expect(view).toContainText("Ejercicio fiscal " + year.split(" ")[0]);
   await expect(view).toContainText("50.06 DOP");
-  await expect(view).toContainText("Grupos · 7 / Aportes de origen · 8 / Exclusiones · 1");
+  await expect(view.locator(".plan-metrics dd")).toHaveText(["50.06 DOP", "7", "8", "1"]);
+  await expect(preview).toHaveCount(0);
+  await view.getByLabel("Trimestre").selectOption("1");
+  await view.getByLabel("Departamento").selectOption("11");
+  await view.getByLabel("UNSPSC").selectOption("14111507");
+  await view.getByLabel("Rubro").selectOption("Taller");
+  await expect(view.locator("details")).toHaveCount(1);
+  await expect(view.getByRole("status")).toContainText("2.50 DOP");
+  await expect(view.locator(".plan-metrics dd").first()).toHaveText("50.06 DOP");
+  await view.getByRole("button", { name: "Limpiar filtros de grupos" }).click();
   await expect(view).toContainText("Repeticiones adicionales 1");
-  await expect(view).toContainText("borrador");
+  await expect(view).toContainText("Borrador");
   await expect(view.locator("details")).toHaveCount(original.version.grupos.length);
   const group = view.locator("details").filter({ hasText: "7.51 DOP" });
   await group.locator("summary").click();
@@ -53,15 +88,18 @@ test("recupera el resultado del corte y concilia cada aporte sin repetir la vers
   expect(await (await read).json()).toEqual(original.version);
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.emulateMedia({ colorScheme: "dark" });
+  await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath("version.png"), fullPage: true });
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
 });
 
 test("una ejecución en curso o con origen contradictorio no se presenta como versión", async ({ page }) => {
   await page.goto("/#consolidacion");
   await access(page, "admin-a", "ADMIN_A");
-  await expect(page.getByText(/2 elegibles de 3/)).toBeVisible();
+  const preview = page.getByRole("region", { name: "Vista previa" });
+  await expect(preview.locator(".plan-metrics dd")).toHaveText(["50.06 DOP", "2 de 3", "1", "6"]);
+  await page.setViewportSize({ width: 320, height: 740 });
   let attempt: Record<string, unknown>;
   let polls = 0;
   let release!: () => void;
@@ -84,10 +122,15 @@ test("una ejecución en curso o con origen contradictorio no se presenta como ve
     } });
   });
   await page.getByText("Generar consolidado").click();
-  await expect(page.getByText("El corte sigue en proceso.")).toBeVisible();
+  await expect(page.getByText("El corte sigue en proceso.")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByText("Consultar resultado")).toBeFocused();
   await expect(page.getByText("Actualizar elegibilidad")).toBeDisabled();
   await page.getByText("Consultar resultado").click();
   await expect(page.getByRole("alert")).toContainText("datos incompatibles");
+  await expect(page.getByRole("alert")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByText("Reintentar con la misma referencia")).toBeFocused();
   await expect(page.getByRole("region", { name: "Versión consolidada" })).toHaveCount(0);
   await expect(page.getByText("Actualizar elegibilidad")).toBeEnabled();
 
@@ -105,6 +148,20 @@ test("una ejecución en curso o con origen contradictorio no se presenta como ve
   await expect(page.getByRole("alert")).toContainText("datos incompatibles");
   expect(commands).toHaveLength(2);
   expect(commands[1]).toEqual(commands[0]);
+});
+
+test("no genera un corte cuando solo quedan borradores", async ({ page }) => {
+  await page.route("**/consolidaciones/elegibilidad", async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.requerimientos = data.requerimientos.filter((item: { elegible: boolean }) => !item.elegible);
+    await route.fulfill({ response, json: data });
+  });
+  await page.goto("/#consolidacion");
+  await access(page, "admin-a", "ADMIN_A");
+  await expect(page.locator(".plan-preview dd")).toHaveText(["0.00 DOP", "0 de 1", "1", "0"]);
+  await expect(page.getByRole("button", { name: "Generar consolidado" })).toBeDisabled();
+  await expect(page.locator(".plan-rows")).toContainText("Sin aprobación presupuestaria");
 });
 
 test("sin el rol administrador la ruta queda restringida", async ({ page }) => {

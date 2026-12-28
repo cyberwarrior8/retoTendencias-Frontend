@@ -152,7 +152,7 @@ test("alta desde una nueva dirección hasta sus centros de costo y áreas", asyn
   const { button, create, save, byId } = await open(page);
   const key = String(Date.now());
   await page.setViewportSize({ width: 320, height: 720 });
-  await page.emulateMedia({ colorScheme: "dark" });
+  await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
   const type = page.getByLabel("Tipo");
   const parent = page.getByRole("combobox", { name: "Nivel superior" });
   const owner = page.getByRole("combobox", { name: "Responsable" });

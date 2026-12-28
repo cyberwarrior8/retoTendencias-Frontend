@@ -29,6 +29,7 @@ for (const { user, key, expected } of accounts) {
     test.setTimeout(120_000);
     await page.goto("/");
     await access(page, user, key);
+    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("system");
     const menu = page.getByRole("navigation", { name: "Principal" });
     const links = await menu.getByRole("link").all();
     const sections = await menu.locator("a").evaluateAll(items => items.map(a => a.getAttribute("href")?.slice(1)));
@@ -116,7 +117,7 @@ for (const { user, key, expected } of accounts) {
 if (!reports) {
   for (const { user, key, forms } of [
     { user: "admin-a", key: "ADMIN_A", forms: [
-      ["organizacion", "Nuevo nivel"], ["usuarios", "Invitar usuario"], ["catalogo", "Nuevo insumo"],
+      ["organizacion", "Nuevo nivel"], ["usuarios", "Crear usuario"], ["catalogo", "Nuevo insumo"],
     ] },
     { user: "plataforma", key: "PLATFORM", forms: [["instituciones", "Nueva institución"]] },
     { user: "planificador-a", key: "USER_A", forms: [["requerimientos", "Nuevo requerimiento"]] },
@@ -124,6 +125,7 @@ if (!reports) {
     test("Los formularios de " + user + " admiten texto ampliado y teclado", async ({ page }) => {
       await page.goto("/");
       await access(page, user, key);
+      await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("system");
       for (const [id, action] of forms) {
         await page.locator('nav a[href="#' + id + '"]').press("Enter");
         await page.getByRole("button", { name: action, exact: true }).press("Enter");

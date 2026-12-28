@@ -4,9 +4,14 @@ import { usePortal } from "../../../shared/auth/context";
 import { Badge, Dialog, Notice } from "../../../shared/ui";
 import { PrecisionError } from "../api/parameters";
 import { registry, type Institution } from "../api/institutions";
+import { FirstAdmin } from "../components/FirstAdmin";
 import { InstitutionForm } from "../components/InstitutionForm";
 import { failure } from "../model/institutions";
 import "./institutions.css";
+
+const status: Record<string, string> = {
+  sin_administrador: "Sin administrador", pendiente: "Pendiente de activación", activo: "Activo",
+};
 
 export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
   const { session, api } = usePortal();
@@ -17,10 +22,13 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [editor, edit] = useState<{ row: Institution | null }>();
+  const [initial, start] = useState<Institution>();
+  const [created, offer] = useState<string>();
   const [target, confirm] = useState<Institution>();
   const [busy, setBusy] = useState(false);
   const list = useRef<HTMLHeadingElement>(null);
   const focusList = useRef(false);
+  const offerAction = useRef<HTMLButtonElement>(null);
 
   useEffect(() => () => lifetime.abort(), [lifetime]);
   useEffect(() => {
@@ -35,20 +43,22 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
   }, [service, request]);
 
   useEffect(() => {
-    if (!editor && rows && focusList.current) {
-      list.current?.focus();
+    if (!editor && !initial && rows && focusList.current) {
+      (offerAction.current ?? list.current)?.focus();
       focusList.current = false;
     }
-  }, [editor, rows]);
+  }, [editor, initial, rows, created]);
 
   function refresh() {
+    offer(undefined);
     setError("");
     setNotice("");
     setRows(undefined);
     reload(n => n + 1);
   }
 
-  function apply(saved: Institution) {
+  function apply(saved: Institution, isNew = false) {
+    offer(isNew ? saved.tenantId : undefined);
     if (lifetime.signal.aborted) return;
     if (saved.tenantId === session.tenantId && (!saved.activa || saved.nombre !== session.institucion)) {
       refreshAccess();
@@ -74,6 +84,17 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
     }
   }
 
+  if (initial) return <FirstAdmin row={initial} service={service} done={saved => {
+    if (lifetime.signal.aborted) return;
+    start(undefined);
+    focusList.current = true;
+    if (saved) {
+      setRows(current => current?.map(item => item.tenantId === saved.tenantId ? saved : item));
+      setNotice(initial.administrador?.estado === "pendiente" ? "Contraseña temporal restablecida."
+        : "Usuario creado. Pendiente de cambio de contraseña.");
+    } else refresh();
+  }} />;
+
   if (editor) {
     const { row } = editor;
     return <InstitutionForm row={row} editable={service.canManage && row?.activa !== false}
@@ -82,7 +103,7 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
         focusList.current = true;
         edit(undefined);
       }}
-      save={async input => apply(await service.save(row, input))} />;
+      save={async input => apply(await service.save(row, input), !row)} />;
   }
 
   return (
@@ -92,7 +113,7 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
         <div className="actions">
           {rows && <button onClick={refresh}>Actualizar</button>}
           {rows && service.platform && service.canManage && !error &&
-            <button className="primary" onClick={() => { setNotice(""); edit({ row: null }); }}><SymbolIcon name="plus" />Nueva institución</button>}
+            <button className="primary" onClick={() => { offer(undefined); setNotice(""); edit({ row: null }); }}><SymbolIcon name="plus" />Nueva institución</button>}
         </div>
       </div>
       {notice && <p role="status">{notice}</p>}
@@ -103,6 +124,9 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
       {!rows && !error && <p role="status">Consultando instituciones…</p>}
       {rows?.length === 0 && <Notice title="Sin instituciones"><p>Aún no hay registros visibles.</p></Notice>}
       {rows?.map(row => {
+        const admin = service.platform && row.administrador;
+        const pending = admin && admin.estado === "pendiente";
+        const suggested = created === row.tenantId;
         const editable = row.activa && service.canManage;
         return (
           <article key={row.tenantId} aria-label={row.nombre} className="institution-row">
@@ -113,12 +137,23 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
               <div><h3>{row.nombre}</h3><small>{row.codigo} · {row.dominio}</small></div>
             </div>
             <div><Badge>{row.activa ? "Activa" : "Inactiva"}</Badge><small>{row.anio} · {row.moneda}</small></div>
+            {admin && <div className="institution-admin">
+              <small>Administrador institucional</small>
+              <strong>{status[admin.estado]}</strong>
+              {editable && admin.estado !== "activo" && <div className="actions">
+                <button ref={suggested ? offerAction : undefined} className={suggested ? "primary" : undefined}
+                  disabled={!!error} onClick={() => { offer(undefined); setNotice(""); start(row); }}>
+                  {pending ? "Restablecer contraseña temporal" : "Crear primer administrador"}
+                </button>
+                {suggested && <button onClick={() => { offer(undefined); list.current?.focus(); }}>Más tarde</button>}
+              </div>}
+            </div>}
             <div className="actions">
-              <button disabled={!!error} onClick={() => { setNotice(""); edit({ row }); }}>
+              <button disabled={!!error} onClick={() => { offer(undefined); setNotice(""); edit({ row }); }}>
                 {editable ? "Editar" : "Ver datos"}
               </button>
               {service.canManage && (row.activa || service.platform) &&
-                <button className={row.activa ? "danger" : ""} disabled={!!error} onClick={() => { setNotice(""); confirm(row); }}>
+                <button className={row.activa ? "danger" : ""} disabled={!!error} onClick={() => { offer(undefined); setNotice(""); confirm(row); }}>
                   {row.activa ? "Desactivar" : "Activar"}
                 </button>}
             </div>

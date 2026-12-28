@@ -2,16 +2,14 @@ import { ApiError } from "../../../shared/api/client";
 import { validDate, type Action, type Dates, type Period, type State, type Year } from "../api/periods";
 
 export const stateNames: Record<State, string> = {
-  creado: "Creado", abierto: "Abierto", suspendido: "Suspendido", cerrado: "Cerrado",
+  programado: "Programado", abierto: "Abierto", suspendido: "Suspendido", cerrado: "Cerrado",
 };
 export const labels: Record<Action, string> = {
-  abrir: "Abrir", suspender: "Suspender", cerrar: "Cerrar", reabrir: "Reabrir",
+  suspender: "Suspender", reanudar: "Reanudar",
 };
 export const effects: Record<Action, string> = {
-  abrir: "La captura quedará habilitada solo dentro del intervalo fiscal.",
-  suspender: "La captura se detendrá hasta reabrir el periodo.",
-  cerrar: "Se impedirá guardar nuevas capturas y modificar borradores en este periodo.",
-  reabrir: "La captura volverá a estar disponible solo dentro del intervalo fiscal.",
+  suspender: "Se pausarán la captura, los envíos y las decisiones pendientes. El historial seguirá disponible.",
+  reanudar: "La captura y las decisiones volverán a estar disponibles hasta el final del periodo.",
 };
 
 export function interval({ desde, hasta }: Dates) {
@@ -21,8 +19,7 @@ export function interval({ desde, hasta }: Dates) {
 
 export function availability(period: Period) {
   if (period.admiteCaptura) return "Captura habilitada dentro del plazo fiscal.";
-  if (period.estado === "abierto") return "Captura no disponible fuera del plazo fiscal.";
-  if (period.estado === "creado") return "La captura requiere abrir el periodo.";
+  if (period.estado === "programado") return "La captura se habilitará en la fecha de inicio.";
   return "Captura no disponible. El periodo está " + period.estado + ".";
 }
 
@@ -30,7 +27,7 @@ export function difference(before: Period, after: Period) {
   if (before.revision !== after.revision)
     return "El periodo cambió desde la última consulta. Revisión " + before.revision + " → " +
       after.revision + " · " + stateNames[after.estado] + ".";
-  if (before.enPlazo !== after.enPlazo) return "Cambió la vigencia del plazo fiscal.";
+  if (before.enPlazo !== after.enPlazo || before.estado !== after.estado) return "Cambió la vigencia del plazo fiscal.";
   return "";
 }
 

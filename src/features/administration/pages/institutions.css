@@ -67,3 +67,17 @@
   .institutions .actions { width: 100%; }
   .institutions .actions button { flex: 1 1 auto; width: auto; }
 }
+
+.institution-row:has(.institution-admin) { grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1fr) auto; }
+.institution-admin { min-width: 0; }
+.institution-admin strong, .institution-admin small { display: block; }
+.institution-admin .actions { margin-top: 8px; }
+.institution-admin .actions button { white-space: normal; }
+@container module (max-width: 66rem) {
+  .institution-row:has(.institution-admin) { grid-template-columns: minmax(0, 1fr) auto; }
+  .institution-admin { grid-column: 1 / -1; }
+  .institution-row:has(.institution-admin) > .actions { grid-column: 1 / -1; }
+}
+@container module (max-width: 32rem) {
+  .institution-row:has(.institution-admin) { grid-template-columns: minmax(0, 1fr); }
+}

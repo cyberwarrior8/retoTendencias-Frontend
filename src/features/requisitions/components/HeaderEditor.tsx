@@ -1,3 +1,4 @@
+import { useFiscalRefresh } from "../../periods";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import { confirmed, type Attempt, type Header, type Options, type Service } from "../api/headers";
@@ -26,8 +27,26 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => { title.current?.focus(); }, []);
   const feedback = useRef<HTMLParagraphElement>(null);
+  const [tick, check] = useState(0);
+  useFiscalRefresh(() => check(n => n + 1), busy);
+  useEffect(() => {
+    if ((!tick && !pending) || busy) return;
+    let current = true;
+    service.options().then(data => {
+      if (current) replace(data);
+    }).catch(() => {
+      if (current) {
+        replace(previous => ({ ...previous, periodos: [] }));
+        fail({ message: "No se pudo verificar el calendario. Actualiza las opciones." });
+      }
+    });
+    return () => { current = false; };
+  }, [service, tick, busy, pending]);
+
   const unavailable = source && !refs.periodos.some(p => p.id === source.periodoId && p.parent === source.ejercicioId);
   const correction = opened && opened.estado !== "borrador";
+  const retryAllowed = pending && refs.periodos.some(p => p.id === String(pending.request.data.periodoId) &&
+    p.parent === String(pending.request.data.ejercicioId));
   const saved = source ? values(source) : startingDraft;
   const dirty = fields.some(field => saved[field] !== draft[field]);
   const warning = pending || busy ? "Falta verificar una operación de cabecera. ¿Quieres salir?" :
@@ -178,7 +197,7 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
           await resolve(pending.request, pending.saved);
           wait(false);
         }}>{pending.saved ? "Consultar versión actual" : "Consultar operación"}</button>
-        {pending.missing && <button type="button" onClick={() => save(pending.request)}>Reintentar el mismo envío</button>}
+        {pending.missing && <button type="button" disabled={!retryAllowed} onClick={() => save(pending.request)}>Reintentar el mismo envío</button>}
       </div>
     </>}
     {busy && <p role="status">Esperando respuesta…</p>}

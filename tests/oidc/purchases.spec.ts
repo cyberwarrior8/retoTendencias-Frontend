@@ -26,6 +26,16 @@ async function choose(page: Page, method: string) {
   await button(page, "Confirmar creación").click();
   await expect(selector).toBeFocused();
   await expect(selector).toHaveAccessibleDescription("Selecciona una modalidad vigente.");
+  await expect(selector.locator("option")).toHaveText([
+    "Selecciona una modalidad",
+    "CD · Contratación Directa",
+    "CM · Compra Menor",
+    "CP · Comparación de Precios",
+    "EX · Procesos por Excepción",
+    "LPI · Licitación Pública Internacional",
+    "LPN · Licitación Pública Nacional",
+    "SO · Sorteo de Obras",
+  ]);
   await selector.selectOption(method);
 }
 async function check(page: Page, info: TestInfo, name: string) {
@@ -46,7 +56,7 @@ test.describe("FE-06-01 · CU-050", () => {
       if (!["GET", "OPTIONS", "HEAD"].includes(request.method()) &&
         /\/api\/v1\/(compras|expedientes)\//.test(request.url())) writes.push(request.url());
     });
-    await choose(page, "DEMO-A");
+    await choose(page, "CM");
     await button(page, "Cancelar").click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(line(page)).toContainText("Disponible");
@@ -68,8 +78,8 @@ test.describe("FE-06-01 · CU-050", () => {
       await expect(line(page)).toContainText("12.52 DOP");
       await expect(line(page)).toContainText("3 orígenes");
       await check(page, info, "lineas");
-      await choose(other, "DEMO-B");
-      await choose(page, "DEMO-A");
+      await choose(other, "CP");
+      await choose(page, "CM");
       const bodies: string[] = [];
       await page.route(open, async route => {
         if (route.request().method() !== "POST") return route.continue();
@@ -95,7 +105,7 @@ test.describe("FE-06-01 · CU-050", () => {
       await button(other, "Confirmar creación").click();
       expect((await conflict).status()).toBe(409);
       await expect(other.getByRole("alert")).toContainText("Otro proceso");
-      await expect(file(other)).toContainText("Modalidad DEMO-A");
+      await expect(file(other)).toContainText("Modalidad CM · Compra Menor");
       await expect(file(other)).toContainText(JSON.parse(bodies[0]).referenciaOperacion);
       await check(other, info, "conflicto");
 
@@ -120,6 +130,7 @@ test.describe("FE-06-01 · CU-050", () => {
       await expect(button(other, "Generar solicitud")).toHaveCount(0);
       await page.reload();
       await line(page).getByRole("button", { name: /^Ver expediente/ }).click();
+      await expect(file(page)).toContainText("Modalidad CM · Compra Menor");
       await button(page, number).click();
       await expect(page.getByRole("status")).toContainText("verificada en el expediente");
       await expect(file(page)).toContainText("12.52 DOP");
@@ -128,8 +139,8 @@ test.describe("FE-06-01 · CU-050", () => {
 
   test("ESC-033 · continuar el expediente original tras interrupción y nueva publicación", async ({ page }, info) => {
     await page.setViewportSize({ width: 320, height: 760 });
-    await page.emulateMedia({ colorScheme: "dark" });
     await login(page, "compras-a", "BUYER");
+    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
     const blocked = line(page, process.env.PACC_BLOCKED);
     await expect(blocked).toContainText("30.04 DOP");
     await expect(blocked).toContainText("Origen compartido con la versión " + process.env.PACC_PREVIOUS);

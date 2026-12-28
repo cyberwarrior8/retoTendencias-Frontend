@@ -151,9 +151,29 @@ async function batch(page: Page, name: "csv" | "xlsx" | "doble") {
       await route.abort();
     }, { times: 1 });
   }
+  if (name === "xlsx") {
+    await page.route("**/api/v1/requerimientos/*/importaciones?*", route => route.abort(), { times: 1 });
+  }
   const lookup = name === "csv" && page.waitForResponse(r => r.request().method() === "GET" &&
     !!lost && r.url().endsWith("/importaciones/" + lost));
   await button(page, "Confirmar reemplazo").click();
+  if (name === "xlsx") {
+    const retry = button(page, "Reintentar el mismo envío");
+    await expect(retry).toBeEnabled();
+    const check = /\/api\/v1\/(periodos\/\d+|requerimientos\/[\w-]+)$/;
+    await page.route(check, async route => {
+      const response = await route.fetch();
+      const fields = route.request().url().includes("/periodos/")
+        ? { estado: "suspendido", admiteCaptura: false, acciones: [] } : { estadoPeriodo: "suspendido" };
+      await route.fulfill({ response, json: { ...await response.json(), ...fields } });
+    }, { times: 1 });
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expect(retry).toBeDisabled();
+    await expect(button(page, "Consultar lote")).toBeEnabled();
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expect(retry).toBeEnabled();
+    await retry.click();
+  }
   await expect(page.getByRole("status")).toContainText("Lote confirmado · Revisión 2");
   if (lookup) expect((await lookup).status()).toBe(200);
   const count = name === "doble" ? 2 : 1;
@@ -182,7 +202,8 @@ async function concurrent(page: Page, admin: Page) {
   await page.getByRole("button", { name: /^PAPEL/ }).click();
   await page.getByLabel("Precio unitario").fill("8.25");
   await admin.goto("/#periodos");
-  await button(admin, "Cerrar").click();
+  await button(admin, "Suspender").click();
+  await admin.getByLabel("Motivo del cambio").fill("Revisión de solicitudes");
   writeFileSync(join(folder, "cerrar"), "");
   await button(admin, "Confirmar").click();
   await expect.poll(() => existsSync(join(folder, "bloqueado")), { timeout: 12_000 }).toBe(true);
@@ -191,7 +212,7 @@ async function concurrent(page: Page, admin: Page) {
   const rejected = await saved;
   expect(rejected.status()).toBe(409);
   expect((await rejected.json()).code).toBe("PERIODO_NO_DISPONIBLE");
-  await expect(admin.getByRole("article")).toContainText("Cerrado");
+  await expect(admin.getByRole("article")).toContainText("Suspendido");
   await expect(page.getByRole("alert")).toContainText("El periodo está cerrado");
   await expect(page.getByLabel("Precio unitario")).toHaveValue("8.25");
   await expect(button(page, "Guardar detalle")).toBeDisabled();

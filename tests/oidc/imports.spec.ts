@@ -55,7 +55,7 @@ test.describe("Importación de detalle en una base desechable", () => {
       await expect(page.getByRole("article")).toContainText(code);
     }
     await page.setViewportSize({ width: 320, height: 760 });
-    await page.emulateMedia({ colorScheme: "dark" });
+    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
     await file(page).setInputFiles(csv(heading + paper + paper.replace("PAPEL", "DESCONOCIDO") + paper.replace("1.5", '"1,5"')));
     await preview(page).click();
     await expect(error).toContainText("Filas con errores");

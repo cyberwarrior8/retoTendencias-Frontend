@@ -26,6 +26,7 @@ export function readHistory(value: unknown): ReviewEvent[] {
         !text(item.autor) || !text(item.instante) || !Number.isFinite(Date.parse(item.instante)) ||
         !text(item.accion) || !Object.hasOwn(reviewActions, item.accion) ||
         !text(item.estado) || !Object.hasOwn(reviewStates, item.estado) ||
+        (item.ubicacion != null && (item.accion !== "Observar" || !text(item.ubicacion))) ||
         (item.motivo !== null && !text(item.motivo)) ||
         (["Observar", "Rechazar"].includes(item.accion) && !item.motivo)) {
       throw new Error("Historial de revisiones incompleto");

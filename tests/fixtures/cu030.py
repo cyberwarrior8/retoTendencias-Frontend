@@ -76,6 +76,7 @@ class Revision(EscenarioAprobacion):
         previous = None
         for i, (action, state, who, note) in enumerate(expected[:version], 1):
             event = events[i - 1]
+            self.assertEqual(event["ubicacion"], "Línea 1" if action == "Observar" else None)
             self.assertEqual((event["revision"], event["estadoAnterior"], event["estado"], event["accion"],
                               event["autor"], event["motivo"]), (i, previous, state, action, self.subjects[who], note))
             transition = "" if action in ("Crear", "GuardarLineas") else action
@@ -119,8 +120,8 @@ class Revision(EscenarioAprobacion):
             WHERE t.tenant_id=101 AND m.tipo='RESERVA' AND m.importe=-16 AND m.saldo_resultante=t.disponible
                 AND m.revision_techo=t.revision AND t.reservado=16;
             SELECT string_agg(disponible::text,',' ORDER BY monto DESC) FROM pacc.techo WHERE tenant_id=101"""),
-            "1\n4\n4\n484.00,184.00,84.00,4.03")
-        print("Una reserva de 16.00 DOP · cuatro techos · saldos 484.00, 184.00, 84.00, 4.03", flush=True)
+            "1\n5\n5\n484.00,184.00,84.00,84.00,4.03")
+        print("Una reserva de 16.00 DOP · cinco techos · saldos 484.00, 184.00, 84.00, 84.00, 4.03", flush=True)
 
     def notification(self):
         # ESC-042. La entrega se agota en un puerto aislado sin servidor SMTP.

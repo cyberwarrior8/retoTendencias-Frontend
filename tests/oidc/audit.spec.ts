@@ -97,7 +97,7 @@ test.describe("Auditoría institucional en una base desechable", () => {
       expect(url.searchParams.has("tenantId")).toBe(false);
     }
     await page.setViewportSize({ width: 320, height: 840 });
-    await page.emulateMedia({ colorScheme: "dark" });
+    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
     await expect(records(page)).toContainText("9007199254740993");
     await inspect(page, info, "movil");
     await detail(page).click();

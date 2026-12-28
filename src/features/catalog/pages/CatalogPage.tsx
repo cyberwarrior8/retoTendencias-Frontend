@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { ApiError } from "../../../shared/api/client";
 import { catalogService, rejection, type Query, type References, type Request, type Result } from "../api/catalog";
+import { ReferencesEditor } from "../components/References";
 import { Editor, type Mode } from "../components/Editor";
 import "./catalog.css";
 
@@ -28,6 +29,7 @@ export function CatalogPage() {
   const service = useMemo(() => catalogService(api, lifetime.signal), [api, lifetime]);
   const [query, search] = useState(initial);
   const [data, populate] = useState<CatalogData>();
+  const [manage, administer] = useState(false);
   const [mode, edit] = useState<Mode>();
   const [failure, fail] = useState(false);
   const [busy, saving] = useState(false);
@@ -91,7 +93,7 @@ export function CatalogPage() {
         <ul>{result.filas.map(row => <li key={row.fila}>Fila {row.fila} · {row.codigo} · Revisión {row.revision}</li>)}</ul>
       </details>
     </div>}
-    {failure ? <>
+    {editable && manage ? <ReferencesEditor close={() => { administer(false); refresh(query); }} /> : failure ? <>
       <p role="alert">No se pudo consultar el catálogo. Revisa la conexión o los filtros.</p>
       <button onClick={() => { fail(false); search({ ...query }); }}>Reintentar consulta</button>
       <button onClick={() => refresh(initial)}>Limpiar filtros</button>
@@ -117,6 +119,7 @@ export function CatalogPage() {
       <div className="toolbar">
         <h2>Insumos</h2>
         {editable ? <div className="actions">
+          <button onClick={() => { open(); administer(true); }}>Gestionar referencias</button>
           <button onClick={() => open("import")}>Importar archivo</button>
           <button className="primary" onClick={() => open("new")}><SymbolIcon name="plus" />Nuevo insumo</button>
         </div> : <span>Solo consulta</span>}

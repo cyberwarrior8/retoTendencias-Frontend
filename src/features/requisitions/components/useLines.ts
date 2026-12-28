@@ -25,7 +25,7 @@ export function useLines(id: string, service: Details, verify: () => Promise<boo
     async function open() {
       if (!await verify() || !active) return;
       const data = await service.snapshot(id);
-      if (active) { load(data); set(data.lines); }
+      if (active) { load(data); set(data.lines); block(data.header.estadoPeriodo !== "abierto"); }
     }
     wait(true);
     fail(undefined);
@@ -161,6 +161,6 @@ export function useLines(id: string, service: Details, verify: () => Promise<boo
 
   return {
     source, row, lines, busy, blocked, receipt, stale, pending, issue, notice,
-    apply, change, select, start, submit, resolve, conflict, checkPeriod, retry: () => refresh(n => n + 1),
+    block, apply, change, select, start, submit, resolve, conflict, checkPeriod, retry: () => refresh(n => n + 1),
   };
 }

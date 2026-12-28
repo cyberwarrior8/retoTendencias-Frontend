@@ -12,12 +12,16 @@ export const dimensions = ["partida", "programa", "subprograma", "actividad", "p
 export type Classifier = Schema["Clasificador"] & {
   id: string; tipo: (typeof dimensions)[number]; padreId: string | null;
 };
-export type Catalog = { items: Classifier[]; auxiliaries: Schema["AuxiliarPresupuestario"][] };
+type Link = {
+  clasificacionId: string; partidaId: string; actividadId: string; proyectoId: string | null;
+  fondoId: string; fuenteId: string; financiadorId: string; codigoAuxiliar: string;
+};
+export type Catalog = { links: Link[]; items: Classifier[]; auxiliaries: Schema["AuxiliarPresupuestario"][] };
 export type Filters = { year: Year; department: Department; project?: Classifier; source?: Classifier };
 const conditions = ["DISPONIBLE", "CERO", "AGOTADO", "TECHO_NO_CONFIGURADO"] as const;
 export type Balance = Schema["Techo"] & {
   ejercicioId: string; departamentoId: string | null; proyectoId: string | null; fuenteId: string | null;
-  techoId: string | null; revision: string | null; nivel: "INSTITUCIONAL" | "DEPARTAMENTAL" | "PROYECTO";
+  techoId: string | null; revision: string | null; nivel: "INSTITUCIONAL" | "DEPARTAMENTAL" | "PROYECTO" | "PARTICIPACION";
   condicion: (typeof conditions)[number];
 };
 
@@ -74,28 +78,30 @@ export function readCatalog(value: unknown, year: Year): Catalog {
     if (parent ? !seen.has(parent + "/" + item.padreId) : item.padreId !== null)
       throw new Error("Clasificador superior incompatible");
   }
-  return { items, auxiliaries: data.auxiliares.map(named) };
+  const auxiliaries = data.auxiliares.map(named);
+  const links = data.clasificaciones.map(r => {
+    const link = { clasificacionId: key(r.clasificacionId), partidaId: key(r.partidaId),
+      codigoAuxiliar: r.codigoAuxiliar, actividadId: key(r.actividadId), proyectoId: nullable(r.proyectoId),
+      fondoId: key(r.fondoId), fuenteId: key(r.fuenteId), financiadorId: key(r.financiadorId) };
+    for (const type of ["partida", "actividad", "proyecto", "fondo", "fuente", "financiador"] as const) {
+      const value = link[`${type}Id`];
+      if (value && !seen.has(type + "/" + value)) throw new Error("Clasificación fuera del ejercicio");
+    }
+    if (!auxiliaries.some(a => a.codigo === link.codigoAuxiliar)) throw new Error("Auxiliar incompatible");
+    return link;
+  });
+  return { items, auxiliaries, links };
 }
 
-function cents(value: unknown) {
+export function cents(value: unknown) {
   if (typeof value !== "string" || !/^(0|[1-9][0-9]{0,15})\.[0-9]{2}$/.test(value))
     throw new Error("Importe incompatible");
   return BigInt(value.replace(".", ""));
 }
 
-// La respuesta incluye el techo general de proyecto solo si corresponde.
-// Una fuente seleccionada exige su propia fila, aunque aún no tenga importe.
-export function readBalances(value: unknown, filters: Filters): Balance[] {
-  const { year, department, project, source } = filters;
-  if (!Array.isArray(value)) throw new Error("Respuesta incompatible");
-  const expected: [Balance["nivel"], string | null, string | null, string | null][] = [
-    ["INSTITUCIONAL", null, null, null],
-    ["DEPARTAMENTAL", department.departamentoId, null, null],
-  ];
-  if (project) {
-    if (!source || value.length === 4) expected.push(["PROYECTO", null, project.id, null]);
-    if (source) expected.push(["PROYECTO", null, project.id, source.id]);
-  }
+type Scope = [Balance["nivel"], string | null, string | null, string | null];
+
+function decode(value: unknown[], year: Year, expected: Scope[]): Balance[] {
   if (expected.length !== value.length) throw new Error("Niveles incompletos");
   const seen = new Set<string>();
   return expected.map(([nivel, departamentoId, proyectoId, fuenteId], index) => {
@@ -108,7 +114,7 @@ export function readBalances(value: unknown, filters: Filters): Balance[] {
     const condicion = conditions.find(state => state === row.condicion);
     if (!condicion) throw new Error("Estado incompatible");
     if (condicion === "TECHO_NO_CONFIGURADO") {
-      if (techoId || revision || row.monto !== null || row.disponible !== null || (source && proyectoId && !fuenteId))
+      if (techoId || revision || row.monto !== null || row.disponible !== null)
         throw new Error("Techo ausente incompatible");
     } else {
       const amount = cents(row.monto);
@@ -120,7 +126,44 @@ export function readBalances(value: unknown, filters: Filters): Balance[] {
     }
     return { ...row, ejercicioId: year.ejercicioId, nivel, departamentoId, proyectoId, fuenteId,
       techoId, revision, condicion };
+
   });
+}
+
+export function readBalances(value: unknown, filters: Filters): Balance[] {
+  const { year, department, project, source } = filters;
+  if (!Array.isArray(value)) throw new Error("Respuesta incompatible");
+  const expected: Scope[] = [
+    ["INSTITUCIONAL", null, null, null],
+    ["DEPARTAMENTAL", department.departamentoId, null, null],
+  ];
+  if (project) {
+    expected.push(["PROYECTO", null, project.id, null], ["PARTICIPACION", department.departamentoId, project.id, null]);
+    if (source) expected.push(["PROYECTO", null, project.id, source.id]);
+  }
+  return decode(value, year, expected);
+}
+
+export function readAllocation(value: unknown, year: Year, department: string | null): Balance[] {
+  if (!Array.isArray(value)) throw new Error("Reparto incompatible");
+  const keys = new Set<string>();
+  const scopes = value.map((item): Scope => {
+    const level = item?.nivel;
+    const d = nullable(item?.departamentoId), p = nullable(item?.proyectoId), f = nullable(item?.fuenteId);
+    if (item?.sinParticipacion != null) {
+      cents(item.sinParticipacion);
+      if (department || !(level === "DEPARTAMENTAL" || level === "PROYECTO" && !f))
+        throw new Error("Reserva histórica fuera del reparto");
+    }
+    const token = JSON.stringify([level, d, p, f]);
+    if (keys.has(token) || (department && d && department !== d) || item?.condicion === "TECHO_NO_CONFIGURADO" ||
+        !(level === "INSTITUCIONAL" && !d && !p && !f || level === "DEPARTAMENTAL" && d && !p && !f ||
+          level === "PROYECTO" && !d && p || level === "PARTICIPACION" && d && p && !f))
+      throw new Error("Ámbito de reparto incorrecto");
+    keys.add(token);
+    return [level, d, p, f];
+  });
+  return decode(value, year, scopes);
 }
 
 export function budget(api: ApiClient, scope: string | null) {
@@ -129,9 +172,19 @@ export function budget(api: ApiClient, scope: string | null) {
   });
   const route = "presupuesto";
   return {
+    save(year: Year, resource: string, target: string, body: object) {
+      return api(route + "/" + year.ejercicioId + "/" + resource + (target ? "/" + target : ""), value => {
+        const row = value as Record<string, unknown>;
+        const field = resource === "clasificaciones" ? "clasificacionId" : "id";
+        return key(row[field]);
+      }, { ...options(AbortSignal.timeout(20000)), method: target ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    },
     scopes: (signal: AbortSignal) => api(route, value => readOptions(value, scope), options(signal)),
     catalog: (year: Year, signal: AbortSignal) => api(route + "/" + year.ejercicioId + "/clasificadores",
       value => readCatalog(value, year), options(signal)),
+    allocation: (year: Year, signal: AbortSignal) => api(route + "/" + year.ejercicioId + "/techos",
+      value => readAllocation(value, year, scope), options(signal)),
     balances(filters: Filters, signal: AbortSignal) {
       const { year, department, project, source } = filters;
       const query = new URLSearchParams({ departamentoId: department.departamentoId });

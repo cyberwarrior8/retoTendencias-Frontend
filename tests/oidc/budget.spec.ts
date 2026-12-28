@@ -28,6 +28,7 @@ test("RF-006 · el planificador solo consulta su departamento", async ({ page })
   const id = maximum ? "9223372036854775807" : "11";
   const name = maximum ? "D9 · Departamento Int64" : "D1 · Departamento A1";
   const { row, field } = await open(page, false);
+  await expect(page.getByRole("button", { name: "Gestionar clasificadores" })).toHaveCount(0);
   await expect(field("Departamento").locator("option")).toHaveCount(1);
   await expect(field("Departamento")).toHaveValue(id);
   await expect(row("Departamento")).toContainText(name);
@@ -60,6 +61,7 @@ test("ESC-019 · los niveles del servidor separan agotado, cero y falta de confi
   await field("Proyecto").selectOption({ label: "PR-01 · Laboratorio" });
   await expect(row("Proyecto")).toContainText("Saldo agotado");
   await expect(row("Proyecto")).toContainText("DOP 60.00");
+  await expect(row("Participación del departamento")).toContainText("Saldo agotado");
   await expect(row("Proyecto")).toContainText("DOP 0.00");
   await field("Fuente de financiamiento").selectOption({ label: "FR-01 · Ingresos propios" });
   await expect(row("Proyecto por fuente")).toContainText("Sin techo configurado");
@@ -78,7 +80,7 @@ test("ESC-019 · los niveles del servidor separan agotado, cero y falta de confi
   await expect(row("Departamento")).toContainText("Techo en cero");
   await expect(row("Departamento").getByText("DOP 0.00")).toHaveCount(2);
   await page.setViewportSize({ width: 320, height: 820 });
-  await page.emulateMedia({ colorScheme: "dark" });
+  await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
   await inspect(page, info, "limites-movil");
   await field("Ejercicio fiscal").selectOption("1002");
   await expect(field("Departamento")).toHaveValue("12");
@@ -124,4 +126,57 @@ test("cambio de filtro descarta saldos anteriores, errores y respuestas tardías
   await expect(page.getByRole("article")).toHaveCount(0);
   await page.getByRole("button", { name: "Reintentar consulta" }).click();
   await expect(row("Departamento")).toContainText("Sin techo configurado");
+});
+
+test("GAP-02 · ocho dimensiones, sustitución y clasificación con auxiliar", async ({ page }) => {
+  test.skip(demo || !process.env.PACC_GESTION, "Usar tests/fixtures/presupuesto.py");
+  await open(page);
+  const dialog = page.getByRole("dialog");
+  const select = (label: string) => dialog.getByRole("combobox", { name: label, exact: true });
+  async function manage(type: string) {
+    await page.getByRole("button", { name: "Gestionar clasificadores" }).click();
+    await select("Dimensión").selectOption(type);
+  }
+  async function save(edit = false) {
+    await dialog.getByRole("button", { name: edit ? "Guardar nueva versión" : "Crear registro" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText(/Cambio guardado para/)).toBeVisible();
+  }
+  const types = ["Partida", "Programa", "Subprograma", "Actividad", "Proyecto", "Fondo", "Fuente", "Financiador"];
+  const branch = "G2 · Programa → G2 · Subprograma";
+  for (const type of types) {
+    await manage(type.toLowerCase());
+    await dialog.getByLabel("Código", { exact: true }).fill("G2");
+    await dialog.getByLabel("Nombre", { exact: true }).fill(type);
+    if (type === "Subprograma") await select("Programa").selectOption({ label: "G2 · Programa" });
+    if (type === "Actividad") await select("Subprograma").selectOption({ label: branch });
+    await save();
+  }
+  for (const type of ["Programa", "Subprograma", "Actividad"]) {
+    await manage(type.toLowerCase());
+    await dialog.getByLabel("Código", { exact: true }).fill(type === "Programa" ? "P2" : "G2");
+    await dialog.getByLabel("Nombre", { exact: true }).fill(type);
+    if (type === "Subprograma") await select("Programa").selectOption({ label: "P2 · Programa" });
+    if (type === "Actividad") await select("Subprograma").selectOption({ label: branch.replace("G2", "P2") });
+    await save();
+  }
+  await manage("partida");
+  await select("Registro").selectOption({ label: "G2 · Partida" });
+  await dialog.getByLabel("Nombre", { exact: true }).fill("Partida actual");
+  await save(true);
+  await manage("combinacion");
+  await expect(select("Actividad").locator("option")).toHaveText(["Selecciona una opción",
+    branch + " → G2 · Actividad", branch.replace("G2", "P2") + " → G2 · Actividad"]);
+  await select("Auxiliar del catálogo").selectOption("211101");
+  for (const type of types.filter(t => !["Programa", "Subprograma"].includes(t)))
+    await select(type).selectOption({ label: type === "Actividad" ? branch + " → G2 · Actividad" : "G2 · " + type + (type === "Partida" ? " actual" : "") });
+  await save();
+  await page.reload();
+  await manage("combinacion");
+  await expect(select("Registro").locator("option").last()).toContainText("211101 · G2 / G2 → G2 → G2 / G2 / G2 / G2 / G2");
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await manage("partida");
+  await select("Registro").selectOption({ label: "G2 · Partida actual" });
+  await dialog.getByRole("button", { name: "Guardar nueva versión" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("vínculo activo");
 });

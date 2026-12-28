@@ -3,14 +3,14 @@ import { navigation } from "../../src/app/routes/protected";
 import { ApiError } from "../../src/shared/api/client";
 import { parseExact } from "../../src/shared/api/contract/numbers";
 import { approvals, readFile, readQueue, readReceipt } from "../../src/features/approvals/api/approvals";
-import { allowed, command, failure, stage, validateReason } from "../../src/features/approvals/model/decisions";
+import { allowed, command, failure, locationIssue, locationLabel, stage, validateReason } from "../../src/features/approvals/model/decisions";
 
 const read = ["sesion.consultar", "requerimientos.consultar", "aprobaciones.consultar"];
 const area = { sujeto: "director", rol: "director", tenantId: "101", departamentoId: "11", institucion: "A",
   permisos: [...read, "aprobaciones.aprobar_area", "aprobaciones.observar", "aprobaciones.rechazar"] };
 const budget = { ...area, rol: "presupuesto", departamentoId: null,
   permisos: [...read, "aprobaciones.aprobar_presupuesto"] };
-const row = { requerimientoId: "R1", estado: "en_revision", revisionActual: 3, departamentoId: 11, periodoId: 1,
+const row = { estadoPeriodo: "abierto", requerimientoId: "R1", estado: "en_revision", revisionActual: 3, departamentoId: 11, periodoId: 1,
   anio: 2026, moneda: "DOP", numeroLineas: 1, montoAnual: "20.03", instante: "2026-12-16T11:00:00Z" };
 const [entry] = readQueue([row], area);
 const data = command("3", "AprobarArea", " ");
@@ -101,4 +101,18 @@ it("separa la falta de techo, el consumo de saldo, el conflicto y la respuesta i
   expect(failure(new ApiError(503, { code: "AUDITORIA_NO_DISPONIBLE" }))?.message).toContain("revirtió");
   expect(failure(new ApiError(503, null))).toBeUndefined();
   expect(failure(new Error())).toBeUndefined();
+});
+
+it("exige una ubicación real solo para solicitar cambios y conserva los 1 000 caracteres de la opinión", () => {
+  const quantity = { seccion: "cantidad", linea: 2, trimestre: 3 };
+  expect(() => command("4", "Observar", "Revisar")).toThrow();
+  expect(() => command("4", "Rechazar", "Terminar", quantity)).toThrow();
+  expect(locationIssue("Observar", { seccion: "linea", linea: 2 }, 1)).toBeTruthy();
+  expect(locationIssue("Observar", { ...quantity, trimestre: 5 })).toBeTruthy();
+  expect(locationIssue("Observar", { seccion: "cantidad", linea: 1 })).toBeTruthy();
+  expect(locationIssue("Observar", { seccion: "cabecera", linea: 1 })).toBeTruthy();
+  expect(locationLabel(quantity)).toBe("Línea 2, cantidad del T3");
+  expect(command("3", "Observar", "📦".repeat(1000), quantity).ubicacion).toEqual(quantity);
+  expect(() => command("3", "Observar", "x".repeat(1001), quantity)).toThrow();
+  expect(command("3", "Observar", "  Revisar  ", { seccion: "cabecera" }).motivo).toBe("Revisar");
 });

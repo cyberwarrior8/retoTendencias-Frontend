@@ -1,0 +1,394 @@
+{
+  "ensayo": "PACC v1",
+  "catalogo": "fdb3949d-e97f-4100-85d5-2e1b71191e41",
+  "cargas": [
+    {
+      "archivo": "departamento-11.csv",
+      "referencia": "fb4d213b-5b21-4a64-bd5c-cfb987d9a5ad",
+      "requerimiento": "d8cc4bd2-302c-4d2f-b648-70d0415a5a40",
+      "linea": "0a694ae8-f7b4-41bc-9376-d7e35790de26",
+      "importe": "75.00",
+      "validadas": 1,
+      "aplicadas": 1
+    },
+    {
+      "archivo": "departamento-12.csv",
+      "referencia": "d2b96d48-ce70-4bf7-bc76-dc2035e0a168",
+      "requerimiento": "647625f6-f8f1-43ce-b646-2da24930f77d",
+      "linea": "480b8a6e-5ecd-4d5a-92dc-40778a8ee150",
+      "importe": "25.00",
+      "validadas": 1,
+      "aplicadas": 1
+    },
+    {
+      "archivo": "sin-saldo.csv",
+      "referencia": "d91b4bc2-3884-4b37-81a9-84ed9eaa8cd4",
+      "requerimiento": "81c2ef7c-d12f-4bb3-8c53-206b1d085090",
+      "linea": "c264921e-eb42-4443-94d9-70088fecbdcc",
+      "importe": "112.50",
+      "validadas": 1,
+      "aplicadas": 1
+    }
+  ],
+  "lote": "74926646-5742-4906-97b3-ce698499586d",
+  "exclusion": {
+    "requerimiento": "81c2ef7c-d12f-4bb3-8c53-206b1d085090",
+    "revision": 2,
+    "estado": "borrador",
+    "lineas": 1
+  },
+  "duplicados": [],
+  "presupuesto": {
+    "techos": [
+      {
+        "nivel": "DEPARTAMENTAL",
+        "departamentoId": "11",
+        "proyectoId": "",
+        "fuenteId": "",
+        "reservado": "75.00",
+        "disponible": "125.00"
+      },
+      {
+        "nivel": "DEPARTAMENTAL",
+        "departamentoId": "12",
+        "proyectoId": "",
+        "fuenteId": "",
+        "reservado": "25.00",
+        "disponible": "175.00"
+      },
+      {
+        "nivel": "INSTITUCIONAL",
+        "departamentoId": "",
+        "proyectoId": "",
+        "fuenteId": "",
+        "reservado": "100.00",
+        "disponible": "400.00"
+      },
+      {
+        "nivel": "PROYECTO",
+        "departamentoId": "",
+        "proyectoId": "1",
+        "fuenteId": "1",
+        "reservado": "75.00",
+        "disponible": "25.00"
+      },
+      {
+        "nivel": "PROYECTO",
+        "departamentoId": "",
+        "proyectoId": "1",
+        "fuenteId": "",
+        "reservado": "75.00",
+        "disponible": "25.00"
+      },
+      {
+        "nivel": "PROYECTO",
+        "departamentoId": "",
+        "proyectoId": "3",
+        "fuenteId": "1",
+        "reservado": "25.00",
+        "disponible": "75.00"
+      },
+      {
+        "nivel": "PROYECTO",
+        "departamentoId": "",
+        "proyectoId": "3",
+        "fuenteId": "",
+        "reservado": "25.00",
+        "disponible": "75.00"
+      }
+    ],
+    "movimientos": [
+      {
+        "requerimientoId": "647625f6-f8f1-43ce-b646-2da24930f77d",
+        "revision": "7",
+        "reserva": "25.00",
+        "nivel": "DEPARTAMENTAL",
+        "departamentoId": "12",
+        "proyectoId": "",
+        "fuenteId": "",
+        "importe": "-25.00"
+      },
+      {
+        "requerimientoId": "647625f6-f8f1-43ce-b646-2da24930f77d",
+        "revision": "7",
+        "reserva": "25.00",
+        "nivel": "INSTITUCIONAL",
+        "departamentoId": "",
+        "proyectoId": "",
+        "fuenteId": "",
+        "importe": "-25.00"
+      },
+      {
+        "requerimientoId": "647625f6-f8f1-43ce-b646-2da24930f77d",
+        "revision": "7",
+        "reserva": "25.00",
+        "nivel": "PROYECTO",
+        "departamentoId": "",
+        "proyectoId": "3",
+        "fuenteId": "1",
+        "importe": "-25.00"
+      },
+      {
+        "requerimientoId": "647625f6-f8f1-43ce-b646-2da24930f77d",
+        "revision": "7",
+        "reserva": "25.00",
+        "nivel": "PROYECTO",
+        "departamentoId": "",
+        "proyectoId": "3",
+        "fuenteId": "",
+        "importe": "-25.00"
+      },
+      {
+        "requerimientoId": "d8cc4bd2-302c-4d2f-b648-70d0415a5a40",
+        "revision": "4",
+        "reserva": "75.00",
+        "nivel": "DEPARTAMENTAL",
+        "departamentoId": "11",
+        "proyectoId": "",
+        "fuenteId": "",
+        "importe": "-75.00"
+      },
+      {
+        "requerimientoId": "d8cc4bd2-302c-4d2f-b648-70d0415a5a40",
+        "revision": "4",
+        "reserva": "75.00",
+        "nivel": "INSTITUCIONAL",
+        "departamentoId": "",
+        "proyectoId": "",
+        "fuenteId": "",
+        "importe": "-75.00"
+      },
+      {
+        "requerimientoId": "d8cc4bd2-302c-4d2f-b648-70d0415a5a40",
+        "revision": "4",
+        "reserva": "75.00",
+        "nivel": "PROYECTO",
+        "departamentoId": "",
+        "proyectoId": "1",
+        "fuenteId": "1",
+        "importe": "-75.00"
+      },
+      {
+        "requerimientoId": "d8cc4bd2-302c-4d2f-b648-70d0415a5a40",
+        "revision": "4",
+        "reserva": "75.00",
+        "nivel": "PROYECTO",
+        "departamentoId": "",
+        "proyectoId": "1",
+        "fuenteId": "",
+        "importe": "-75.00"
+      }
+    ]
+  },
+  "dgcpLocal": "99ec70fd-470f-4b92-b25a-1ae6a3e48d44",
+  "publicacion": {
+    "formato": "PACC-DGCP-ENSAYO-V1",
+    "simulacion": true,
+    "tenantId": "101",
+    "ejercicioId": "1001",
+    "anio": 2026,
+    "periodoId": "1",
+    "versionId": "1",
+    "revisionPublicacion": 3,
+    "referenciaPublicacion": "0a82fede-66d9-40e3-8d01-bb566b0b9d54",
+    "publicado": "2026-12-27T01:58:41.179611Z",
+    "corte": "2026-12-27T01:58:40.964092Z",
+    "criterios": "DEC-09/v1",
+    "moneda": "DOP",
+    "total": "100.00"
+  },
+  "origenes": [
+    {
+      "grupoId": "1",
+      "departamentoId": "11",
+      "rubro": "Oficina",
+      "codigoUnspsc": "14111507",
+      "codigoAuxiliar": "211101",
+      "codigoUnidad": "RES",
+      "requerimientoId": "d8cc4bd2-302c-4d2f-b648-70d0415a5a40",
+      "revision": "5",
+      "lineaId": "0a694ae8-f7b4-41bc-9376-d7e35790de26",
+      "codigoInsumo": "INS-0001",
+      "revisionInsumo": "2",
+      "proyectoId": "1",
+      "fuenteId": "1",
+      "trimestre": 1,
+      "cantidad": "2",
+      "precioUnitario": "12.50",
+      "importe": "25.00"
+    },
+    {
+      "grupoId": "2",
+      "departamentoId": "11",
+      "rubro": "Oficina",
+      "codigoUnspsc": "14111507",
+      "codigoAuxiliar": "211101",
+      "codigoUnidad": "RES",
+      "requerimientoId": "d8cc4bd2-302c-4d2f-b648-70d0415a5a40",
+      "revision": "5",
+      "lineaId": "0a694ae8-f7b4-41bc-9376-d7e35790de26",
+      "codigoInsumo": "INS-0001",
+      "revisionInsumo": "2",
+      "proyectoId": "1",
+      "fuenteId": "1",
+      "trimestre": 3,
+      "cantidad": "3",
+      "precioUnitario": "12.50",
+      "importe": "37.50"
+    },
+    {
+      "grupoId": "3",
+      "departamentoId": "11",
+      "rubro": "Oficina",
+      "codigoUnspsc": "14111507",
+      "codigoAuxiliar": "211101",
+      "codigoUnidad": "RES",
+      "requerimientoId": "d8cc4bd2-302c-4d2f-b648-70d0415a5a40",
+      "revision": "5",
+      "lineaId": "0a694ae8-f7b4-41bc-9376-d7e35790de26",
+      "codigoInsumo": "INS-0001",
+      "revisionInsumo": "2",
+      "proyectoId": "1",
+      "fuenteId": "1",
+      "trimestre": 4,
+      "cantidad": "1",
+      "precioUnitario": "12.50",
+      "importe": "12.50"
+    },
+    {
+      "grupoId": "4",
+      "departamentoId": "12",
+      "rubro": "Oficina",
+      "codigoUnspsc": "14111507",
+      "codigoAuxiliar": "211101",
+      "codigoUnidad": "RES",
+      "requerimientoId": "647625f6-f8f1-43ce-b646-2da24930f77d",
+      "revision": "8",
+      "lineaId": "480b8a6e-5ecd-4d5a-92dc-40778a8ee150",
+      "codigoInsumo": "INS-0001",
+      "revisionInsumo": "2",
+      "proyectoId": "3",
+      "fuenteId": "1",
+      "trimestre": 2,
+      "cantidad": "2",
+      "precioUnitario": "12.50",
+      "importe": "25.00"
+    }
+  ],
+  "controlOrigenAjenoAlPlan": {
+    "codigo": "DATO_DISCREPANTE",
+    "campo": "origenes[0].lineaId"
+  },
+  "reportes": [
+    {
+      "corte": "2026-12-27T01:58:42.295864+00:00",
+      "totales": {
+        "orden": "25.00",
+        "contrato": "0.00",
+        "recepcion": "0.00",
+        "factura": "0.00",
+        "pago": "0.00"
+      },
+      "filas": 1,
+      "pendientePago": "0.00",
+      "documentos": [
+        {
+          "registroId": 1,
+          "origenId": null,
+          "solicitudId": 1,
+          "expedienteId": 1,
+          "tipo": "orden",
+          "numero": "OC-1",
+          "fecha": "2026-01-10",
+          "importe": "25.00"
+        }
+      ],
+      "sha256": {
+        "csv": "0d4416f6933f04761537eaaf4abef966c7b701cc4b0c454f1542ac8c0f5f9c81",
+        "digecog": "7ccc11e39e54930aaee4f4077e353091bc8f4430c099438f482e7866e7bad14a",
+        "pdf": "03648a80a55b30f6c311195acb313147e70b0da82dfa78f05f3dd909803efac8",
+        "xlsx": "55c0dac813e036a52031a3adeb8593fa14f6b1595e741fe488eed5d2301ea0b0"
+      }
+    },
+    {
+      "corte": "2026-12-27T01:58:42.775797+00:00",
+      "totales": {
+        "orden": "25.00",
+        "contrato": "25.00",
+        "recepcion": "25.00",
+        "factura": "25.00",
+        "pago": "10.00"
+      },
+      "filas": 6,
+      "pendientePago": "15.00",
+      "documentos": [
+        {
+          "registroId": 1,
+          "origenId": null,
+          "solicitudId": 1,
+          "expedienteId": 1,
+          "tipo": "orden",
+          "numero": "OC-1",
+          "fecha": "2026-01-10",
+          "importe": "25.00"
+        },
+        {
+          "registroId": 2,
+          "origenId": 1,
+          "solicitudId": 1,
+          "expedienteId": 1,
+          "tipo": "contrato",
+          "numero": "CT-1",
+          "fecha": "2026-01-11",
+          "importe": "25.00"
+        },
+        {
+          "registroId": 3,
+          "origenId": 2,
+          "solicitudId": 1,
+          "expedienteId": 1,
+          "tipo": "recepcion",
+          "numero": "REC-1",
+          "fecha": "2026-01-12",
+          "importe": "25.00"
+        },
+        {
+          "registroId": 4,
+          "origenId": 3,
+          "solicitudId": 1,
+          "expedienteId": 1,
+          "tipo": "factura",
+          "numero": "FAC-1",
+          "fecha": "2026-01-13",
+          "importe": "25.00"
+        },
+        {
+          "registroId": 5,
+          "origenId": 4,
+          "solicitudId": 1,
+          "expedienteId": 1,
+          "tipo": "pago",
+          "numero": "P-1",
+          "fecha": "2026-01-14",
+          "importe": "6.25"
+        },
+        {
+          "registroId": 6,
+          "origenId": 4,
+          "solicitudId": 1,
+          "expedienteId": 1,
+          "tipo": "pago",
+          "numero": "P-2",
+          "fecha": "2026-01-14",
+          "importe": "3.75"
+        }
+      ],
+      "sha256": {
+        "csv": "f5c8494e2b54345b4cc5fec6ea5407b0ca72c477c935f1aed7511d0293b4fb04",
+        "digecog": "46284437ef41f56d2d123c7f764327365b837eb053b9b9e43540e2767b845aa0",
+        "pdf": "3a1581bb259c55c0a2212061ad0c51a06037d1610695f3ec4d775d060fbc3f7d",
+        "xlsx": "ddb3ebe950077dc7d1dfc4f9a395117a806cf09ba0c4a2d28d59172562f47b2c"
+      }
+    }
+  ]
+}

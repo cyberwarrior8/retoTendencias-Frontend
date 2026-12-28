@@ -3,13 +3,14 @@ import { id } from "../../../shared/api/contract/id";
 import type { components } from "../../../shared/api/contract/openapi";
 import { readSession, type Session } from "../../../shared/api/contract/session";
 import { readNode } from "./organization";
+import { readPreview, type Confirmation } from "./temporary";
 import { numberLiteral, parseExact } from "./parameters";
 
 type Schema = components["schemas"];
 export type Role = Schema["RolDelegable"];
 export type Profile = Schema["AltaUsuario"] & { departamentoId: string };
-export type Grant = Omit<Schema["AsignacionRol"], "revisionEsperada">;
-const actions = ["invitar", "recuperar", "bloquear", "desbloquear", "desactivar"] as const;
+export type Grant = Omit<Schema["AsignacionRol"], "revisionEsperada"> & { ambitoEsperado?: string };
+const actions = ["temporal", "invitar", "recuperar", "bloquear", "desbloquear", "desactivar"] as const;
 export type Action = (typeof actions)[number] | "reintentar";
 const states = ["invitado", "activo", "bloqueado", "desactivado"] as const;
 export type Account = Schema["Usuario"] & {
@@ -28,10 +29,16 @@ function permissions(value: unknown): value is string[] {
 
 export function readAccount(value: unknown, session: Session): Account {
   const row = value as Partial<Account> | null;
-  if (!row || !string(row.nombre) || !string(row.correo) || !string(row.rol) ||
+  if (!row || typeof row.altaTemporal !== "boolean" || !string(row.nombre) || !string(row.correo) || !string(row.rol) ||
       !row.estado || !states.includes(row.estado) || !string(row.resultado) ||
       !(row.pendiente === null || (row.pendiente && actions.includes(row.pendiente))) ||
       !permissions(row.permisos)) throw new Error("Cuenta incompatible");
+  if ((row.pendiente === "temporal" && (!row.altaTemporal || row.estado !== "invitado")) ||
+      (row.pendiente === "invitar" && row.altaTemporal)) throw new Error("Canal de alta incompatible");
+  const initial = row.accesoInicial;
+  if (initial != null && (row.estado !== "invitado" || row.rol !== "sin_rol" || row.permisos.length ||
+      !string(initial.rol) || initial.rol === "sin_rol" || !permissions(initial.permisos) || !initial.permisos.length))
+    throw new Error("Acceso inicial incompatible");
   const tenantId = id(numberLiteral(row.tenantId));
   const departamentoId = id(numberLiteral(row.departamentoId));
   if (tenantId !== session.tenantId || (session.departamentoId && session.departamentoId !== departamentoId))
@@ -39,7 +46,8 @@ export function readAccount(value: unknown, session: Session): Account {
   return {
     id: id(numberLiteral(row.id)), tenantId, departamentoId, revision: id(numberLiteral(row.revision)),
     nombre: row.nombre, correo: row.correo, rol: row.rol, permisos: row.permisos,
-    pendiente: row.pendiente, estado: row.estado, resultado: row.resultado,
+    ...(initial && { accesoInicial: { rol: initial.rol, permisos: initial.permisos } }),
+    altaTemporal: row.altaTemporal, pendiente: row.pendiente, estado: row.estado, resultado: row.resultado,
   };
 }
 
@@ -98,7 +106,7 @@ export function usersService(api: ApiClient, session: Session, lifetime: AbortSi
   }
 
   function write(user: Account | null, path: string, method: "POST" | "PUT",
-    input: Schema["AltaUsuario"] | Schema["EdicionUsuario"] | Schema["AccionUsuario"] | Schema["AsignacionRol"]) {
+    input: Confirmation | Schema["EdicionUsuario"] | Schema["AccionUsuario"] | Schema["AsignacionRol"] | Schema["EdicionAccesoInicial"]) {
     return api(path, value => {
       const saved = read(value);
       if (user && (saved.id !== user.id || BigInt(saved.revision) <= BigInt(user.revision)))
@@ -110,12 +118,23 @@ export function usersService(api: ApiClient, session: Session, lifetime: AbortSi
   }
   return {
     load,
-    profile: (user: Account | null, { nombre, correo, departamentoId }: Profile) =>
-      user ? write(user, resource(user), "PUT", { nombre, departamentoId, revisionEsperada: user.revision })
-        : write(null, route, "POST", { nombre, correo, departamentoId }),
-    action: (user: Account, accion: Action) =>
+    prepare: (input: Profile) => api(route + "/clave", readPreview, {
+      ...options(), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
+    }),
+    prepareReset: (user: Account) => api(resource(user) + "/clave", readPreview, {
+      ...options(), method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ revisionEsperada: user.revision }),
+    }),
+    confirm: (user: Account | null, proof: Confirmation) =>
+      write(user, user ? resource(user) + "/restablecer" : route, "POST", proof),
+    profile: (user: Account, { nombre, departamentoId }: Profile) =>
+      write(user, resource(user), "PUT", { nombre, departamentoId, revisionEsperada: user.revision }),
+    action: (user: Account, accion: Exclude<Action, "temporal">) =>
       write(user, resource(user) + "/acciones", "POST", { accion, revisionEsperada: user.revision }),
-    assign: (user: Account, { rol, permisos }: Grant) =>
-      write(user, resource(user) + "/permisos", "PUT", { rol, permisos, revisionEsperada: user.revision }),
+    assign: (user: Account, { rol, permisos, ambitoEsperado }: Grant) =>
+      user.estado === "invitado"
+        ? write(user, resource(user) + "/acceso-inicial", "PUT",
+          { rol, permisos, revisionEsperada: user.revision, ambitoEsperado: ambitoEsperado ?? null })
+        : write(user, resource(user) + "/permisos", "PUT", { rol, permisos, revisionEsperada: user.revision }),
   };
 }

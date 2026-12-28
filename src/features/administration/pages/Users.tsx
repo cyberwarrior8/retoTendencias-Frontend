@@ -4,17 +4,21 @@ import { usePortal } from "../../../shared/auth/context";
 import { Badge, Dialog } from "../../../shared/ui";
 import { usersService, type Account, type Grant, type Profile, type Snapshot } from "../api/users";
 import { UserEditor, type Editor } from "../components/UserEditor";
-import { actionLabels, canManage, consequences, controls, display, outcome, problem,
+import { type Confirmation, type Preview } from "../api/temporary";
+import { TemporaryPassword } from "../components/TemporaryPassword";
+import { accountState, actionLabels, canDelegate, canManage, consequences, controls, display, grantLabel, outcome, problem,
   type Decision, type Problem } from "../model/users";
 import "./users.css";
 
-const destructive = (action: Decision) => ["desactivar", "bloquear", "revocar"].includes(action);
+const destructive = (action: Decision) => ["desactivar", "bloquear", "revocar", "retirarInicial"].includes(action);
 
 export function Users({ refreshAccess }: { refreshAccess: () => void }) {
   const { api, session } = usePortal();
   const [lifetime] = useState(() => new AbortController());
   const service = useMemo(() => usersService(api, session, lifetime.signal), [api, session, lifetime]);
-  const [request, reload] = useState<{ changed?: Account }>({});
+  const [request, reload] = useState<{ changed?: Account; created?: boolean }>({});
+  const [completed, note] = useState(false);
+  const [preview, show] = useState<{ value: Preview; user: Account | null; correo: string }>();
   const [data, setData] = useState<Snapshot>();
   const [selection, select] = useState("");
   const [editor, edit] = useState<Editor>();
@@ -48,22 +52,26 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
   }, [data, editor, moveFocus]);
 
   function view(id: string) {
+    note(false);
     setIssue(undefined);
     select(id);
     focus(true);
   }
-  function refresh(changed?: Account, id = selection) {
+  function refresh(changed?: Account, id = selection, created = false) {
+    show(undefined);
     edit(undefined);
     view(changed?.id ?? id);
     setData(undefined);
-    reload({ changed });
+    note(!!changed);
+    reload({ changed, created });
   }
-  async function apply(send: () => Promise<Account>) {
+  async function apply(send: () => Promise<Account>, created = false) {
     if (busy) return;
+    note(false);
     setBusy(true);
     setIssue(undefined);
     try {
-      refresh(await send());
+      refresh(await send(), selection, created);
     } catch (error) {
       setIssue(problem(error));
     } finally {
@@ -71,13 +79,41 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
       confirm(undefined);
     }
   }
+  async function prepare(person: Profile | Account) {
+    if (busy || preview) return;
+    note(false);
+    setBusy(true);
+    setIssue(undefined);
+    try {
+      const user = "id" in person ? person : null;
+      const value = await (user ? service.prepareReset(user) : service.prepare(person));
+      show({ value, user, correo: person.correo });
+    } catch (error) {
+      setIssue(problem(error));
+    } finally {
+      setBusy(false);
+      confirm(undefined);
+    }
+  }
+  function submit(proof: Confirmation) {
+    if (!preview || busy) return;
+    const { user } = preview;
+    show(undefined);
+    void apply(() => service.confirm(user, proof), !user);
+  }
+
   function save(input: Profile | Grant) {
     if (!editor) return;
     if ("rol" in input && editor.kind === "grant") void apply(() => service.assign(editor.user, input));
-    if ("nombre" in input && editor.kind === "profile") void apply(() => service.profile(editor.user, input));
+    if ("nombre" in input && editor.kind === "profile") {
+      const account = editor.user;
+      if (account) void apply(() => service.profile(account, input));
+      else void prepare(input);
+    }
   }
   function execute(user: Account, action: Decision) {
-    void apply(() => action === "revocar"
+    if (action === "temporal") return void prepare(user);
+    void apply(() => action === "revocar" || action === "retirarInicial"
       ? service.assign(user, { rol: "sin_rol", permisos: [] })
       : service.action(user, action));
   }
@@ -86,11 +122,27 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
     ? <section className="surface"><p className="error" role="alert">{issue.message}</p>
         <button onClick={() => refresh()}>Reintentar consulta</button></section>
     : <p role="status">Consultando cuentas y permisos…</p>;
-  if (editor) return <UserEditor data={data} edit={editor} issue={issue} busy={busy} save={save}
+  const credential = preview && <section className="surface">
+    <h2>{preview.user ? "Restablecer contraseña temporal" : "Crear usuario"}</h2>
+    <p>{preview.correo}</p>
+    <TemporaryPassword preview={preview.value} label={preview.user ? "Confirmar restablecimiento" : "Confirmar creación"}
+      submit={submit} cancel={expired => {
+        show(undefined);
+        if (expired) setIssue({ message: "La vista previa caducó. Genera otra contraseña." });
+        if (preview.user) focus(true);
+        else requestAnimationFrame(() => document.querySelector<HTMLElement>(".user-editor h2")?.focus());
+      }} />
+  </section>;
+  if (editor) return <>
+    <div hidden={!!preview}><UserEditor allowInitial={canManage(session) && canDelegate(session)}
+    data={data} edit={editor} issue={issue} busy={busy} save={save} clearIssue={() => setIssue(undefined)}
     cancel={discard => {
       if (discard || issue?.reload) refresh();
       else { edit(undefined); view(selection); }
-    }} />;
+    }} /></div>
+    {credential}
+  </>;
+  if (credential) return credential;
 
   function department(account: Account) {
     return data?.departments.find(row => row.id === account.departamentoId)?.label ??
@@ -104,34 +156,41 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
         {user && <button onClick={() => issue?.reload ? refresh(undefined, "") : view("")}>Volver a usuarios</button>}
         <button onClick={() => refresh()}>Actualizar</button>
         {!user && canManage(session) && <button className="primary" disabled={!data.departments.length}
-          onClick={() => edit({ kind: "profile", user: null })}><SymbolIcon name="plus" />Invitar usuario</button>}
+          onClick={() => edit({ kind: "profile", user: null })}><SymbolIcon name="plus" />Crear usuario</button>}
       </div>
     </div>
     {user && capabilities ? <>
       <p>{user.correo}</p>
-      {changed?.id === user.id && <p role="status">{changed.revision !== user.revision
+      {completed && !issue && !busy && !preview && !decision && changed?.id === user.id && <p role="status">{changed.revision !== user.revision
         ? "La cuenta volvió a cambiar. Se muestra la revisión más reciente."
         : changed.pendiente ? "Cambio registrado. Hay una acción pendiente del proveedor."
+        : changed.resultado === "CAMBIO_REQUERIDO" ? (request.created
+          ? "Usuario creado. Pendiente de cambio de contraseña." : "Contraseña temporal restablecida.")
         : outcome(user) + "."}</p>}
       <dl className="scope">
-        <dt>Estado</dt><dd><Badge>{display(user.estado)}</Badge></dd>
+        <dt>Estado</dt><dd><Badge>{accountState(user)}</Badge></dd>
         <dt>Departamento</dt><dd>{department(user)}</dd>
-        <dt>Rol</dt><dd>{display(user.rol)}</dd>
-        <dt>Permisos</dt><dd>{user.permisos.map(display).join(", ") || "Sin permisos asignados"}</dd>
+        {user.accesoInicial ? <>
+          <dt>Rol al activar</dt><dd>{display(user.accesoInicial.rol)}</dd>
+          <dt>Permisos al activar</dt><dd>{user.accesoInicial.permisos.map(display).join(", ")}</dd>
+        </> : <>
+          <dt>Rol</dt><dd>{display(user.rol)}</dd>
+          <dt>Permisos</dt><dd>{user.permisos.map(display).join(", ") || "Sin permisos asignados"}</dd>
+        </>}
         <dt>Revisión</dt><dd>{user.revision}</dd>
         <dt>Último resultado</dt><dd>{outcome(user)}</dd>
       </dl>
       {user.pendiente && <p className="pending">Pendiente de confirmación · {actionLabels[user.pendiente]}</p>}
       {issue && <p className="error" role="alert">{issue.message}</p>}
       <div className="user-operations">
-        {capabilities.edit && <button disabled={issue?.reload}
+        {capabilities.edit && <button disabled={busy || issue?.reload}
           onClick={() => { setIssue(undefined); edit({ kind: "profile", user }); }}>Editar perfil</button>}
-        {capabilities.assign && <button disabled={issue?.reload}
-          onClick={() => { setIssue(undefined); edit({ kind: "grant", user }); }}>Asignar rol y permisos</button>}
+        {capabilities.assign && <button disabled={busy || issue?.reload}
+          onClick={() => { setIssue(undefined); edit({ kind: "grant", user }); }}>{grantLabel(user)}</button>}
         {capabilities.actions.map(action =>
-          <button key={action} disabled={issue?.reload}
+          <button key={action} disabled={busy || issue?.reload}
             className={destructive(action) ? "danger" : ""}
-            onClick={() => confirm(action)}>{actionLabels[action]}</button>)}
+            onClick={() => { note(false); confirm(action); }}>{actionLabels[action]}</button>)}
       </div>
       {decision && <Dialog title={actionLabels[decision]} close={() => { if (!busy) confirm(undefined); }}>
         <p><strong>{user.nombre}</strong> · {user.correo}</p>
@@ -141,20 +200,21 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
           <button disabled={busy} onClick={() => confirm(undefined)}>Cancelar</button>
           <button className={destructive(decision) ? "danger" : "primary"}
             disabled={busy} onClick={() => execute(user, decision)}>
-            {busy ? "Procesando…" : "Confirmar"}
+            {busy ? "Procesando…" : decision === "temporal" ? "Generar contraseña temporal" : "Confirmar"}
           </button>
         </div>
       </Dialog>}
     </> : <>
       {!canManage(session) && <p>Consulta de usuarios de tu ámbito.</p>}
       {canManage(session) && !data.departments.length &&
-        <p>No hay departamentos disponibles para enviar invitaciones.</p>}
+        <p>No hay departamentos disponibles para crear usuarios.</p>}
       {!data.users.length && <p>No hay usuarios en este ámbito.</p>}
       {data.users.map(row => <article key={row.id} className="user-row" aria-label={row.nombre}>
         <div><h3>{row.nombre}</h3><small>{row.correo}</small></div>
-        <div>{display(row.rol)}<small>{department(row)}</small></div>
+        <div>{row.accesoInicial ? display(row.accesoInicial.rol) + " al activar" : display(row.rol)}
+          <small>{department(row)}</small></div>
         <div>
-          <Badge>{display(row.estado)}</Badge>
+          <Badge>{accountState(row)}</Badge>
           {row.pendiente && <small>Pendiente · {actionLabels[row.pendiente]}</small>}
         </div>
         <button onClick={() => view(row.id)}>Ver cuenta</button>

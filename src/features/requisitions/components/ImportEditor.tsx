@@ -16,12 +16,12 @@ type Pending = { step: "pending"; upload: Upload; report: Report; missing?: bool
 type Receipt = { step: "receipt"; request: Reference; report: Report; latest?: Snapshot };
 
 type Props = {
-  source: Snapshot; service: Details; verify: () => Promise<boolean>;
+  blocked: boolean; source: Snapshot; service: Details; verify: () => Promise<boolean>;
   warn: (message: string | null) => void; detailWarning: string | null; close: () => void;
   list: () => void; apply: (snapshot: Snapshot) => void;
 };
 
-export function ImportEditor({ source, service, verify, warn, detailWarning, close, list, apply }: Props) {
+export function ImportEditor({ blocked, source, service, verify, warn, detailWarning, close, list, apply }: Props) {
   const [state, set] = useState<Selection | Preview | Pending | Receipt>({ step: "select" });
   const [format, choose] = useState<Format>("csv");
   const [previous, type] = useState("");
@@ -200,22 +200,23 @@ export function ImportEditor({ source, service, verify, warn, detailWarning, clo
       tabIndex={-1} className={issue ? "error" : ""}>{issue?.message ?? status}</p>}
     {state.step === "select" && <div className="actions">
       {issue?.refresh && <button disabled={!!busy} onClick={() => run("Consultando el borrador…", refresh)}>Actualizar borrador</button>}
-      <button className="primary" disabled={!!busy || !upload || !!fileError(upload.file, format) || issue?.refresh}
+      <button className="primary" disabled={blocked || !!busy || !upload || !!fileError(upload.file, format) || issue?.refresh}
         onClick={() => upload && run("Prevalidando el archivo…", () => post(upload))}>Prevalidar archivo</button>
     </div>}
     {state.step === "pending" && !busy && <div className="actions">
       <button onClick={() => run("Consultando el lote…", () => lookup(state.upload, state))}>Consultar lote</button>
-      {state.missing && <button onClick={() => run("Repitiendo el envío original…", () => post(state.upload, state.report))}>
+      {state.missing && <button disabled={blocked} onClick={() => run("Repitiendo el envío original…", () => post(state.upload, state.report))}>
         Reintentar el mismo envío
       </button>}
     </div>}
+    {blocked && state.step !== "receipt" && <p role="status">El periodo no admite importaciones. Conservamos el archivo.</p>}
     {report && <div className="line-total">
       <div className="metric"><strong>{template} · {report.format.toUpperCase()}</strong>
         <strong>Total anual · {report.annual} {header.moneda}</strong></div>
       <p>Filas validadas · {report.rows.length} · Aplicadas · {report.revision ? report.rows.length : busy ? "Por confirmar" : 0}</p>
       {state.step === "preview" ? <>
         <p>Esta carga reemplazará {lineCount(report.previous)} del borrador. Se asignarán identificadores nuevos a todas las filas.</p>
-        <button disabled={!!busy} className="primary" onClick={() => confirm(true)}>Revisar reemplazo</button>
+        <button disabled={blocked || !!busy} className="primary" onClick={() => confirm(true)}>Revisar reemplazo</button>
       </> : <p>Revisión confirmada {report.revision} · Reemplazo de {lineCount(report.previous)} de la revisión {report.expected}.</p>}
     </div>}
     {state.step === "receipt" && !state.latest && !busy &&
@@ -228,7 +229,8 @@ export function ImportEditor({ source, service, verify, warn, detailWarning, clo
         El nuevo total será {state.report.annual} {header.moneda}.</p>
       <div className="actions">
         <button onClick={() => confirm(false)}>Cancelar</button>
-        <button className="danger" onClick={() => {
+        {blocked && <p role="alert">El periodo no admite importaciones.</p>}
+        <button disabled={blocked} className="danger" onClick={() => {
           confirm(false);
           void run("Confirmando el reemplazo…", () => post(state.upload, state.report));
         }}>Confirmar reemplazo</button>

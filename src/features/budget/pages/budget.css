@@ -107,3 +107,40 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.budget-editor {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.budget-editor label { display: grid; min-width: 0; gap: 4px; }
+.budget-editor input { width: 100%; }
+.budget-editor .actions { margin-top: 8px; }
+.budget dialog { max-height: 90dvh; overflow: auto; }
+.budget-limit > button { grid-column: 1 / -1; justify-self: end; }
+.budget-allocation { margin-top: 20px; overflow-wrap: anywhere; }
+.budget-allocation dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+.budget-allocation dt, .budget-allocation p { color: var(--secondary); font-size: var(--small); }
+.budget-allocation dd { margin: 4px 0 0; font-weight: 600; }
+.budget-allocation dd, .budget-share span { font-variant-numeric: tabular-nums; }
+.budget-allocation section ul { padding: 0; list-style: none; margin-bottom: 0; }
+.budget-share {
+  display: grid;
+  align-items: center;
+  gap: 12px;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) minmax(0, 2fr);
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.budget-share + .budget-share { margin-top: 14px; }
+.budget-share small { display: block; margin-top: 4px; }
+@container module (max-width: 44rem) {
+  .budget-share { grid-template-columns: minmax(0, 1fr); }
+}

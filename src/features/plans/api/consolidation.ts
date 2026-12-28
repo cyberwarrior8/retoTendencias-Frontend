@@ -18,7 +18,7 @@ const states = ["borrador", "en_revision", "observado", "corregido", "aprobado_a
 export function readPreview(value: unknown, period: Scope) {
   const data = value as Schema["ElegibilidadPlan"];
   requireValue(key(data?.periodoId) === period.periodoId && key(data.ejercicioId) === period.ejercicioId &&
-    data.moneda === period.moneda && ["creado", "abierto", "suspendido", "cerrado"].includes(data.estadoPeriodo) &&
+    data.moneda === period.moneda && ["programado", "abierto", "suspendido", "cerrado"].includes(data.estadoPeriodo) &&
     Array.isArray(data.requerimientos));
   const ids = new Set<string>();
   const requerimientos = data.requerimientos.map(row => {

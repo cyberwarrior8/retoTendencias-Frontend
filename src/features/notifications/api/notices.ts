@@ -12,7 +12,7 @@ export const emailStatus = {
 export type Notice = components["schemas"]["Aviso"] & {
   id: string; revision: string; estadoCorreo: keyof typeof emailStatus; intentos: number;
 };
-export type Inbox = { avisos: Notice[]; siguiente: string | null };
+export type Inbox = { noLeidos: number; avisos: Notice[]; siguiente: string | null };
 
 const actions = ["EnviarRevision", "AprobarArea", "Observar", "Rechazar", "AprobarPresupuesto"];
 const timestamp = (value: unknown) => typeof value === "string" && Number.isFinite(Date.parse(value));
@@ -36,6 +36,18 @@ export function readNotice(value: unknown, previous?: Notice, marked = false): N
   return notice;
 }
 
+function count(value: unknown) {
+  if (typeof value === "string" && /^(0|[1-9]\d{0,9})$/.test(value)) value = Number(value);
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0 || value > 2147483647)
+    throw new Error("Cantidad de avisos inválida");
+  return value;
+}
+
+export function readDelivery(value: unknown) {
+  const data = value as components["schemas"]["GestionAvisos"];
+  return { sinAsignar: count(data?.sinAsignar), pendientes: count(data?.pendientes), fallidos: count(data?.fallidos) };
+}
+
 const limit = 10;
 export function readInbox(value: unknown, before?: string): Inbox {
   const data = value as components["schemas"]["PaginaAvisos"];
@@ -48,7 +60,7 @@ export function readInbox(value: unknown, before?: string): Inbox {
   }
   const siguiente = data.siguiente === null ? null : id(numberLiteral(data.siguiente));
   if (siguiente && (avisos.length !== limit || siguiente !== last)) throw new Error("Cursor inválido");
-  return { avisos, siguiente };
+  return { avisos, siguiente, noLeidos: count(data.noLeidos) };
 }
 
 export function notices(api: ApiClient, signal: AbortSignal) {
@@ -56,6 +68,7 @@ export function notices(api: ApiClient, signal: AbortSignal) {
     parseJson: parseExact, signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
   });
   return {
+    delivery: () => api("avisos/gestion", readDelivery, options()),
     list: (before?: string) => api("avisos?limite=" + limit + (before ? "&antesDe=" + id(before) : ""),
       data => readInbox(data, before), options()),
     mark: (item: Notice) => api("avisos/" + item.id + "/lectura",

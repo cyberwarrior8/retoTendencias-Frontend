@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { navigation } from "../../src/app/routes/protected";
 import { readAccount, usersService, type Account } from "../../src/features/administration/api/users";
-import { controls, problem, toggle } from "../../src/features/administration/model/users";
+import { canDelegate, controls, problem, toggle } from "../../src/features/administration/model/users";
 import { ApiError, createClient } from "../../src/shared/api/client";
 
 const admin = {
@@ -10,7 +10,7 @@ const admin = {
 };
 const planner: Account = {
   id: "123", tenantId: "101", departamentoId: "11", revision: "5", nombre: "Persona",
-  correo: "cuenta@example.invalid", estado: "activo", pendiente: null, resultado: "PERMISOS_ASIGNADOS",
+  correo: "cuenta@example.invalid", altaTemporal: false, estado: "activo", pendiente: null, resultado: "PERMISOS_ASIGNADOS",
   rol: "planificador", permisos: ["requerimientos.consultar"],
 };
 const role = {
@@ -116,4 +116,77 @@ it("conserva el motivo de los conflictos y distingue una respuesta incierta", ()
   expect(problem(new ApiError(409, { code: "RESPONSABLE_ASIGNADO" })).message).toContain("Organización");
   expect(problem(new ApiError(409, { code: "REVISION_OBSOLETA" })).reload).toBe(true);
   expect(problem(new Error()).reload).toBe(true);
+});
+
+it("reserva la delegación al administrador institucional con el permiso correspondiente", () => {
+  expect(canDelegate(admin)).toBe(true);
+  expect(canDelegate({ ...admin, departamentoId: "11" })).toBe(false);
+  expect(canDelegate({ ...admin, rol: "consultor" })).toBe(false);
+  expect(canDelegate({ ...admin, tenantId: "0" })).toBe(false);
+  expect(canDelegate({ ...admin, permisos: ["usuarios.administrar"] })).toBe(false);
+});
+
+it("distingue la selección futura de los permisos efectivos y solo la envía al preparar el alta", async () => {
+  const accesoInicial = { rol: "consultor", permisos: ["usuarios.consultar"] };
+  const invited = { ...planner, accesoInicial, rol: "sin_rol", permisos: [], estado: "invitado" };
+  const account = readAccount(invited, admin);
+  expect(account.accesoInicial).toEqual(accesoInicial);
+  expect(() => readAccount({ ...invited, estado: "activo" }, admin)).toThrow();
+  expect(() => readAccount({ ...invited, permisos: ["usuarios.consultar"] }, admin)).toThrow();
+  const view = { referencia: "12345678-1234-4321-8123-123456789abc", segundos: 300, claveTemporal: "muestra" };
+  const fetch = vi.fn().mockResolvedValueOnce(Response.json(view))
+    .mockResolvedValueOnce(Response.json({ ...invited, altaTemporal: true }, { status: 201 }))
+    .mockResolvedValueOnce(Response.json({ ...invited, revision: "6" }));
+  vi.stubGlobal("fetch", fetch);
+  const input = { nombre: planner.nombre, correo: planner.correo, departamentoId: planner.departamentoId, accesoInicial };
+  await service().prepare(input);
+  const proof = { guardada: true, referencia: view.referencia };
+  await service().confirm(null, proof);
+  await service().profile(account, input);
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual(input);
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual(proof);
+  expect(JSON.parse(fetch.mock.calls[2][1].body)).not.toHaveProperty("accesoInicial");
+});
+
+it("limita la edición de invitaciones enviadas a quien puede gestionar y delegar", () => {
+  const invited: Account = { ...planner, estado: "invitado", rol: "sin_rol", permisos: [] };
+  expect(controls(admin, invited).assign).toBe(true);
+  const selected = { ...invited, accesoInicial: { rol: planner.rol, permisos: planner.permisos } };
+  expect(controls(admin, selected).actions).toContain("retirarInicial");
+  expect(controls(admin, { ...selected, pendiente: "invitar" }).assign).toBe(false);
+  for (const session of [{ ...admin, permisos: ["usuarios.administrar"] },
+    { ...admin, permisos: ["roles.administrar"] }, { ...admin, departamentoId: "11" },
+    { ...admin, tenantId: "202" }]) {
+    const access = controls(session, selected);
+    expect(access.assign).toBe(false);
+    expect(access.actions).not.toContain("retirarInicial");
+  }
+});
+
+it("escribe el acceso inicial por separado y conserva la revisión al asignar y retirar", async () => {
+  const invited: Account = { ...planner, estado: "invitado", rol: "sin_rol", permisos: [] };
+  const access = { rol: "consultor", permisos: ["usuarios.consultar"] };
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(Response.json({ ...invited, revision: "6", accesoInicial: access }))
+    .mockResolvedValueOnce(Response.json({ ...invited, revision: "7" }))
+    .mockResolvedValueOnce(Response.json({ ...planner, ...access, revision: "6" }));
+  vi.stubGlobal("fetch", fetch);
+  const endpoint = service();
+  const revised = await endpoint.assign(invited, { ...access, ambitoEsperado: "departamento" });
+  await endpoint.assign(revised, { rol: "sin_rol", permisos: [] });
+  await endpoint.assign(planner, access);
+  expect(fetch.mock.calls.map(([url]) => url.pathname.split("/").pop()))
+    .toEqual(["acceso-inicial", "acceso-inicial", "permisos"]);
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ ...access, revisionEsperada: "5", ambitoEsperado: "departamento" });
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ rol: "sin_rol", permisos: [], revisionEsperada: "6", ambitoEsperado: null });
+  expect(JSON.parse(fetch.mock.calls[2][1].body)).toEqual({ ...access, revisionEsperada: "5" });
+});
+
+it("no ofrece invitaciones para altas con contraseña ni emite nuevas claves para cuentas activas", () => {
+  const pending: Account = { ...planner, rol: "sin_rol", permisos: [], estado: "invitado", altaTemporal: true };
+  expect(controls(admin, pending).actions).toEqual(["temporal", "desactivar"]);
+  expect(controls(admin, { ...pending, pendiente: "temporal" }).actions).toEqual(["temporal", "desactivar"]);
+  expect(controls(admin, { ...pending, estado: "activo" }).actions).not.toContain("temporal");
+  expect(() => readAccount({ ...pending, pendiente: "invitar" }, admin)).toThrow();
+  expect(() => readAccount({ ...pending, altaTemporal: false, pendiente: "temporal" }, admin)).toThrow();
 });

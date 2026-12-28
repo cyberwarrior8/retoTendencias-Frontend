@@ -95,3 +95,4 @@
   .draft-row .draft-buttons { justify-content: start; }
   .draft-search .request-search { max-width: none; flex-basis: 100%; }
 }
+.draft-hint { margin-top: 6px; overflow-wrap: anywhere; }

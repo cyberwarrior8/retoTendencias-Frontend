@@ -21,6 +21,7 @@ export function ReviewHistory({ events }: { events: ReviewEvent[] }) {
       <strong>Revisión {event.revision} · {reviewActions[event.accion]}</strong>
       <small>{event.estadoAnterior && event.estadoAnterior !== event.estado &&
         reviewStates[event.estadoAnterior] + " → "}{reviewStates[event.estado]}</small>
+      {event.ubicacion && <span>{event.ubicacion}</span>}
       {event.motivo && <p>{event.motivo}</p>}
       <ReviewAuthor event={event} />
     </li>)}</ol>

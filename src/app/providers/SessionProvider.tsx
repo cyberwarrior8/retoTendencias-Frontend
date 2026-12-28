@@ -3,6 +3,7 @@ import type { User, UserManager } from "oidc-client-ts";
 import { createClient, type AccessFailure } from "../../shared/api/client";
 import { readSession } from "../../shared/api/contract/session";
 import type { PortalAccess } from "../../shared/auth/context";
+import { entryKey as themeKey, readTheme } from "../../shared/theme/preference";
 import { explicitEntry } from "../../shared/auth/entry";
 import { Access } from "../../features/auth";
 import { destination } from "../routes/protected";
@@ -70,8 +71,9 @@ export function SessionProvider({ manager, base }: Props) {
       } catch {
         // Mantener la marca hasta poder completar el cierre o confirmar una sesión nueva.
       }
-      if (!signal.aborted) reset("anonymous");
-      return;
+      if (signal.aborted) return;
+      if (window.name.endsWith(pendingClose)) return reset("anonymous");
+      return redirect(false, true);
     }
     const href = location.href;
     if (callback) history.replaceState(null, "", "/");
@@ -92,27 +94,44 @@ export function SessionProvider({ manager, base }: Props) {
     if (signal.aborted) return;
     try {
       if (!user) {
-        clearTab();
-        return reset("anonymous");
+        return redirect(false, true);
       }
       const resumed = user.state as { entry?: unknown; target?: unknown } | undefined;
-      const entry = callback ? resumed?.entry : sessionStorage.getItem(entryKey);
-      if (typeof entry !== "string" || !/^(plataforma|institucion\.[A-Z0-9_-]+)$/.test(entry))
+      const requestedEntry = callback ? resumed?.entry : sessionStorage.getItem(entryKey);
+      if (typeof requestedEntry !== "string") return invalidate("forbidden");
+      let entry = requestedEntry;
+      if (!/^(plataforma|institucion\.[A-Z0-9_-]+|seleccion\.[a-f0-9-]{36})$/.test(entry))
         return invalidate("forbidden");
       const platform = entry === "plataforma";
       const requested = explicitEntry(location.pathname);
       if (!callback && requested && (requested === "plataforma") !== platform) {
-        clearTab();
-        await manager.removeUser();
-        if (!signal.aborted) reset("anonymous");
-        return;
+        return redirect(false);
       }
       if (callback) {
         sessionStorage.setItem(entryKey, entry);
         history.replaceState(null, "", (platform ? "/plataforma" : "/") + destination(resumed?.target));
       }
+      if (!callback && platform && !requested)
+        history.replaceState(null, "", "/plataforma" + destination(location.hash));
       if (!user.access_token || !user.expires_at || user.expired)
         return invalidate("expired");
+      if (entry.startsWith("seleccion.")) {
+        // La sigla se confirma en Identidad tras volver de Keycloak. Nunca se toma de la URL.
+        const request = createClient(base, user.access_token, signal, invalidate);
+        const code = await request("acceso/seleccion", value => {
+          const result = (value as { codigo?: unknown })?.codigo;
+          if (typeof result !== "string" || !/^[A-Z0-9_-]+$/.test(result))
+            throw new Error("Selección inválida");
+          return result;
+        }, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ referencia: entry.slice("seleccion.".length) }),
+          signal: AbortSignal.timeout(15_000),
+        });
+        if (signal.aborted) return;
+        entry = "institucion." + code;
+        sessionStorage.setItem(entryKey, entry);
+      }
       const api = createClient(base, user.access_token, signal, invalidate, entry);
       const session = await api("sesion", (data) => readSession(data, user.profile.sub), {
         signal: AbortSignal.timeout(15_000),
@@ -128,15 +147,24 @@ export function SessionProvider({ manager, base }: Props) {
     }
   }
 
-  async function redirect(exit: boolean, entry?: string, username?: string) {
+  async function redirect(exit: boolean, empty = false) {
     reset("loading");
     clearTab();
     const target = destination(location.hash);
     try {
-      await manager.removeUser();
-      if (exit) await manager.signoutRedirect();
-      else if (entry) await manager.signinRedirect({ state: { entry, target }, login_hint: username, prompt: "login" });
-      else reset("anonymous");
+      if (!empty) await manager.removeUser();
+      const platform = explicitEntry(location.pathname) === "plataforma";
+      if (exit) await manager.signoutRedirect({
+        post_logout_redirect_uri: location.origin + (platform ? "/plataforma" : "/"),
+      });
+      else {
+        const reference = platform ? "plataforma" : crypto.randomUUID();
+        await manager.signinRedirect({
+          state: { entry: platform ? reference : "seleccion." + reference, target },
+          prompt: "login", redirectMethod: "replace",
+          extraQueryParams: { pacc_entrada: reference, pacc_destino: target, pacc_tema: readTheme(themeKey) },
+        });
+      }
     } catch {
       reset("failed");
     }
@@ -157,7 +185,7 @@ export function SessionProvider({ manager, base }: Props) {
   }, [manager, base]);
 
   if (typeof state === "string") {
-    return <Access status={state} base={base} login={(entry, username) => redirect(false, entry, username)} retry={restore} />;
+    return <Access status={state} login={() => redirect(false)} retry={restore} />;
   }
   return (
     <Suspense fallback={<Access status="loading" />}>

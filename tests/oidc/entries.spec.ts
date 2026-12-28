@@ -9,6 +9,7 @@ test("solo habilita una institución verificada y descarta respuestas anteriores
   const company = page.getByLabel("Institución", { exact: true });
   const login = page.getByRole("button", { name: "Iniciar sesión" });
   await page.getByLabel("Usuario o correo electrónico").fill("planificador-a");
+  await page.getByLabel("Contraseña", { exact: true }).fill("texto-de-prueba");
   await expect(login).toBeDisabled();
   const route = "**/api/v1/acceso/institucion";
   let release!: () => void;
@@ -24,20 +25,24 @@ test("solo habilita una institución verificada y descarta respuestas anteriores
   await company.fill("A");
   await arrived;
   await company.fill("Ausente");
-  await expect(page.getByText(/Institución no encontrada/)).toBeVisible();
+  await expect(page.locator("#invalid")).toBeVisible();
   release();
   await expect(company).toHaveAttribute("aria-invalid", "true");
   await expect(login).toBeDisabled();
   await company.press("Enter");
-  await expect(page).toHaveURL(/\/institucion$/);
+  await expect(page.locator("main[data-portal]")).toHaveAttribute("data-entry", "institution");
   await page.screenshot({ path: "test-results/no-encontrada.png" });
   await company.fill("  Institución A ");
-  await expect(page.getByText("Institución verificada")).toBeVisible();
+  await expect(page.locator("#verified")).toBeVisible();
   await expect(login).toBeEnabled();
+  await expect(company).toHaveAccessibleDescription("Institución verificada");
+  await expect(page.locator("#institution-status")).toHaveAttribute("aria-label", "Institución verificada");
+  await expect(page.locator("#company")).toHaveText("Institución");
+  await expect(page.getByText("Institución verificada", { exact: true })).toHaveCount(0);
   await page.screenshot({ path: "test-results/verificada.png" });
   await page.route(route, r => r.abort(), { times: 1 });
   await login.click();
-  await expect(page.getByText(/No se pudo consultar el directorio/)).toBeVisible();
+  await expect(page.locator("#retry")).toBeVisible();
   await expect(login).toBeDisabled();
   await page.getByRole("button", { name: "Volver a consultar" }).click();
   await expect(login).toBeEnabled();
@@ -60,10 +65,13 @@ for (const [account, password, entry] of [
 }
 
 test("reflujo, contraste y navegación por teclado en ambas entradas", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("pacc.tema", "system"));
   for (const path of ["/plataforma", "/institucion"]) {
     await page.goto(path);
+    await expect(page.locator("main[data-portal]")).toHaveAttribute("data-entry", path === "/plataforma" ? "platform" : "institution");
     const company = page.getByLabel("Institución", { exact: true });
     await expect(company).toHaveCount(path === "/plataforma" ? 0 : 1);
+    await page.locator("#kc-form-login").waitFor();
     await page.keyboard.press("Tab");
     if (path === "/institucion") {
       await expect(company).toBeFocused();
@@ -76,8 +84,11 @@ test("reflujo, contraste y navegación por teclado en ambas entradas", async ({ 
       await page.setViewportSize({ width, height: 860 });
       await page.emulateMedia({ colorScheme: width === 834 ? "dark" : "light",
         contrast: width === 390 ? "more" : "no-preference", reducedMotion: "reduce" });
+      await expect(page.locator("html")).toHaveCSS("color-scheme", width === 834 ? "dark" : "light");
       await page.evaluate(zoom => document.documentElement.style.fontSize = zoom, width === 320 ? "200%" : "100%");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      if (width === 834 || width === 1440)
+        await page.screenshot({ path: "test-results/login-" + path.slice(1) + "-" + width + ".png", fullPage: true });
       const report = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
       expect(report.violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
     }
@@ -146,10 +157,161 @@ for (const action of ["cerrar", "cerrar sin escritura", "denegar"]) {
     await page.goto("/institucion/?volver=1");
     await expect(page.locator("form")).toBeVisible();
     await expect(page.locator("header, nav")).toHaveCount(0);
-    expect(await page.evaluate(() => window.name)).toBe("pestana-de-prueba");
+    await expect(page.locator("main[data-portal]")).toHaveAttribute("data-entry", "institution");
     await page.reload();
     await expect(page.locator("form")).toBeVisible();
     await expect(page.locator("header, nav")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 }
+
+test("una sola pantalla de plataforma, sin directorio y con contraseña visible a petición", async ({ page }) => {
+  let directory = 0;
+  let submissions = 0;
+  page.on("request", r => {
+    if (r.url().endsWith("/acceso/institucion")) directory++;
+    if (r.method() === "POST" && r.url().includes("/login-actions/authenticate")) submissions++;
+  });
+  await page.goto("/plataforma#instituciones");
+  const password = page.getByLabel("Contraseña", { exact: true });
+  await expect(password).toHaveAttribute("type", "password");
+  await expect(page.locator("#institution")).toHaveCount(0);
+  await page.getByRole("button", { name: "Mostrar contraseña" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Ocultar contraseña" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+  await access(page, "plataforma", "PLATFORM");
+  await expect(page.locator("h1")).toHaveText("Instituciones");
+  expect(directory).toBe(0);
+  expect(submissions).toBe(1);
+});
+
+test("al cambiar la institución durante la comprobación final se cancela el envío", async ({ page }) => {
+  await page.goto("/institucion");
+  const company = page.getByLabel("Institución", { exact: true });
+  await company.fill("A");
+  await expect(page.locator("#verified")).toBeVisible();
+  await page.getByLabel("Usuario o correo electrónico").fill("planificador-a");
+  await page.getByLabel("Contraseña", { exact: true }).fill("muestra");
+  const login = page.getByRole("button", { name: "Iniciar sesión" });
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/acceso/institucion", async route => {
+    const request = route.request().postDataJSON();
+    expect(Object.keys(request).sort()).toEqual(["codigoEsperado", "institucion", "referencia"]);
+    await gate;
+    await route.abort();
+  }, { times: 1 });
+  const sent = page.waitForRequest(r => r.method() === "POST" && r.url().endsWith("/acceso/institucion"));
+  await login.click();
+  await sent;
+  await company.fill("No existe");
+  release();
+  await expect(page.locator("#invalid")).toBeVisible();
+  await expect(login).toBeDisabled();
+  await expect(page.locator("#password")).toHaveValue("muestra");
+});
+
+test("un error de contraseña conserva la entrada institucional y el destino", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("pacc.tema", "dark"));
+  await page.goto("/institucion#requerimientos");
+  await page.getByLabel("Institución", { exact: true }).fill("A");
+  await page.locator("#verified").waitFor();
+  await page.locator("#username").fill("planificador-a");
+  await page.locator("#password").fill("muestra-invalida");
+  await page.locator("#kc-login").click();
+  await expect(page.getByRole("alert")).toContainText("No se pudo iniciar sesión");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  await expect(page.locator("#password")).toHaveValue("");
+  await expect(page.locator("#institution")).toBeVisible();
+  await access(page, "planificador-a", "USER_A");
+  await expect(page.locator("h1")).toHaveText("Mis requerimientos");
+});
+
+test("la plataforma conserva su entrada al cambiar de cuenta y al salir desde la raíz", async ({ page }) => {
+  await page.goto("/plataforma#instituciones");
+  await access(page, "plataforma", "PLATFORM");
+  await page.goto("/#instituciones");
+  await page.getByRole("button", { name: "Cambiar cuenta" }).click();
+  const portal = page.locator("main[data-portal]");
+  await expect(portal).toHaveAttribute("data-entry", "platform");
+  await expect(page.locator("#institution")).toHaveCount(0);
+  await access(page, "plataforma", "PLATFORM");
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await page.locator("#kc-logout").click();
+  await expect(portal).toHaveAttribute("data-entry", "platform");
+  await expect(page.locator("#institution")).toHaveCount(0);
+});
+
+test("tema por cuenta, actualización del sistema y regreso desde ambas entradas", async ({ page }) => {
+  const root = page.locator("html");
+  const picker = page.getByRole("combobox", { name: "Tema", exact: true });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/institucion#usuarios");
+  await expect(page.locator("#kc-form-login")).toBeVisible();
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await access(page, "admin-a", "ADMIN_A");
+  await expect(picker).toHaveValue("light");
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await page.getByRole("button", { name: "Crear usuario" }).click();
+  const name = page.getByLabel("Nombre", { exact: true });
+  await name.fill("Edición sin guardar");
+  await picker.focus();
+  await picker.press("ArrowDown");
+  await expect(picker).toHaveValue("dark");
+  await expect(picker).toBeFocused();
+  await page.emulateMedia({ colorScheme: "light", contrast: "more" });
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await expect(root).toHaveCSS("--accent", "#b2dcff");
+  await expect(name).toHaveValue("Edición sin guardar");
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  await page.reload();
+  await expect(picker).toHaveValue("dark");
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await page.emulateMedia({ contrast: "no-preference" });
+  await expect(page.locator("main h1")).toHaveText("Usuarios y roles");
+  await page.screenshot({ path: "test-results/tema-oscuro.png" });
+  await page.goto("/#inicio");
+  await expect(picker).toHaveValue("dark");
+  await page.getByRole("button", { name: "Cambiar cuenta" }).click();
+  await expect(page.locator("#kc-form-login")).toBeVisible();
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await access(page, "plataforma", "PLATFORM");
+  await expect(picker).toHaveValue("light");
+  await expect(root).toHaveCSS("color-scheme", "light");
+  // La plataforma todavía no eligió tema. Ambas entradas deben conservar la última elección explícita.
+  await page.getByRole("button", { name: "Cambiar cuenta" }).click();
+  await expect(page.locator('main[data-entry="platform"]')).toBeVisible();
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await page.getByRole("link", { name: "Acceso institucional" }).click();
+  await expect(page.locator("#institution")).toBeVisible();
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await access(page, "plataforma", "PLATFORM");
+  await expect(picker).toHaveValue("light");
+  await picker.selectOption("system");
+  await page.reload();
+  await expect(picker).toHaveValue("system");
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await page.setViewportSize({ width: 320, height: 820 });
+  await expect(page.locator("main h1")).toHaveText("Mi acceso");
+  await page.screenshot({ path: "test-results/tema-sistema.png" });
+  await page.getByRole("button", { name: "Cambiar cuenta" }).click();
+  await expect(page.locator("#kc-form-login")).toBeVisible();
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await access(page, "admin-a", "ADMIN_A");
+  await expect(picker).toHaveValue("dark");
+  await picker.selectOption("light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await expect(picker).toHaveValue("light");
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await page.setViewportSize({ width: 1340, height: 860 });
+  await page.goto("/#usuarios");
+  await expect(page.locator("main h1")).toHaveText("Usuarios y roles");
+  await expect(page.getByRole("button", { name: "Crear usuario" })).toBeVisible();
+  await page.screenshot({ path: "test-results/tema-claro.png" });
+});

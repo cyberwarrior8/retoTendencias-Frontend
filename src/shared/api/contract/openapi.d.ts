@@ -100,6 +100,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/acceso/seleccion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Comprobar la selección temporal contra la membresía autenticada */
+        post: operations["RecuperarSeleccion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sesion": {
         parameters: {
             query?: never;
@@ -222,6 +239,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/instituciones/{id}/administrador/clave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PrepararPrimerAdministrador"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/instituciones/{id}/administrador": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConfirmarPrimerAdministrador"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/instituciones/{id}/estado": {
         parameters: {
             query?: never;
@@ -231,6 +280,23 @@ export interface paths {
         };
         get?: never;
         put: operations["CambiarEstadoInstitucion"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/usuarios/{id}/acceso-inicial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Asignar, cambiar o retirar el acceso de una cuenta pendiente sin emitir otra credencial */
+        put: operations["EditarAccesoInicial"];
         post?: never;
         delete?: never;
         options?: never;
@@ -263,7 +329,8 @@ export interface paths {
         };
         get: operations["ListarUsuarios"];
         put?: never;
-        post: operations["InvitarUsuario"];
+        /** Confirmar la creación sin enviar una invitación */
+        post: operations["CrearUsuario"];
         delete?: never;
         options?: never;
         head?: never;
@@ -280,6 +347,55 @@ export interface paths {
         get: operations["ConsultarUsuario"];
         put: operations["EditarUsuario"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/usuarios/clave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preparar una cuenta y su contraseña de uso inicial */
+        post: operations["PrepararUsuario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/usuarios/{id}/clave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PrepararRestablecimientoTemporal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/usuarios/{id}/restablecer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RestablecerClaveTemporal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -359,6 +475,23 @@ export interface paths {
         };
         get?: never;
         put: operations["CerrarNodo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/periodos/reloj": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Milisegundos hasta la próxima medianoche de Santo Domingo */
+        get: operations["RelojFiscal"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -836,8 +969,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Enviar, aprobar en área o presupuesto, observar, corregir o rechazar
-         * @description EnviarRevision y Corregir son acciones del planificador. AprobarArea requiere el director asignado. AprobarPresupuesto requiere aprobaciones.aprobar_presupuesto de ámbito institucional y reserva en todos los techos aplicables. Observar y Rechazar exigen motivo y el actor de la etapa. Corregir requiere una explicación si los datos no cambiaron. Utilice la revisión vigente y un UUID por operación.
+         * Enviar, aprobar en área o presupuesto, solicitar cambios, corregir o rechazar
+         * @description EnviarRevision y Corregir son acciones del planificador. AprobarArea requiere el director asignado. AprobarPresupuesto requiere aprobaciones.aprobar_presupuesto de ámbito institucional y reserva en todos los techos aplicables. Observar y Rechazar exigen motivo y el actor de la etapa. Solo Observar exige ubicacion con seccion cabecera, linea o cantidad. Una cantidad requiere línea y trimestre. Corregir requiere una explicación si los datos no cambiaron. Utilice la revisión vigente y un UUID por operación.
          */
         post: operations["DecidirRequerimiento"];
         delete?: never;
@@ -948,6 +1081,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/avisos/gestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultar solicitudes sin asignación y entregas de la institución */
+        get: operations["GestionAvisos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/avisos": {
         parameters: {
             query?: never;
@@ -1033,6 +1183,24 @@ export interface paths {
         /** Obtener códigos activos de la institución */
         get: operations["ReferenciasCatalogo"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogo/referencias/gestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Referencias activas e inactivas para administración */
+        get: operations["GestionReferencias"];
+        /** Crear con revisión cero o actualizar por revisión */
+        put: operations["GuardarReferencia"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1200,6 +1368,7 @@ export interface paths {
         };
         get: operations["ListarTechos"];
         put?: never;
+        /** @description INSTITUCIONAL, DEPARTAMENTAL, PROYECTO general o por fuente, o PARTICIPACION con departamento y proyecto. El importe debe respetar la distribución anual. */
         post: operations["CrearTecho"];
         delete?: never;
         options?: never;
@@ -1230,6 +1399,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Devuelve institución y departamento. Si hay proyecto incluye su techo general, la participación del departamento y, si se indica, el techo por fuente. */
         get: operations["ConsultarDisponibilidad"];
         put?: never;
         post?: never;
@@ -1652,6 +1822,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccesoInicial: {
+            rol: string;
+            permisos: string[];
+        };
         AccionRequerimiento: {
             accion: string;
             /** Format: int64 */
@@ -1659,6 +1833,7 @@ export interface components {
             /** Format: uuid */
             referenciaOperacion: string;
             motivo?: null | string;
+            ubicacion?: null | components["schemas"]["UbicacionCambio"];
         };
         AccionUsuario: {
             accion: string;
@@ -1673,11 +1848,17 @@ export interface components {
             referenciaOperacion: string;
             motivo?: null | string;
         };
+        AdministradorInstitucional: {
+            estado: string;
+            /** Format: int64 */
+            revision: number | string;
+        };
         AltaUsuario: {
             nombre: string;
             correo: string;
             /** Format: int64 */
             departamentoId: number | string;
+            accesoInicial?: null | components["schemas"]["AccesoInicial"];
         };
         AmbitosPresupuestarios: {
             ejercicios: components["schemas"]["EjercicioPresupuestario"][];
@@ -1752,9 +1933,19 @@ export interface components {
             /** Format: int32 */
             numeroLineas: number | string;
             montoAnual: string;
+            estadoPeriodo: string;
         };
         CambioPeriodo: {
             accion: string;
+            /** Format: int64 */
+            revisionEsperada: number | string;
+            motivo: string;
+        };
+        CambioReferencia: {
+            tipo: string;
+            codigo: string;
+            nombre: string;
+            activo: boolean;
             /** Format: int64 */
             revisionEsperada: number | string;
         };
@@ -1834,8 +2025,16 @@ export interface components {
             grupos: components["schemas"]["DiferenciaGrupo"][];
             origenes: components["schemas"]["DiferenciaOrigen"][];
         };
+        ConfirmacionClave: {
+            /** Format: uuid */
+            referencia: string;
+            guardada: boolean;
+        };
         ConsultaAcceso: {
             institucion: null | string;
+            /** Format: uuid */
+            referencia?: null | string;
+            codigoEsperado?: null | string;
         };
         CortePlan: {
             /** Format: int64 */
@@ -2071,6 +2270,13 @@ export interface components {
             /** Format: int64 */
             repeticiones: number | string;
         };
+        EdicionAccesoInicial: {
+            rol: string;
+            permisos: string[];
+            /** Format: int64 */
+            revisionEsperada: number | string;
+            ambitoEsperado: null | string;
+        };
         EdicionUsuario: {
             nombre: string;
             /** Format: int64 */
@@ -2143,6 +2349,7 @@ export interface components {
             numeroLineas: number | string;
             /** Format: date-time */
             instante: string;
+            estadoPeriodo: string;
         };
         ErrorCatalogo: {
             /** Format: int32 */
@@ -2266,6 +2473,14 @@ export interface components {
             /** Format: uuid */
             referenciaOperacion: string;
         };
+        GestionAvisos: {
+            /** Format: int32 */
+            sinAsignar: number | string;
+            /** Format: int32 */
+            pendientes: number | string;
+            /** Format: int32 */
+            fallidos: number | string;
+        };
         GrupoPlan: {
             /** Format: int64 */
             grupoId: number | string;
@@ -2327,6 +2542,8 @@ export interface components {
             pendientePago: null | string;
             cumplimiento: null | string;
             tiempoMedioDias: null | string;
+            /** Format: int32 */
+            lineasPendientesInicio: null | number | string;
         };
         IniciarCompra: {
             /** Format: int64 */
@@ -2361,6 +2578,7 @@ export interface components {
             logoPng: null | string;
             /** Format: int64 */
             revision: number | string;
+            administrador?: null | components["schemas"]["AdministradorInstitucional"];
         };
         InsumoCatalogo: {
             codigo: string;
@@ -2515,6 +2733,8 @@ export interface components {
             avisos: components["schemas"]["Aviso"][];
             /** Format: int64 */
             siguiente: null | number | string;
+            /** Format: int32 */
+            noLeidos: number | string;
         };
         PaginaCatalogo: {
             /** Format: date */
@@ -2732,6 +2952,10 @@ export interface components {
             filas: number | string;
             error: null | components["schemas"]["DiagnosticoDgcp"];
         };
+        RecuperarSeleccion: {
+            /** Format: uuid */
+            referencia: string;
+        };
         RecuperarVersion: {
             /** Format: int64 */
             versionActualId: number | string;
@@ -2742,6 +2966,14 @@ export interface components {
             /** Format: uuid */
             referenciaOperacion: string;
             motivo?: null | string;
+        };
+        ReferenciaAdministrada: {
+            tipo: string;
+            codigo: string;
+            nombre: string;
+            activo: boolean;
+            /** Format: int64 */
+            revision: number | string;
         };
         ReferenciaCatalogo: {
             codigo: string;
@@ -2820,6 +3052,7 @@ export interface components {
             estado: string;
             /** Format: date-time */
             instante: string;
+            ubicacion: null | string;
         };
         ReporteCompras: {
             periodo: components["schemas"]["PeriodoReporte"];
@@ -2920,6 +3153,10 @@ export interface components {
             moneda: string;
             totalAnual: string;
         };
+        RevisionClave: {
+            /** Format: int64 */
+            revisionEsperada: number | string;
+        };
         RevisionInsumo: {
             /** Format: int32 */
             fila: number | string;
@@ -2941,6 +3178,12 @@ export interface components {
             /** Format: int64 */
             departamentoId: null | number | string;
             permisos: string[];
+        };
+        SolicitudAdministrador: {
+            /** Format: int64 */
+            revisionEsperada: number | string;
+            nombre?: null | string;
+            correo?: null | string;
         };
         SolicitudCompra: {
             /** Format: int64 */
@@ -2976,6 +3219,7 @@ export interface components {
             monto: null | string;
             disponible: null | string;
             condicion: string;
+            sinParticipacion?: null | string;
         };
         TotalesCompra: {
             orden: string;
@@ -3002,6 +3246,13 @@ export interface components {
             trimestre: number | string;
             total: components["schemas"]["Indicadores"];
         };
+        UbicacionCambio: {
+            seccion: string;
+            /** Format: int32 */
+            linea?: null | number | string;
+            /** Format: int32 */
+            trimestre?: null | number | string;
+        };
         Usuario: {
             /** Format: int64 */
             id: number | string;
@@ -3018,6 +3269,9 @@ export interface components {
             resultado: string;
             pendiente: null | string;
             permisos: string[];
+            accesoInicial?: null | components["schemas"]["AccesoInicial"];
+            /** @default false */
+            altaTemporal: boolean;
         };
         ValidacionDgcp: {
             valido: boolean;
@@ -3069,6 +3323,13 @@ export interface components {
             exclusiones: components["schemas"]["ExclusionPlan"][];
             duplicados: components["schemas"]["DuplicadoPlan"][];
         };
+        VistaClave: {
+            /** Format: uuid */
+            referencia: string;
+            claveTemporal: string;
+            /** Format: int32 */
+            segundos: number | string;
+        };
     };
     responses: never;
     parameters: never;
@@ -3115,6 +3376,57 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    RecuperarSeleccion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecuperarSeleccion"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoAcceso"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiProblem"];
+                };
             };
             /** @description Service Unavailable */
             503: {
@@ -3967,6 +4279,202 @@ export interface operations {
             };
         };
     };
+    PrepararPrimerAdministrador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolicitudAdministrador"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VistaClave"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    ConfirmarPrimerAdministrador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmacionClave"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdministradorInstitucional"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
     CambiarEstadoInstitucion: {
         parameters: {
             query?: never;
@@ -3989,6 +4497,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Institucion"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    EditarAccesoInicial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicionAccesoInicial"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Usuario"];
                 };
             };
             /** @description Bad Request */
@@ -4255,7 +4861,7 @@ export interface operations {
             };
         };
     };
-    InvitarUsuario: {
+    CrearUsuario: {
         parameters: {
             query?: never;
             header?: never;
@@ -4264,7 +4870,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AltaUsuario"];
+                "application/json": components["schemas"]["ConfirmacionClave"];
             };
         };
         responses: {
@@ -4471,6 +5077,307 @@ export interface operations {
         responses: {
             /** @description OK */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Usuario"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    PrepararUsuario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AltaUsuario"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VistaClave"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    PrepararRestablecimientoTemporal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevisionClave"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VistaClave"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    RestablecerClaveTemporal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmacionClave"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Usuario"];
+                };
+            };
+            /** @description Accepted */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5155,6 +6062,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NodoOrganizacion"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    RelojFiscal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number | string;
                 };
             };
             /** @description Bad Request */
@@ -7927,7 +8926,8 @@ export interface operations {
                      *       "areaId": null,
                      *       "responsableId": null,
                      *       "numeroLineas": 0,
-                     *       "montoAnual": "0.00"
+                     *       "montoAnual": "0.00",
+                     *       "estadoPeriodo": "abierto"
                      *     }
                      */
                     "application/json": components["schemas"]["CabeceraBorrador"];
@@ -8040,7 +9040,8 @@ export interface operations {
                      *       "areaId": null,
                      *       "responsableId": null,
                      *       "numeroLineas": 0,
-                     *       "montoAnual": "0.00"
+                     *       "montoAnual": "0.00",
+                     *       "estadoPeriodo": "abierto"
                      *     }
                      */
                     "application/json": components["schemas"]["CabeceraBorrador"];
@@ -8265,7 +9266,8 @@ export interface operations {
                      *       "areaId": 15,
                      *       "responsableId": 1,
                      *       "numeroLineas": 0,
-                     *       "montoAnual": "0.00"
+                     *       "montoAnual": "0.00",
+                     *       "estadoPeriodo": "abierto"
                      *     }
                      */
                     "application/json": components["schemas"]["CabeceraBorrador"];
@@ -9036,6 +10038,98 @@ export interface operations {
             };
         };
     };
+    GestionAvisos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GestionAvisos"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
     ListarAvisos: {
         parameters: {
             query?: {
@@ -9593,6 +10687,194 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReferenciasCatalogo"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    GestionReferencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenciaAdministrada"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    GuardarReferencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CambioReferencia"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenciaAdministrada"];
                 };
             };
             /** @description Bad Request */

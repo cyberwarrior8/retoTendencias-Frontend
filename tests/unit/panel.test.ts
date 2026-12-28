@@ -15,7 +15,7 @@ const options = readOptions(parseExact(JSON.stringify(raw).replace('"' + max + '
 const filters: Filters = { periodoId: max, departamentoId: null, trimestre: 3, corte: "2026-06-30T23:59:59.123456-04:00" };
 const chosen = selection(options, null, filters);
 const total = { estado: "con_datos", planificado: "0.00", ejecutado: "1.50", desviacion: "1.50",
-  pendientePago: "0.00", porcentajeEjecucion: null, variacion: null, cumplimiento: null, tiempoMedioDias: null };
+  lineasPendientesInicio: 0, pendientePago: "0.00", porcentajeEjecucion: null, variacion: null, cumplimiento: null, tiempoMedioDias: null };
 const row = { periodo, corte: "2026-07-01T03:59:59.123456Z", versionId: max,
   departamentoId: null, trimestre: 3, total, trimestres: [{ trimestre: 3, total }], departamentos: [{ ...dept, total }] };
 const signal = new AbortController().signal;
@@ -67,7 +67,7 @@ test("el cero del trimestre sin plan conserva el pago. Un indicador sin denomina
   for (const patch of [{ porcentajeEjecucion: "0.00" }, { variacion: "0.00" }, { pendientePago: null },
     { cumplimiento: "100.01" }, { estado: "sin_datos" }, { ejecutado: "1.5" }, { desviacion: "2.00" }])
     expect(() => readPanel({ ...row, total: { ...total, ...patch } }, chosen, filters)).toThrow();
-  const empty = { ...total, estado: "sin_datos", planificado: null, ejecutado: null, pendientePago: null, desviacion: null };
+  const empty = { ...total, estado: "sin_datos", planificado: null, ejecutado: null, lineasPendientesInicio: null, pendientePago: null, desviacion: null };
   const data = { ...row, versionId: null, total: empty, trimestres: [{ trimestre: 3, total: empty }],
     departamentos: [{ ...dept, total: empty }] };
   expect(readPanel(data, chosen, filters).total).toEqual(empty);
@@ -95,4 +95,21 @@ test("la sesión se compara antes y después de consultar y la URL solo usa los 
   expect(Object.fromEntries(url.searchParams)).toEqual({ periodoId: max, moneda: "DOP", trimestre: "3", corte: filters.corte });
   expect(await service.verify(signal)).toBe(false);
   expect(await service.verify(signal)).toBe(false);
+});
+
+test("el conteo de líneas es entero, no negativo y concilia con ambos desgloses", () => {
+  for (const n of [-1, "-1", "2.1", "02", "", " 2", "2e3", 0.1, null, undefined, 2147483648, "2147483648"]) {
+    const invalid = { ...total, lineasPendientesInicio: n };
+    expect(() => readPanel({ ...row, total: invalid, trimestres: [{ trimestre: 3, total: invalid }],
+      departamentos: [{ ...dept, total: invalid }] }, chosen, filters)).toThrow();
+  }
+  for (const n of ["0", "2", "2147483647"]) {
+    const quoted = { ...total, lineasPendientesInicio: n };
+    const actual = readPanel({ ...row, total: quoted, trimestres: [{ trimestre: 3, total: quoted }],
+      departamentos: [{ ...dept, total: quoted }] }, chosen, filters);
+    expect(actual.total.lineasPendientesInicio).toBe(Number(n));
+  }
+  const altered = { ...total, lineasPendientesInicio: 1 };
+  expect(() => readPanel({ ...row, trimestres: [{ trimestre: 3, total: altered }] }, chosen, filters)).toThrow();
+  expect(() => readPanel({ ...row, departamentos: [{ ...dept, total: altered }] }, chosen, filters)).toThrow();
 });

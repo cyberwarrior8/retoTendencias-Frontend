@@ -146,8 +146,8 @@ test.describe("FE-06-02 · ESC-034", () => {
 
   test("consulta móvil sin registro y cambio de institución", async ({ page }, info) => {
     await page.setViewportSize({ width: 320, height: 760 });
-    await page.emulateMedia({ colorScheme: "dark" });
     await login(page, "presupuesto-a", "READER");
+    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
     await expect(page.getByText(/· Solo consulta/)).toBeVisible();
     await expect(entry(page, "Factura FAC-2")).toContainText("Disponible · 1.51 DOP");
     await expect(page.getByRole("button", { name: /^Registrar / })).toHaveCount(0);

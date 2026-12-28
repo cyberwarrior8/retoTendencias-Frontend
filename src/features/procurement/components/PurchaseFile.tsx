@@ -1,13 +1,15 @@
 import type { ReactNode } from "react";
-import type { PurchaseRecord } from "../model/purchases";
+import type { Method, PurchaseRecord } from "../model/purchases";
 
 type Props = {
   record: PurchaseRecord;
+  methods?: Method[];
   children?: ReactNode;
 };
 
-export function PurchaseFile({ record, children }: Props) {
+export function PurchaseFile({ record, methods, children }: Props) {
   const { proceso: p, solicitud: s } = record;
+  const method = methods?.find(m => m.codigo === p.modalidad);
   return <section className="surface purchase-file" aria-label={"Expediente " + p.expedienteId}>
     <div className="purchase-heading">
       <h2>Expediente {p.expedienteId}</h2>
@@ -16,7 +18,7 @@ export function PurchaseFile({ record, children }: Props) {
     <div className="purchase-pair">
       <div>
         <strong>Proceso {p.numero}</strong>
-        <small>Iniciado · Revisión {p.revision} · Modalidad {p.modalidad}</small>
+        <small>Iniciado · Revisión {p.revision} · Modalidad {p.modalidad}{method && ` · ${method.nombre}`}</small>
         <small>Ejercicio {p.anio} · Periodo {p.periodoId}</small>
         <small>Versión de origen {p.versionId} · Grupo {p.grupoId}</small>
       </div>

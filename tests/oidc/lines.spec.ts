@@ -25,7 +25,7 @@ async function leave(page: Page, action: () => Promise<unknown>, accept = false)
 
 async function planner(page: Page) {
   page.setDefaultTimeout(8000);
-  await page.goto("http://localhost:5173/#requerimientos");
+  await page.goto(test.info().project.use.baseURL + "/#requerimientos");
   await access(page, "planificador-a", "USER_A");
   await expect(button(page, "Actualizar lista")).toBeEnabled();
 }
@@ -42,9 +42,34 @@ async function draft(page: Page, missing = false) {
 
 async function add(page: Page, code = "PAPEL") {
   await button(page, "Agregar línea").click();
-  await page.getByLabel("Nombre o código").fill(code);
+  const search = page.getByRole("textbox", { name: "Nombre o código", exact: true });
+  await expect(search).toHaveAccessibleDescription("Ej. papel A4 o INS-0002");
+  await expect(search).toHaveValue("");
+  if (code === "CAMBIO") {
+    await search.fill("x".repeat(201));
+    await button(page, "Buscar").click();
+    await expect(search).toBeFocused();
+    await expect(search).toHaveAccessibleDescription(/200 caracteres.*INS-0002/);
+    await expect(search).toHaveAttribute("aria-invalid", "true");
+  }
+  await search.fill(code);
+  await expect(search).toHaveAttribute("aria-invalid", "false");
   await button(page, "Buscar").click();
   await page.getByRole("button", { name: new RegExp("^" + code) }).click();
+  if (code === "PAPEL") {
+    const category = page.getByRole("textbox", { name: "Rubro", exact: true });
+    await expect(category).toHaveAccessibleDescription("Ej. Materiales de oficina");
+    await expect(category).toHaveValue("");
+    await expect(page.getByLabel("Descripción técnica")).toHaveAccessibleDescription(/80 g\/m², resma de 500 hojas/);
+    await expect(page.getByLabel("Descripción técnica")).toHaveValue("");
+    await expect(page.getByLabel("Precio unitario")).toHaveAccessibleDescription(/1250.50.*2 decimales/);
+    await expect(page.getByLabel("Precio unitario")).toHaveValue("12.50");
+    for (const n of [1, 2, 3, 4]) {
+      const input = page.getByRole("textbox", { name: "Cantidad T" + n, exact: true });
+      await expect(input).toHaveValue("0");
+      await expect(input).toHaveAccessibleDescription(/12.5.*4 decimales.*Escribe 0/);
+    }
+  }
   await page.getByLabel("Rubro").fill("Oficina");
   await page.getByLabel("Precio unitario").fill("10.01");
   await page.getByLabel("Cantidad T1").fill("0.5");
@@ -72,19 +97,28 @@ test.describe("Detalle y envío en base desechable", () => {
     await expect(page.getByText("RES", { exact: true })).toBeVisible();
     await expect(button(page, "Enviar a revisión")).toBeDisabled();
     await price.fill("10.015");
+    await expect(price).toHaveAttribute("aria-invalid", "true");
+    await expect(price).toHaveAccessibleDescription(/dos decimales.*1250.50/);
     await save.click();
     await expect(price).toBeFocused();
-    await expect(price).toHaveAccessibleDescription(/dos decimales/);
+    await expect(price).toHaveAccessibleDescription(/dos decimales.*1250.50/);
+    await expect(price).toHaveAttribute("aria-describedby", "line-feedback line-hint-precioUnitario");
+    await price.fill("10.014");
+    await expect(price).toHaveAttribute("aria-describedby", "line-preview-error line-hint-precioUnitario");
     await price.fill("10.01");
+    await expect(price).toHaveAttribute("aria-invalid", "false");
     await page.getByLabel("Cantidad T4").fill("0.00001");
+    await expect(page.getByLabel("Cantidad T4")).toHaveAccessibleDescription(/cuatro decimales.*Escribe 0/);
     await save.click();
     await expect(page.getByLabel("Cantidad T4")).toBeFocused();
+    await expect(page.getByLabel("Cantidad T4")).toHaveAccessibleDescription(/cuatro decimales.*Escribe 0/);
     await page.getByLabel("Cantidad T4").fill("0");
     await expect(page.locator(".line-total")).toContainText("20.03 DOP");
     const saved = page.waitForResponse(r => r.request().method() === "PUT" && r.url().endsWith("/lineas"));
     await save.click();
     const response = await saved;
     expect(response.status()).toBe(200);
+    expect(response.request().postData()).not.toMatch(/Materiales de oficina|1250\.50|Ej\.|resma de 500|Escribe 0/);
     expect(response.request().postDataJSON().lineas[0]).not.toHaveProperty("importeAnual");
     expect(response.request().postDataJSON().lineas[0]).not.toHaveProperty("codigoUnidad");
     expect((await response.json()).lineas[0]).toMatchObject({
@@ -97,7 +131,7 @@ test.describe("Detalle y envío en base desechable", () => {
     await expect(page.locator(".line-total")).toContainText("20.03 DOP");
     await inspect(page, info, "detalle");
     await page.setViewportSize({ width: 320, height: 720 });
-    await page.emulateMedia({ colorScheme: "dark" });
+    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
     await price.fill("10.02");
     await save.click();
     await expect(page.getByRole("status")).toContainText("Revisión 3");
@@ -217,14 +251,14 @@ test.describe("Detalle y envío en base desechable", () => {
     });
   }
 
-  test("ESC-012/014 · insumo inactivo al guardar y cierre en otra sesión", async ({ page, browser }, info) => {
+  test("ESC-012/014 · insumo inactivo al guardar y suspensión en otra sesión", async ({ page, browser }, info) => {
     await planner(page);
     await draft(page);
     await add(page, "CAMBIO");
     const context = await browser.newContext();
     try {
       const admin = await context.newPage();
-      await admin.goto("http://localhost:5173/#catalogo");
+      await admin.goto(test.info().project.use.baseURL + "/#catalogo");
       await access(admin, "admin-a", "ADMIN_A");
       await button(admin, "Editar CAMBIO").click();
       await admin.getByLabel("Estado").selectOption("INACTIVO");
@@ -246,10 +280,11 @@ test.describe("Detalle y envío en base desechable", () => {
       await button(page, "Quitar línea").click();
       await button(page, "Guardar detalle").click();
       await expect(page.getByRole("status")).toContainText("Revisión 2");
-      await admin.goto("http://localhost:5173/#periodos");
-      await button(admin, "Cerrar").click();
+      await admin.goto(test.info().project.use.baseURL + "/#periodos");
+      await button(admin, "Suspender").click();
+      await admin.getByLabel("Motivo del cambio").fill("Verificación temporal");
       await button(admin, "Confirmar").click();
-      await expect(admin.getByRole("article")).toContainText("Cerrado");
+      await expect(admin.getByRole("article")).toContainText("Suspendido");
       await send(page);
       await expect(page.getByRole("alert")).toContainText("El periodo está cerrado");
       const periods = page.getByRole("link", { name: "Periodos" });

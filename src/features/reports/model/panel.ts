@@ -3,7 +3,7 @@ import { numberLiteral } from "../../../shared/api/contract/numbers";
 import type { components } from "../../../shared/api/contract/openapi";
 
 type Schema = components["schemas"];
-export type Indicators = Schema["Indicadores"];
+export type Indicators = Schema["Indicadores"] & { lineasPendientesInicio: number | null };
 export type Metric = Exclude<keyof Indicators, "estado">;
 export type Filters = { periodoId: string; departamentoId: string | null; trimestre: number | null; corte: string };
 export type Options = ReturnType<typeof readOptions>;
@@ -77,11 +77,16 @@ export function query(filters: Filters, currency: string) {
 export const cents = (s: string) => BigInt(s.replace(".", ""));
 const amounts = ["planificado", "ejecutado", "desviacion", "pendientePago"] as const;
 const ratios = ["porcentajeEjecucion", "variacion", "cumplimiento", "tiempoMedioDias"] as const;
-function indicators(data: Indicators): Indicators {
+function indicators(raw: Schema["Indicadores"]): Indicators {
+  const count = raw.lineasPendientesInicio;
+  if (typeof count === "string") check(/^(?:0|[1-9]\d{0,9})$/.test(count));
+  const data = { ...raw, lineasPendientesInicio: typeof count === "string" ? Number(count) : count };
   const fields = [...amounts, ...ratios];
-  if (data.estado === "sin_datos") check(fields.every(k => data[k] === null));
+  if (data.estado === "sin_datos") check(data.lineasPendientesInicio === null && fields.every(k => data[k] === null));
   else {
-    check(data.estado === "con_datos");
+    check(data.estado === "con_datos" && typeof data.lineasPendientesInicio === "number" &&
+      Number.isSafeInteger(data.lineasPendientesInicio) && data.lineasPendientesInicio >= 0 &&
+      data.lineasPendientesInicio <= 2147483647);
     for (const k of fields) {
       const v = data[k];
       check(v === null || typeof v === "string" && /^-?(?:0|[1-9]\d*)\.\d\d$/.test(v) &&
@@ -98,6 +103,7 @@ function indicators(data: Indicators): Indicators {
 
 function reconcile(rows: Breakdown[], total: Indicators) {
   check(rows.some(r => r.total.estado === "con_datos") === (total.estado === "con_datos"));
+  check(rows.reduce((sum, r) => sum + (r.total.lineasPendientesInicio ?? 0), 0) === (total.lineasPendientesInicio ?? 0));
   for (const k of amounts) {
     check(rows.reduce((sum, r) => sum + cents(r.total[k] ?? "0.00"), 0n) === cents(total[k] ?? "0.00"));
   }
