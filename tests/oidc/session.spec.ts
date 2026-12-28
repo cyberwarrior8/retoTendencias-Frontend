@@ -160,3 +160,26 @@ test("rechaza un retorno sin estado y ofrece una recuperación accesible", async
   await expect(page.locator("h1")).toHaveText("Acceso institucional");
   await expect(page.locator("header")).toHaveCount(0);
 });
+
+test("FE-02-01 · el primer formulario permite elegir cuenta al cambiar de entrada", async ({ page, context }) => {
+  test.skip(!process.env.PLATFORM, "Requiere la cuenta de plataforma");
+  await page.goto("/#inicio");
+  await access(page, "admin-a", "ADMIN_A");
+  const other = await context.newPage();
+  for (const target of [other, page]) {
+    await target.goto("/plataforma#instituciones");
+    await expect(target.locator("#username")).toHaveValue("");
+    await expect(target.locator("#institution")).toHaveCount(0);
+    await expect(target.locator("main")).not.toContainText("admin-a");
+    await access(target, "plataforma", "PLATFORM");
+    await expect(target.locator("header")).toContainText("Plataforma PACC");
+    await expect(target.locator("main")).toContainText("Registro de instituciones");
+  }
+  await page.goto("/institucion#organizacion");
+  await expect(page.locator("#username")).toHaveValue("");
+  await expect(page.locator("#institution")).toHaveValue("");
+  await expect(page.locator("#kc-login")).toBeDisabled();
+  await access(page, "admin-a", "ADMIN_A");
+  await expect(page.locator("header")).toContainText("Institución A");
+  await expect(page.locator("h1")).toHaveText("Organización");
+});
