@@ -11,6 +11,12 @@ export type Result = Schema["ResultadoCatalogo"];
 export type Query = { texto: string; fecha: string; vista: "vigentes" | "historial"; estado: string; pagina: number };
 export type Request = { path: string; method: "POST" | "PUT"; body: File | string; reference: string };
 
+export const termError = "Usa hasta 200 caracteres sin caracteres de control.";
+export function catalogTerm(value: string) {
+  const term = value.trim();
+  return [...term].length > 200 || /\p{Cc}/u.test(term) ? null : term;
+}
+
 function text(value: unknown): value is string {
   return typeof value === "string" && !!value.trim();
 }

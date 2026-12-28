@@ -66,30 +66,33 @@ export function BudgetOverview({ refreshAccess }: { refreshAccess: () => void })
 function Scope({ options, service }: { options: Options; service: BudgetService }) {
   const { years, departments } = options;
   const copy = useFormDraft(["consulta", "ambito-presupuestario"]);
-  const [yearId, changeYear] = useState(() => (years.find(item => item.ejercicioId === copy.saved?.ejercicio) ??
-    years.find(item => item.vigente) ?? years[0])?.ejercicioId);
+  const [yearId, changeYear] = useState(() => copy.saved?.ejercicio ??
+    (years.find(item => item.vigente) ?? years[0])?.ejercicioId);
   const [departmentId, changeDepartment] = useState(() =>
-    (departments.find(item => item.departamentoId === copy.saved?.departamento) ?? departments[0])?.departamentoId);
+    copy.saved?.departamento ?? departments[0]?.departamentoId);
   const year = years.find(item => item.ejercicioId === yearId);
   const department = departments.find(item => item.departamentoId === departmentId);
-  if (!year) return <p role="status">Tu institución aún no tiene ejercicios configurados.</p>;
+  if (!years.length) return <p role="status">Tu institución aún no tiene ejercicios configurados.</p>;
   return <>
     <div className="surface budget-filters">
       <label>Ejercicio fiscal
-        <WrappedSelect value={yearId} onChange={event => changeYear(event.target.value)}>
+        <WrappedSelect value={year?.ejercicioId ?? ""} onChange={event => changeYear(event.target.value)}>
+          {!year && <option value="" disabled>Elige un ejercicio disponible</option>}
           {years.map(item => <option key={item.ejercicioId} value={item.ejercicioId}>
             {item.anio} {item.moneda}{item.vigente ? " (vigente)" : ""}
           </option>)}
         </WrappedSelect>
       </label>
-      {department ? <label>Departamento
-        <WrappedSelect value={departmentId} onChange={event => changeDepartment(event.target.value)}>
+      {departments.length ? <label>Departamento
+        <WrappedSelect value={department?.departamentoId ?? ""} onChange={event => changeDepartment(event.target.value)}>
+          {!department && <option value="" disabled>Elige un departamento disponible</option>}
           {departments.map(item =>
             <option key={item.departamentoId} value={item.departamentoId}>{name(item)}</option>)}
         </WrappedSelect>
       </label> : <p role="status">No hay departamentos disponibles para consultar saldos.</p>}
     </div>
-    <FiscalYear key={yearId} copy={copy} departments={departments} service={service} year={year} department={department} />
+    {(!year || !department) && copy.saved && <SaveQuery name="ámbito presupuestario" draft={copy} fields={copy.saved} />}
+    {year && <FiscalYear key={yearId} copy={copy} departments={departments} service={service} year={year} department={department} />}
   </>;
 }
 

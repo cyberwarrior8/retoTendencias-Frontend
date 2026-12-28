@@ -54,14 +54,16 @@ button.draft-pause, button.draft-remove {
 }
 .query-copy > .error { overflow-wrap: anywhere; }
 .query-field {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
   align-items: center;
   gap: 8px;
   width: min(100%, 24rem);
   min-width: 0;
 }
-.query-field > input { flex: 1; min-width: 0; }
-.query-field .query-copy { align-self: center; }
+.query-field > input { width: 100%; min-width: 0; }
+.query-field .query-copy { display: contents; }
+.query-field .query-copy > .error { grid-column: 1 / -1; }
 
 .related-copies {
   border-inline-start: 3px solid var(--accent);
