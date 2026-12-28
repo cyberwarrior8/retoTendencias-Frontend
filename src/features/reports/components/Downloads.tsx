@@ -33,6 +33,15 @@ type Job = { snapshot: Report; format: Format; name: string; retry: number; stat
 export function Downloads({ service, data, refreshAccess }: Props) {
   const [job, track] = useState<Job>();
   const active = useRef<AbortController | null>(null);
+  const downloadButtons = useRef<Partial<Record<Format, HTMLButtonElement | null>>>({});
+  const retryButton = useRef<HTMLButtonElement>(null);
+  const focusAfterRetry = useRef(false);
+  useLayoutEffect(() => {
+    if (job?.state === "done" && focusAfterRetry.current) {
+      focusAfterRetry.current = false;
+      if (document.activeElement === document.body) downloadButtons.current[job.format]?.focus();
+    }
+  }, [job]);
   useLayoutEffect(() => () => active.current?.abort(), [service]);
 
   async function start(snapshot: Report, format: Format, retry = 0) {
@@ -58,6 +67,7 @@ export function Downloads({ service, data, refreshAccess }: Props) {
       }
       signal.throwIfAborted();
       save(file, name);
+      focusAfterRetry.current = retry > 0 && document.activeElement === retryButton.current;
       track({ ...request, state: "done" });
     } catch {
       if (!signal.aborted) track({ ...request, state: "failed" });
@@ -71,13 +81,15 @@ export function Downloads({ service, data, refreshAccess }: Props) {
   const message = job?.state === "working" ? "Preparando " + labels[job.format]
     : job?.state === "done" ? "Descarga iniciada de " + job.name : "";
   const attempt = job?.retry ? " Reintento " + job.retry + "." : "";
+  const working = job?.state === "working";
   return <section className="surface order-export" aria-label="Descargas">
     {data && <>
       <div className="order-header">
         <h3>Descargar todas las páginas</h3>
         <div className="actions">
-          {formats.map(format => <button key={format} disabled={job?.state === "working"}
-            onClick={() => void start(data, format)}>Descargar {labels[format]}</button>)}
+          {formats.map(format => <button key={format} ref={node => { downloadButtons.current[format] = node; }}
+            disabled={working && job.format !== format} aria-disabled={working}
+            onClick={() => { if (!working) void start(data, format); }}>Descargar {labels[format]}</button>)}
         </div>
       </div>
       {import.meta.env.DEV && <small>{template}. Muestra académica local, sin envío a terceros.</small>}
@@ -89,7 +101,8 @@ export function Downloads({ service, data, refreshAccess }: Props) {
       {job?.state === "failed" ? "No se pudo descargar " + labels[job.format] + "." + attempt
         + " Revisa la conexión y el acceso. Selección original " + describe(job.snapshot) : ""}
     </div>
-    {job?.state === "failed" && <button onClick={() => void start(job.snapshot, job.format, job.retry + 1)}>
+    {(job?.state === "failed" || working && job.retry > 0) && <button ref={retryButton} aria-disabled={working}
+      onClick={() => { if (!working) void start(job.snapshot, job.format, job.retry + 1); }}>
       Reintentar descarga original
     </button>}
   </section>;

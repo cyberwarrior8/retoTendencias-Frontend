@@ -41,7 +41,8 @@ for (const { user, key, expected } of accounts) {
       await expect(page.locator("h1")).toHaveText(await link.innerText());
       await expect(page.locator("main h2").first(), id).toBeVisible();
       await expect(page.locator("main").getByText(/^(Consultando|Cargando).*…$/)).toHaveCount(0);
-      await expect(page.locator('main [role="alert"]'), id).toHaveCount(0);
+      // La región de errores de descarga permanece montada para anunciar también el reintento.
+      await expect(page.locator('main [role="alert"]:not(.order-export > .order-status:empty)'), id).toHaveCount(0);
       const emptyHistory = id === "versiones" && user === "admin-a";
       if (emptyHistory) {
         await expect(page.getByText("Aún no hay versiones consolidadas.", { exact: true })).toBeVisible();
