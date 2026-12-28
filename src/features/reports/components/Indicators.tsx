@@ -107,14 +107,17 @@ export function Results({ data }: { data: PanelData }) {
     <dl className="panel-totals">
       {definitions.map(d => <div key={d.key}>
         <dt>{d.label}</dt>
-        <dd><strong aria-describedby={"meaning-" + d.key}>{value(total, d, period.moneda)}</strong></dd>
+        <dd>
+          <strong aria-describedby={"meaning-" + d.key}>{value(total, d, period.moneda)}</strong>
+          <span hidden id={"meaning-" + d.key}>{d.meaning}</span>
+        </dd>
       </div>)}
     </dl>
     <details className="calculation">
       <summary>Cómo se calculan los indicadores</summary>
       <dl>{definitions.map(d => <div key={d.key}>
         <dt>{d.label}</dt>
-        <dd id={"meaning-" + d.key}>{d.meaning}</dd>
+        <dd>{d.meaning}</dd>
       </div>)}</dl>
       <small>«Sin datos» indica que faltan registros. «No aplica» indica que falta el denominador del cálculo.
         Se usa la moneda del ejercicio, sin conversiones.</small>
