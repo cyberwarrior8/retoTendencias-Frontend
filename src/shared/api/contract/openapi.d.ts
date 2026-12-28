@@ -2561,6 +2561,7 @@ export interface components {
             tiempoMedioDias: null | string;
             /** Format: int32 */
             lineasPendientesInicio: null | number | string;
+            importePendienteInicio: null | string;
         };
         IniciarCompra: {
             /** Format: int64 */

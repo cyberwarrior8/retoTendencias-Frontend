@@ -15,7 +15,7 @@ const options = readOptions(parseExact(JSON.stringify(raw).replace('"' + max + '
 const filters: Filters = { periodoId: max, departamentoId: null, trimestre: 3, corte: "2026-06-30T23:59:59.123456-04:00" };
 const chosen = selection(options, null, filters);
 const total = { estado: "con_datos", planificado: "0.00", ejecutado: "1.50", desviacion: "1.50",
-  lineasPendientesInicio: 0, pendientePago: "0.00", porcentajeEjecucion: null, variacion: null, cumplimiento: null, tiempoMedioDias: null };
+  lineasPendientesInicio: 0, importePendienteInicio: "0.00", pendientePago: "0.00", porcentajeEjecucion: null, variacion: null, cumplimiento: null, tiempoMedioDias: null };
 const row = { periodo, corte: "2026-07-01T03:59:59.123456Z", versionId: max,
   departamentoId: null, trimestre: 3, total, trimestres: [{ trimestre: 3, total }], departamentos: [{ ...dept, total }] };
 const signal = new AbortController().signal;
@@ -67,7 +67,7 @@ test("el cero del trimestre sin plan conserva el pago. Un indicador sin denomina
   for (const patch of [{ porcentajeEjecucion: "0.00" }, { variacion: "0.00" }, { pendientePago: null },
     { cumplimiento: "100.01" }, { estado: "sin_datos" }, { ejecutado: "1.5" }, { desviacion: "2.00" }])
     expect(() => readPanel({ ...row, total: { ...total, ...patch } }, chosen, filters)).toThrow();
-  const empty = { ...total, estado: "sin_datos", planificado: null, ejecutado: null, lineasPendientesInicio: null, pendientePago: null, desviacion: null };
+  const empty = { ...total, estado: "sin_datos", planificado: null, ejecutado: null, lineasPendientesInicio: null, importePendienteInicio: null, pendientePago: null, desviacion: null };
   const data = { ...row, versionId: null, total: empty, trimestres: [{ trimestre: 3, total: empty }],
     departamentos: [{ ...dept, total: empty }] };
   expect(readPanel(data, chosen, filters).total).toEqual(empty);
@@ -112,4 +112,20 @@ test("el conteo de líneas es entero, no negativo y concilia con ambos desgloses
   const altered = { ...total, lineasPendientesInicio: 1 };
   expect(() => readPanel({ ...row, trimestres: [{ trimestre: 3, total: altered }] }, chosen, filters)).toThrow();
   expect(() => readPanel({ ...row, departamentos: [{ ...dept, total: altered }] }, chosen, filters)).toThrow();
+});
+
+test("el importe pendiente de iniciar concilia por alcance y admite líneas sin precio positivo", () => {
+  const planned = { ...total, planificado: "12.50", desviacion: "-11.00", porcentajeEjecucion: "12.00",
+    variacion: "-88.00", importePendienteInicio: "12.50", lineasPendientesInicio: 1 };
+  const response = (data: object) => ({ ...row, total: data, trimestres: [{ trimestre: 3, total: data }],
+    departamentos: [{ ...dept, total: data }] });
+  expect(readPanel(response(planned), chosen, filters).total.importePendienteInicio).toBe("12.50");
+  for (const amount of [null, undefined, "12.51", "-1.00", "12.5", "12,50", 12.50]) {
+    expect(() => readPanel(response({ ...planned, importePendienteInicio: amount }), chosen, filters)).toThrow();
+  }
+  expect(() => readPanel(response({ ...planned, lineasPendientesInicio: 0 }), chosen, filters)).toThrow();
+  const altered = { ...planned, importePendienteInicio: "0.00" };
+  expect(readPanel(response(altered), chosen, filters).total.importePendienteInicio).toBe("0.00");
+  expect(() => readPanel({ ...response(planned), trimestres: [{ trimestre: 3, total: altered }] }, chosen, filters)).toThrow();
+  expect(() => readPanel({ ...response(planned), departamentos: [{ ...dept, total: altered }] }, chosen, filters)).toThrow();
 });
