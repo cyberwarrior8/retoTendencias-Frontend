@@ -14,7 +14,11 @@
 .order-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between; }
 .order-header h3, .order-header .actions { margin: 0; }
 .order-export > small { margin-top: 12px; }
-.order-export p { margin-bottom: 0; }
+.order-export .order-status:not(:empty) {
+  margin-top: 16px;
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+}
 .order-export .error { margin-bottom: 12px; }
 .order-status:empty { position: absolute; }
 .order-rows { list-style: none; margin: 16px 0 0; padding: 0; }
