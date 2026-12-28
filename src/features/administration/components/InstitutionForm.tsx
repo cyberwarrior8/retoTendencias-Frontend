@@ -34,15 +34,10 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
   }, [issue]);
 
   function update<K extends keyof Draft>(key: K, value: Draft[K]) {
-    setForm(old => ({
-      ...old, [key]: value,
-      ...(key === "anio" && { moneda: registeredCurrency(row, String(value)) ??
-        (Object.hasOwn(currencies, old.moneda) ? old.moneda : "DOP") }),
-    }));
+    setForm(old => ({ ...old, [key]: value }));
     setIssue(old => {
-      if (!old?.fields?.[key] && !(key === "anio" && old?.fields?.moneda)) return old;
+      if (!old?.fields?.[key]) return old;
       const fields = { ...old.fields, [key]: undefined };
-      if (key === "anio") fields.moneda = undefined;
       return Object.values(fields).some(Boolean) ? { ...old, fields } : undefined;
     });
   }
@@ -91,7 +86,7 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
     const message = conflicts[key] || issue?.fields?.[key];
     const props = {
       id: key, name: key, required: true,
-      readOnly: !editable || (key === "codigo" && !!row),
+      readOnly: !editable || ((key === "codigo" || key === "anio") && !!row),
       value: form[key],
       "aria-invalid": !!message, "aria-describedby": message || hint ? key + "-help" : undefined,
     };
@@ -150,7 +145,7 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
       <fieldset disabled={busy}>
         <legend>Configuración fiscal</legend>
         <div className="institution-fields">
-          {field("anio", "Ejercicio fiscal")}
+          {field("anio", "Ejercicio fiscal", row && editable ? "Usa la lista de instituciones para gestionar ejercicios." : undefined)}
           <div className="institution-field">
             <label htmlFor="moneda">Moneda</label>
             {existingYear || !editable
@@ -167,6 +162,12 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
                 : "Se aplica a los importes de este ejercicio. Los precios del catálogo no se convierten.")}</small>
           </div>
         </div>
+        {row && row.ejercicios.length > 1 && <details>
+          <summary>Ejercicios registrados</summary>
+          <ul>{row.ejercicios.map(item => <li key={item.ejercicioId}>
+            {item.anio} {item.moneda} ({item.anio === row.anio ? "vigente" : item.anio > row.anio ? "preparado" : "anterior"})
+          </li>)}</ul>
+        </details>}
       </fieldset>
       <fieldset disabled={busy}>
         <legend>Información complementaria</legend>

@@ -103,6 +103,8 @@ export function catalogService(api: ApiClient, lifetime: AbortSignal) {
 export function rejection(error: unknown) {
   if (!(error instanceof ApiError)) return;
   const problem = error.problem as Partial<Schema["ProblemaCatalogo"]> | null;
+  if (error.status === 409 && problem?.code === "MONEDA_PENDIENTE")
+    return { message: "Activa el ejercicio preparado en otra moneda en Instituciones antes de cargar el primer precio.", errors: [] };
   if (error.status === 409) return { message: problem?.code === "CODIGO_OCUPADO"
     ? "El código ya existe. Consulta su historial para editarlo."
     : "Hay una revisión o una operación en conflicto. Actualiza la lista antes de continuar.", errors: [] };

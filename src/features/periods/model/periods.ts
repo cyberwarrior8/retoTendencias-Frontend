@@ -35,7 +35,7 @@ export type Failure = { message: string; field?: keyof Dates; reload?: boolean }
 export function validate(year: Year, dates: Dates): Failure | undefined {
   for (const field of ["desde", "hasta"] as const) {
     if (!validDate(dates[field], year.anio))
-      return { field, message: "Indica una fecha válida del ejercicio " + year.anio + "." };
+      return { field, message: "Indica una fecha válida de " + year.anio + " o del año anterior." };
   }
   if (dates.hasta < dates.desde) return { field: "hasta", message: "La fecha final debe ser igual o posterior al inicio." };
 }
@@ -46,7 +46,7 @@ export function problem(error: unknown): Failure {
     if (body?.code === "PERIODO_EXISTENTE")
       return { message: "Ya existe un periodo con esas fechas. Se conservó tu propuesta.", field: "desde", reload: true };
     if (body?.code === "FECHAS_FUERA_EJERCICIO")
-      return { message: "Ambas fechas deben pertenecer al ejercicio seleccionado.", field: "desde" };
+      return { message: "Usa fechas del ejercicio seleccionado o del año anterior.", field: "desde" };
     if (body?.code === "AUDITORIA_NO_DISPONIBLE")
       return { message: "No se guardó el cambio porque falló la auditoría. Inténtalo de nuevo más tarde." };
     if (error.status === 404)

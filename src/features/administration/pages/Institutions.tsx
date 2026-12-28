@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { Badge, Dialog, Notice } from "../../../shared/ui";
 import { PrecisionError } from "../api/parameters";
-import { registry, type Institution } from "../api/institutions";
+import { FiscalYear } from "../components/FiscalYear";
+import { nextYear, registry, type Institution } from "../api/institutions";
 import { FirstAdmin } from "../components/FirstAdmin";
 import { InstitutionForm } from "../components/InstitutionForm";
 import { accessConflicts, failure } from "../model/institutions";
@@ -22,6 +23,7 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [editor, edit] = useState<{ row: Institution | null }>();
+  const [fiscal, chooseYear] = useState<Institution>();
   const [initial, start] = useState<Institution>();
   const [created, offer] = useState<string>();
   const [target, confirm] = useState<Institution>();
@@ -128,6 +130,7 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
       {!rows && !error && <p role="status">Consultando instituciones…</p>}
       {rows?.length === 0 && <Notice title="Sin instituciones"><p>Aún no hay registros visibles.</p></Notice>}
       {rows?.map(row => {
+        const next = nextYear(row);
         const admin = service.platform && row.administrador;
         const pending = admin && admin.estado === "pendiente";
         const suggested = created === row.tenantId;
@@ -140,7 +143,10 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
                 : <span className="initials" aria-hidden="true">{row.codigo.slice(0, 2)}</span>}
               <div><h3>{row.nombre}</h3><small>{row.codigo}</small><small>{row.dominio}</small></div>
             </div>
-            <div><Badge>{row.activa ? "Activa" : "Inactiva"}</Badge><small>{row.anio} {row.moneda}</small></div>
+            <div><Badge>{row.activa ? "Activa" : "Inactiva"}</Badge>
+              <small>Vigente {row.anio} {row.moneda}</small>
+              {next && <small>Preparado {next.anio} {next.moneda}</small>}
+            </div>
             {admin && <div className="institution-admin">
               <small>Administrador institucional</small>
               <strong>{status[admin.estado]}</strong>
@@ -156,6 +162,10 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
               <button disabled={!!error} onClick={() => { offer(undefined); setNotice(""); edit({ row }); }}>
                 {editable ? "Editar" : "Ver datos"}
               </button>
+              {editable && row.anio < 9999 && <button disabled={!!error}
+                onClick={() => { offer(undefined); setNotice(""); chooseYear(row); }}>
+                {next ? "Establecer como vigente" : "Preparar ejercicio"}
+              </button>}
               {service.canManage && (row.activa || service.platform) &&
                 <button className={row.activa ? "danger" : ""} disabled={!!error} onClick={() => { offer(undefined); setNotice(""); confirm(row); }}>
                   {row.activa ? "Desactivar" : "Activar"}
@@ -164,6 +174,9 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
           </article>
         );
       })}
+      {fiscal && <FiscalYear row={fiscal} service={service}
+        close={reset => { chooseYear(undefined); if (reset) refresh(); }}
+        saved={(row, message) => { chooseYear(undefined); apply(row); setNotice(message); }} />}
       {target && <Dialog title={target.activa ? "¿Desactivar la institución?" : "¿Activar la institución?"}
         close={() => { if (!busy) confirm(undefined); }}>
         <p><strong>{target.nombre}</strong><small>{target.dominio}</small></p>

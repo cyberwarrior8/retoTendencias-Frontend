@@ -8,6 +8,7 @@ from pathlib import Path
 import secrets
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 from urllib.request import Request
@@ -81,7 +82,8 @@ def other_institutions(db):
 
 
 class Recorrido(EscenarioEjecucion):
-    def run_local(self):
+    def run_local(self, anticipado=False):
+        self.anticipado = anticipado
         keys = {k: secrets.token_hex(24) for k in ("USER_A", "USER_B", "ADMIN_A", "PLATFORM", "OIDC_USERS")}
         with tempfile.TemporaryDirectory(dir=dev.LOCAL) as tmp, database() as db, mailpit() as (network, mailbox):
             folder = Path(tmp)
@@ -102,13 +104,15 @@ class Recorrido(EscenarioEjecucion):
                                             for line in original))
                     self.setup(browser, issuer, mailbox, keys, db)
                     self.check(db, browser, issuer)
-                    ui.panel(ui.login(browser, ORIGIN, issuer, "panel", *self.authority))
+                    if not self.anticipado:
+                        ui.panel(ui.login(browser, ORIGIN, issuer, "panel", *self.authority))
                     self.assertEqual(other_institutions(db), original)
                     print("Instituciones 101 y 202 sin cambios en", len(original), "tablas y vistas")
                 browser.close()
 
     def setup(self, browser, issuer, mailbox, keys, db):
-        year = str(datetime.now(timezone(timedelta(hours=-4))).year)
+        today = datetime.now(timezone(timedelta(hours=-4))).date()
+        year = str(today.year)
         platform = ui.login(browser, ORIGIN, issuer, "instituciones", "plataforma", keys["PLATFORM"])
         self.tenant = ui.institution(platform, year)
         self.assertNotIn(self.tenant, (101, 202))
@@ -148,11 +152,19 @@ class Recorrido(EscenarioEjecucion):
         page.goto(ORIGIN + "/#catalogo")
         ui.catalog(page)
         print("Catálogo confirmado")
+        if self.anticipado:
+            page.goto(ORIGIN + "/#instituciones")
+            self.next_id = ui.prepare(page, today.year)
         page.goto(ORIGIN + "/#techos")
+        if self.anticipado:
+            ui.combo(page, "Ejercicio fiscal").select_option(str(self.next_id))
         ui.budget(page, department)
         print("Clasificadores y techos confirmados")
         page.goto(ORIGIN + "/#periodos")
-        ui.period(page, year)
+        if self.anticipado:
+            ui.advance_window(page, self.next_id, today)
+        else:
+            ui.period(page, year)
         print("Periodo abierto")
         page.close()
 
@@ -171,6 +183,21 @@ class Recorrido(EscenarioEjecucion):
         self.draft.update(departamentoId=self.department, areaId=int(self.area),
                           responsableId=self.users[DIRECTOR], proyectoId=options["proyectos"][0]["proyectoId"],
                           fuenteId=options["fuentes"][0]["fuenteId"])
+        if self.anticipado:
+            self.assertEqual(period["ejercicioId"], self.next_id)
+            self.assertEqual(period["anio"], int(db.sql(
+                f"SELECT anio FROM pacc.contexto WHERE tenant_id={self.tenant}")) + 1)
+            self.assertEqual((period["desde"][:4], period["hasta"][:4]),
+                             (str(period["anio"] - 1), str(period["anio"])))
+            # Un periodo previo ya vencido no admite una segunda captura.
+            y = period["anio"] - 1
+            if period["desde"] > f"{y}-12-10":
+                past = self.request(ADMIN, 201, "/api/v1/periodos", "POST", {
+                    "ejercicioId": self.next_id, "desde": f"{y}-11-15", "hasta": f"{y}-12-10"})
+                self.assertEqual(past["estado"], "cerrado")
+                failed = self.request(A, 409, ROUTE, "POST", operation(self.draft | {"periodoId": past["periodoId"]}))
+                self.assertEqual(failed["code"], "PERIODO_NO_DISPONIBLE")
+                print("Ventana 15/11 al 10/12 cerrada, captura rechazada")
         self.periodo = f"/api/v1/periodos/{period['periodoId']}"
         self.lotes = self.periodo + "/consolidaciones"
         self.versions = self.periodo + "/versiones"
@@ -266,6 +293,24 @@ class Recorrido(EscenarioEjecucion):
         print("Lote", batch["referenciaOperacion"], "versión", version["versionId"], "100.00 DOP",
               "exclusión", control["requerimiento"], "112.50 DOP")
 
+        if self.anticipado:
+            path = "/api/v1/instituciones/" + str(self.tenant)
+            current = self.request(ADMIN, 200, path)
+            self.assertEqual((current["anio"], current["revision"]), (period["anio"] - 1, 1))
+            for table, count in (("requerimiento", 2), ("techo", 5), ("operacion_presupuestaria", 1),
+                                 ("movimiento_presupuestario", 5), ("version_plan", 1)):
+                self.assertEqual(db.sql(f"""SELECT count(*),count(*) FILTER (WHERE ejercicio_id={self.next_id})
+                    FROM pacc.{table} WHERE tenant_id={self.tenant}"""), f"{count}|{count}", table)
+            chosen = self.request(ADMIN, 200, path + "/ejercicio-vigente", "PUT",
+                                  {"revisionEsperada": 1, "ejercicioId": self.next_id})
+            self.assertEqual((chosen["anio"], chosen["revision"]), (period["anio"], 2))
+            self.assertEqual(self.publicada(), published)
+            self.assertEqual(db.sql(f"SELECT count(*) FROM pacc.configuracion WHERE tenant_id={self.tenant} "
+                                    f"AND revision=1 AND NOT vigente AND anio_ejercicio={period['anio']-1}"), "1")
+            print("Captura, cinco techos, reserva y publicación en", period["anio"],
+                  "antes de la activación. Se conservan la versión y el historial.")
+            return
+
         # Único paso de configuración fuera del portal, solo en el entorno desechable.
         sql = f"""INSERT INTO pacc.modalidad_compra(tenant_id,codigo,nombre,desde)
             SELECT {self.tenant},codigo,nombre,DATE '2000-01-01' FROM (VALUES
@@ -356,4 +401,4 @@ class Recorrido(EscenarioEjecucion):
 
 if __name__ == "__main__":
     os.environ["PACC_GATEWAY"] = "1"
-    Recorrido().run_local()
+    Recorrido().run_local("--anticipado" in sys.argv[2:])

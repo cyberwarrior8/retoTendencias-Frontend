@@ -34,7 +34,7 @@ export function validDate(date: unknown, year: number): date is string {
   const [y, month, day] = date.split("-").map(Number);
   const leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
   const lengths = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  return y === year && day > 0 && day <= lengths[month - 1];
+  return y >= Math.max(1, year - 1) && y <= year && day > 0 && day <= lengths[month - 1];
 }
 
 export function canAdminister(session: Session) {

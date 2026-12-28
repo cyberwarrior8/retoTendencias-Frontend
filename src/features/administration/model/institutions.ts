@@ -119,6 +119,8 @@ export function failure(error: unknown): Failure {
   const unknown = { message: "No se pudo confirmar el cambio. Actualiza la lista antes de repetirlo.", reload: true };
   if (!(error instanceof ApiError)) return unknown;
   const problem = error.problem as { code?: string; errors?: Record<string, unknown> } | null;
+  if (problem?.code === "EJERCICIO_PREPARADO" || problem?.code === "EJERCICIO_NO_DISPONIBLE")
+    return { message: "El ejercicio cambió. Actualiza la lista antes de continuar.", reload: true };
   if (error.status === 404 || problem?.code === "REVISION_OBSOLETA" ||
       problem?.code === "ESTADO_SIN_CAMBIO" || problem?.code === "CONFLICTO_CONCURRENTE")
     return { message: "Otra persona cambió el registro. Revisa la última versión antes de editar.", reload: true };
