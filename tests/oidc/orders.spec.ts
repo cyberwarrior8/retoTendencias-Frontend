@@ -139,7 +139,7 @@ test.describe("FE-07-02 · ESC-044", () => {
     await page.reload();
     await expect(totals(page)).toHaveText(Array(5).fill("0.00 DOP"));
     await expect(supplier).toHaveValue(filters.proveedor);
-    await expect(supplier.locator("option:checked")).toContainText("Sin órdenes al corte");
+    await expect(supplier.locator("option:checked")).toHaveText(filters.proveedor + " (sin órdenes al corte)");
     const request = page.waitForRequest(files);
     const receive = page.waitForEvent("download");
     await download(page, "CSV").click();
