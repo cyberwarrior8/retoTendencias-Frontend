@@ -422,8 +422,9 @@ test("06 · una salida incierta oculta los datos al volver y permite reintentar 
 });
 
 test("06 · solo se descartan los cambios tras la confirmación y el cierre se envía una vez", async ({ page }) => {
-  await page.goto("/#usuarios");
+  await page.goto("/#inicio");
   await access(page, "admin-a", "ADMIN_A");
+  await page.locator("nav").getByRole("link", { name: "Usuarios y roles", exact: true }).click();
   await page.getByRole("button", { name: "Crear usuario" }).click();
   const name = page.getByLabel("Nombre", { exact: true });
   await name.fill("Edición pendiente");
@@ -438,6 +439,9 @@ test("06 · solo se descartan los cambios tras la confirmación y el cierre se e
   });
   await gear.click();
   await expect(page.getByRole("dialog")).toContainText("Tienes cambios sin guardar");
+  await page.goBack();
+  await expect(page).toHaveURL(/#usuarios$/);
+  await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("button", { name: "Seguir editando" }).click();
   await expect(name).toHaveValue("Edición pendiente");
   await expect(gear).toBeFocused();
@@ -450,13 +454,16 @@ test("06 · solo se descartan los cambios tras la confirmación y el cierre se e
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page.locator("header, nav, dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Cerrando sesión…" })).toBeDisabled();
+  await page.goBack();
+  await expect(page).toHaveURL(/#usuarios$/);
+  await expect(page.locator("header, nav, #contenido")).toHaveCount(0);
   release();
   await expect(page.locator("#institution")).toHaveValue("");
   await expect(page.locator("#username")).toHaveValue("");
   await expect(page.locator("#kc-login")).toBeDisabled();
   expect(sent).toBe(1);
-  await page.goBack();
-  await expect(page.locator("header, nav, #contenido")).toHaveCount(0);
+  await access(page, "admin-a", "ADMIN_A");
+  await expect(page.locator("h1")).toHaveText("Mi acceso");
 });
 
 test("06 · la salida se propaga a una copia de la pestaña y conserva la otra cuenta", async ({ page, context }) => {

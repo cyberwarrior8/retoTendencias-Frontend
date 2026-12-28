@@ -217,8 +217,9 @@ export function SessionProvider({ manager, base }: Props) {
       } catch { return reset("closeFailed"); }
     }
     clearExit();
+    const closed = exiting.current;
     exiting.current = undefined;
-    await redirect(true, currentTheme());
+    await redirect(true, currentTheme(), closed);
   }
 
   async function logout() {
@@ -246,14 +247,16 @@ export function SessionProvider({ manager, base }: Props) {
     }
   }
 
-  async function redirect(empty = false, theme = readTheme(themeKey)) {
+  async function redirect(empty = false, theme = readTheme(themeKey), closed?: Entry) {
     reset("loading");
     disconnect();
     clearTab();
-    const target = destination(location.hash);
+    // Atrás puede haber cambiado la ruta mientras esperábamos la confirmación del cierre.
+    if (closed) history.replaceState(null, "", closed === "plataforma" ? "/plataforma" : "/");
+    const target = closed ? "#inicio" : destination(location.hash);
     try {
       if (!empty) await manager.removeUser();
-      const platform = explicitEntry(location.pathname) === "plataforma";
+      const platform = (closed ?? explicitEntry(location.pathname)) === "plataforma";
       const reference = platform ? "plataforma" : crypto.randomUUID();
       rememberReturn(platform, target);
       await manager.signinRedirect({

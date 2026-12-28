@@ -98,12 +98,12 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
     const changed = () => {
       if (location.hash === hash) return;
       const settings = location.hash === "#configuracion";
-      if (settings ? edited() : warning && !window.confirm(warning)) {
-        if (settings) confirmExit(true);
+      if (leaving || (settings ? edited() : warning && !window.confirm(warning))) {
+        if (settings && !leaving) confirmExit(true);
         // Al cancelar Atrás/Adelante, restaurar la entrada sin perder el destino del historial.
         const current = window.navigation?.currentEntry?.index;
         if (entry != null && current != null && entry !== current) history.go(entry - current);
-        else history.replaceState(history.state, "", hash);
+        else history.replaceState(history.state, "", hash || location.pathname + location.search);
         return;
       }
       navigate(location.hash);
@@ -113,12 +113,12 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
       event.returnValue = true;
     };
     window.addEventListener("hashchange", changed);
-    if (warning) window.addEventListener("beforeunload", unload);
+    if (warning || leaving) window.addEventListener("beforeunload", unload);
     return () => {
       window.removeEventListener("hashchange", changed);
       window.removeEventListener("beforeunload", unload);
     };
-  }, [hash, warning]);
+  }, [hash, warning, leaving]);
   useEffect(() => { heading.current?.focus(); }, [hash]);
 
   return (

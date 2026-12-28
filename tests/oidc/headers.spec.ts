@@ -41,6 +41,25 @@ test("la consulta de borradores no solicita opciones de escritura", async ({ pag
 test.describe("Cabeceras en una base desechable", () => {
   test.skip(process.env.PACC_CABECERA_DEMO !== "1", "Aplicar cabeceras.sql y reparto.sql en una base nueva");
 
+  test("13 · una consulta sin cambios permite abrir Configuración sin confirmar un descarte", async ({ page }) => {
+    const ui = await open(page);
+    await ui.button("Nuevo requerimiento").click();
+    await expect(ui.button("Actualizar opciones")).toBeEnabled();
+    let release!: () => void;
+    const wait = new Promise<void>(done => { release = done; });
+    await page.route(options, async route => {
+      await wait;
+      await route.continue();
+    }, { times: 1 });
+    try {
+      await ui.button("Actualizar opciones").click();
+      await expect(ui.notice).toHaveText("Esperando respuesta…");
+      await page.getByRole("link", { name: "Configuración", exact: true }).click();
+      await expect(page.locator("h1")).toHaveText("Configuración");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    } finally { release(); }
+  });
+
   test("RF-008 · dependencias, validación, recarga y conflicto entre sesiones", async ({ page, browser }, info) => {
     const ui = await open(page);
     await expect(page.getByText("Aún no hay borradores en tu ámbito.")).toBeVisible();

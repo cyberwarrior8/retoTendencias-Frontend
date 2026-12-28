@@ -14,7 +14,8 @@ export function useLines(id: string, service: Details, verify: () => Promise<boo
   const [row, select] = useState(0);
   const [issue, fail] = useState<Issue>();
   const [notice, report] = useState("");
-  const [busy, wait] = useState(true);
+  const [operation, wait] = useState<false | "read" | "write">("read");
+  const busy = !!operation;
   const [pending, track] = useState<Pending>();
   const [receipt, sent] = useState<Sent>();
   const [stale, compare] = useState<Snapshot | "unknown">();
@@ -28,7 +29,7 @@ export function useLines(id: string, service: Details, verify: () => Promise<boo
       const data = await service.snapshot(id);
       if (active) { load(data); set(data.lines); block(data.header.estadoPeriodo !== "abierto"); }
     }
-    wait(true);
+    wait("read");
     fail(undefined);
     open().catch(error => {
       if (active) fail({ message: error instanceof ApiError && error.status === 404 ?
@@ -56,7 +57,7 @@ export function useLines(id: string, service: Details, verify: () => Promise<boo
   }
 
   async function conflict() {
-    wait(true);
+    wait("read");
     try {
       compare("unknown");
       const latest = await service.snapshot(id);
@@ -78,7 +79,7 @@ export function useLines(id: string, service: Details, verify: () => Promise<boo
 
   async function checkPeriod() {
     if (!source) return;
-    wait(true);
+    wait("read");
     try {
       if (!await verify()) return;
       if (await service.periodOpen(source.header)) {
@@ -108,7 +109,7 @@ export function useLines(id: string, service: Details, verify: () => Promise<boo
 
   async function submit(action: Intent, lookup = false) {
     if (!source) return;
-    wait(true);
+    wait("write");
     report("");
     fail(undefined);
     try {
@@ -161,7 +162,7 @@ export function useLines(id: string, service: Details, verify: () => Promise<boo
   }
 
   return {
-    source, row, lines, busy, blocked, receipt, stale, pending, issue, notice,
+    source, row, lines, busy, writing: operation === "write", blocked, receipt, stale, pending, issue, notice,
     block, apply, change, select, start, submit, resolve, conflict, checkPeriod, retry: () => refresh(n => n + 1),
   };
 }
