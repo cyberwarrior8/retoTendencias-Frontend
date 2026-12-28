@@ -57,6 +57,9 @@ test("15 · el nombre sigue visible si el navegador bloquea la imagen", async ({
 
 test("solo habilita una institución verificada y descarta respuestas anteriores", async ({ page }) => {
   await page.goto("/institucion");
+  await expect(page.locator("#description")).toBeHidden();
+  await expect(page.locator("#institution")).toHaveAttribute("placeholder", "Sigla o nombre");
+  await expect(page.locator("#username[placeholder], #password[placeholder]")).toHaveCount(0);
   const company = page.getByLabel("Institución", { exact: true });
   const login = page.getByRole("button", { name: "Iniciar sesión" });
   await page.getByLabel("Usuario o correo electrónico").fill("planificador-a");
@@ -110,7 +113,8 @@ for (const [account, password, entry] of [
     await expect(page.locator("h1")).toHaveText("Acceso denegado");
     await brand(page, true);
     await expect(page.locator("main a")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Usar otra cuenta" })).toBeVisible();
+    await expect(page.getByRole("button", { name: entry === "plataforma" ? "Volver al acceso" : "Usar otra cuenta" })).toBeVisible();
+    if (entry === "plataforma") await expect(page.getByRole("button", { name: "Usar otra cuenta" })).toHaveCount(0);
     await expect(page.getByRole("status")).toContainText(entry === "plataforma" ? "administración de plataforma" : "tu institución");
     await expect(page.locator("header")).toHaveCount(0);
     await expect(page.getByRole("navigation")).toHaveCount(0);
@@ -511,7 +515,8 @@ test("06 · solo se descartan los cambios tras la confirmación y el cierre se e
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page.locator("header, nav, dialog")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Cerrando sesión…" })).toBeDisabled();
+  await expect(page.getByRole("heading", { name: "Cerrando sesión…" })).toBeVisible();
+  await expect(page.getByRole("button")).toHaveCount(0);
   await page.goBack();
   await expect(page).toHaveURL(/#usuarios$/);
   await expect(page.locator("header, nav, #contenido")).toHaveCount(0);
