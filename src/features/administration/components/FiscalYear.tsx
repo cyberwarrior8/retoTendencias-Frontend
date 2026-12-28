@@ -1,3 +1,4 @@
+import { SaveForLater, useFormDraft } from "../../../shared/ui/FormDraft";
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../../shared/ui";
 import { nextYear, type Institution, type registry } from "../api/institutions";
@@ -15,7 +16,8 @@ type Currency = keyof typeof currencies;
 export function FiscalYear({ row, service, close, saved }: Props) {
   const next = nextYear(row);
   const year = row.anio + 1;
-  const [money, select] = useState<Currency>(row.moneda === "USD" ? "USD" : "DOP");
+  const copy = useFormDraft(["ejercicio", row.tenantId, year], row.revision);
+  const [money, select] = useState<Currency>((copy.saved?.moneda ?? row.moneda) === "USD" ? "USD" : "DOP");
   const [busy, sending] = useState(false);
   const [issue, explain] = useState<Failure>();
 
@@ -33,6 +35,7 @@ export function FiscalYear({ row, service, close, saved }: Props) {
     explain(undefined);
     try {
       const result = await service.fiscalYear(row, next ? undefined : money);
+      copy.forget();
       saved(result, next ? "Ejercicio " + year + " vigente."
         : "Ejercicio " + year + " preparado. El ejercicio vigente sigue siendo " + row.anio + ".");
     } catch (error) {
@@ -63,6 +66,8 @@ export function FiscalYear({ row, service, close, saved }: Props) {
     {issue && <p role="alert" id="year-problem" className="error">{issue.message}</p>}
     <div className="actions">
       <button ref={back} disabled={busy} onClick={() => close(!!issue?.reload)}>{issue?.reload ? "Actualizar lista" : "Cancelar"}</button>
+      {!next && !issue?.reload && <SaveForLater draft={copy} fields={{ moneda: money }} disabled={busy}
+        leave={() => close(false)} />}
       <button className="primary" disabled={busy || issue?.reload} onClick={submit}>
         {next ? "Confirmar vigencia" : "Confirmar preparación"}
       </button>

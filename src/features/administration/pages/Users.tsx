@@ -1,3 +1,4 @@
+import { useFormDraft } from "../../../shared/ui/FormDraft";
 import { departmentName } from "../../../shared/references";
 import { References } from "../../../shared/ui/References";
 import { SymbolIcon } from "../../../shared/ui/Symbol";
@@ -35,6 +36,7 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
   const [data, setData] = useState<Snapshot>();
   const [selection, select] = useState("");
   const [editor, edit] = useState<Editor>();
+  const copy = useFormDraft(["usuario", editor?.kind, editor?.user?.id], editor?.user?.revision);
   const [decision, confirm] = useState<Decision>();
   const [busy, setBusy] = useState(false);
   const [issue, setIssue] = useState<Problem>();
@@ -84,7 +86,9 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
     setBusy(true);
     setIssue(undefined);
     try {
-      refresh(await send(), selection, created);
+      const result = await send();
+      if (editor) copy.forget();
+      refresh(result, selection, created);
     } catch (error) {
       setIssue(problem(error));
     } finally {
@@ -147,7 +151,7 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
       }} />
   </section>;
   if (editor) return <>
-    <div hidden={!!preview}><UserEditor allowInitial={canManage(session) && canDelegate(session)}
+    <div hidden={!!preview}><UserEditor copy={copy} allowInitial={canManage(session) && canDelegate(session)}
     data={data} edit={editor} issue={issue} busy={busy} save={save} clearIssue={() => setIssue(undefined)}
     cancel={discard => {
       if (discard || issue?.reload) refresh();

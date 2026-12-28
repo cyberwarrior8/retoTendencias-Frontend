@@ -1,3 +1,4 @@
+import { SaveForLater, type FormDraft } from "../../../shared/ui/FormDraft";
 import { departmentName } from "../../../shared/references";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -7,6 +8,7 @@ import { display, grantLabel, toggle, type Problem } from "../model/users";
 export type Editor = { kind: "profile"; user: Account | null } | { kind: "grant"; user: Account };
 type Props = {
   edit: Editor;
+  copy: FormDraft;
   allowInitial: boolean;
   data: Snapshot;
   issue?: Problem;
@@ -16,23 +18,40 @@ type Props = {
   save: (input: Profile | Grant) => void;
 };
 
-export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, cancel, save }: Props) {
+export function UserEditor({ edit, copy, allowInitial, data, issue, clearIssue, busy, cancel, save }: Props) {
   const { user } = edit;
   const inviting = !user && allowInitial;
   const roles = data.roles.filter(item => item.rol !== "sin_rol");
-  const [profile, setProfile] = useState({
+  const baseProfile = {
     nombre: user?.nombre ?? "", correo: user?.correo ?? "",
     departamentoId: user?.departamentoId ?? (data.departments.length === 1 ? data.departments[0].id : ""),
-  });
+  };
   const editingInvitation = edit.kind === "grant" && edit.user.estado === "invitado";
   const initial = editingInvitation ? edit.user.accesoInicial : null;
   const available = roles.find(item => item.rol === initial?.rol);
   const retained = initial?.permisos.filter(permission => available?.permisos.includes(permission)) ?? [];
   const adjusted = initial && (!available || retained.length !== initial.permisos.length);
-  const [grant, setGrant] = useState<Grant>(() => editingInvitation
+  const baseGrant: Grant = editingInvitation
     ? { rol: available?.rol ?? "", permisos: retained }
-    : { rol: user && user.rol !== "sin_rol" ? user.rol : "", permisos: user?.permisos ?? [] });
-  const [original] = useState({ profile, grant });
+    : { rol: user && user.rol !== "sin_rol" ? user.rol : "", permisos: user?.permisos ?? [] };
+  const [original] = useState({ profile: baseProfile, grant: baseGrant });
+  const [profile, setProfile] = useState(() => {
+    const f = copy.saved;
+    if (edit.kind !== "profile" || !f) return baseProfile;
+    const department = user?.accesoInicial && !allowInitial ? baseProfile.departamentoId : f.departamentoId;
+    return { nombre: f.nombre ?? baseProfile.nombre, correo: user?.correo ?? f.correo ?? "",
+      departamentoId: department === user?.departamentoId || data.departments.some(item => item.id === department)
+        ? department ?? "" : "" };
+  });
+  const [grant, setGrant] = useState<Grant>(() => {
+    const f = copy.saved;
+    if (!f || !inviting && edit.kind !== "grant") return baseGrant;
+    const role = roles.find(row => row.rol === f.rol && row.ambito === f.ambito);
+    if (!role) return { rol: "", permisos: [] };
+    const selected = new Set((f.permisos ?? "").split(" "));
+    return { rol: role.rol, permisos: role.permisos.filter(p =>
+      selected.has(p) && selected.has(p.split(".")[0] + ".consultar")) };
+  });
   const changed = profile.nombre !== original.profile.nombre || profile.correo !== original.profile.correo ||
     profile.departamentoId !== original.profile.departamentoId || grant.rol !== original.grant.rol ||
     grant.permisos.length !== original.grant.permisos.length || grant.permisos.some(p => !original.grant.permisos.includes(p));
@@ -95,7 +114,7 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
             onChange={event => setProfile({ ...profile, nombre: event.target.value })} />
         </label>
         <label>Correo electrónico
-          <input {...field("correo")} type="email" required readOnly={!!user} value={profile.correo}
+          <input {...field("correo")} type="email" placeholder="nombre@institucion.gob.do" required readOnly={!!user} value={profile.correo}
             onChange={event => setProfile({ ...profile, correo: event.target.value })} />
         </label>
         <label>Departamento
@@ -108,7 +127,7 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
               <option value={user.departamentoId}>{departmentName(user)}</option>}
           </WrappedSelect>
         </label>
-        {!user && <small>El usuario ingresará con su correo y una contraseña temporal. No se enviará una invitación.</small>}
+        {!user && <small>Entrega la contraseña temporal directamente a la persona.</small>}
       </>}
       {edit.kind === "grant" && <p>{editingInvitation
         ? "Los permisos se aplicarán al activar la cuenta. No se cambiarán los datos de acceso ni se enviará otro correo."
@@ -123,14 +142,11 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
             {roles.map(row => <option value={row.rol} key={row.rol}>{display(row.rol)}</option>)}
           </WrappedSelect>
         </label>
-        {inviting && <small className="invitation-help">
-          {role ? "Los permisos se activarán al cambiar la contraseña en el primer inicio de sesión."
-            : "Puedes elegir un rol ahora o más adelante, incluso antes del primer acceso."}
-        </small>}
+        {inviting && role && <small className="invitation-help">Los permisos se activarán al cambiar la contraseña inicial.</small>}
         {role && <fieldset className="permission-set" aria-describedby={failure?.field === "permisos" ? "user-error" : undefined}>
           <legend>Permisos de {display(role.rol)}</legend>
           <small>Alcance {role.ambito === "institucion" ? "de toda la institución" : "del departamento"}.
-            Cada acción requiere la consulta del módulo. Si quitas la consulta, también quitas sus acciones.</small>
+            Quitar la consulta desmarca las acciones del módulo.</small>
           {role.permisos.length > 0 && <div className="permission-actions">
             <button type="button" onClick={() => selectAccess({
               rol: role.rol, permisos: allSelected ? [] : [...role.permisos],
@@ -148,6 +164,9 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
       <div className="actions">
         <button type="button" onClick={() => cancel(false)}>Cancelar</button>
         {issue && <button className="danger" type="button" onClick={() => cancel(true)}>Descartar y actualizar</button>}
+        {!issue?.reload && <SaveForLater draft={copy} leave={() => cancel(false)}
+          fields={{ nombre: profile.nombre, correo: profile.correo, departamentoId: profile.departamentoId,
+            rol: grant.rol, ambito: role?.ambito ?? "", permisos: grant.permisos.join(" ") }} />}
         <button className="primary" disabled={issue?.reload}>{busy ? "Guardando…" :
           editingInvitation ? "Guardar acceso inicial" : edit.kind === "grant" ? "Guardar permisos" : user ? "Guardar perfil" : "Generar contraseña temporal"}</button>
       </div>

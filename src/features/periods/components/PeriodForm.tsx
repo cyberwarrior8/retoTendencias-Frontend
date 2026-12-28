@@ -1,8 +1,10 @@
+import { SaveForLater, type FormDraft } from "../../../shared/ui/FormDraft";
 import { useEffect, useRef } from "react";
 import type { Dates, Year } from "../api/periods";
 import type { Failure } from "../model/periods";
 
 type Props = {
+  copy: FormDraft;
   year: Year;
   dates: Dates;
   busy: boolean;
@@ -11,7 +13,7 @@ type Props = {
   create: () => void;
 };
 
-export function PeriodForm({ year, dates, busy, issue, change, create }: Props) {
+export function PeriodForm({ copy, year, dates, busy, issue, change, create }: Props) {
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (issue?.field && !busy) {
@@ -31,10 +33,11 @@ export function PeriodForm({ year, dates, busy, issue, change, create }: Props) 
   }
   return <form ref={form} noValidate onSubmit={event => { event.preventDefault(); create(); }}>
     <h3>Nuevo periodo</h3>
-    <small>El periodo de {year.anio} puede empezar en {Number(earliest)}. La captura se abre y se cierra automáticamente. Ambas fechas están incluidas, en horario de Santo Domingo. Evita días en común con otro periodo del ejercicio.</small>
+    <small>Apertura y cierre automáticos en horario de Santo Domingo. Se incluyen ambas fechas. Inicio desde {Number(earliest)}.</small>
     <div className="period-dates">
       {field("desde", "Desde")}
       {field("hasta", "Hasta")}
+      <SaveForLater draft={copy} fields={{ ejercicioId: year.ejercicioId, desde: dates.desde, hasta: dates.hasta }} disabled={busy} />
       <button className="primary" disabled={busy}>Crear periodo</button>
     </div>
   </form>;

@@ -7,6 +7,8 @@ import { applyTheme, currentTheme, entryKey as themeKey, readTheme } from "../..
 import { explicitEntry, forgetReturn, readReturn, rememberReturn } from "../../shared/auth/entry";
 import { clearExit, confirmExit, followExit, pendingExit, rememberExit, ticket, type Entry, type Ticket } from "../../shared/auth/logout";
 import { continuity, forgetActivity, type Reminder } from "../../shared/auth/continuity";
+import { forgetForms, openForms, type FormStore } from "../../shared/auth/forms";
+import { FormProvider } from "../../shared/ui/FormDraft";
 import { Dialog } from "../../shared/ui";
 import { Access } from "../../features/auth";
 import { destination } from "../routes/protected";
@@ -28,6 +30,7 @@ function finishClose() {
 }
 
 function clearTab() {
+  forgetForms();
   forgetActivity();
   forgetSelection();
   try {
@@ -45,7 +48,7 @@ type Status = "closeExpired" | "closing" | "closeFailed" | "loading" | "anonymou
 type Props = { manager: UserManager; base: string };
 
 export function SessionProvider({ manager, base }: Props) {
-  const [state, render] = useState<Status | PortalAccess>("loading");
+  const [state, render] = useState<Status | (PortalAccess & { forms: FormStore })>("loading");
   const [renamed, rename] = useState<string>();
   const [reminder, remind] = useState<Reminder>();
   const active = useRef<AbortController | null>(null);
@@ -103,6 +106,7 @@ export function SessionProvider({ manager, base }: Props) {
     }
     const href = location.href;
     if (callback) {
+      forgetForms();
       const hint = readReturn();
       history.replaceState(null, "", (hint.platform ? "/plataforma" : "/") + destination(hint.target));
       forgetReturn();
@@ -171,6 +175,9 @@ export function SessionProvider({ manager, base }: Props) {
         if ((session.tenantId === "0") !== platform) return invalidate("forbidden");
         if (callback) finishClose();
         savedSelection(session);
+        // TabSession mantiene el sid al recargar. El emisor procede siempre de la configuración validada.
+        const forms = await openForms(session, { iss: manager.settings.authority, sid: user.profile.sid }, signal);
+        if (signal.aborted) return;
         const token = continuity({
           user, session, signal, manager, base, entry, fresh: callback, reject: invalidate, remind,
           accept: (next, name) => {
@@ -178,7 +185,7 @@ export function SessionProvider({ manager, base }: Props) {
             rename(name === session.institucion ? undefined : name);
           },
         });
-        if (!signal.aborted) render({ session, api: createClient(base, token, signal, invalidate, entry) });
+        if (!signal.aborted) render({ session, forms, api: createClient(base, token, signal, invalidate, entry) });
       }
     } catch {
       if (!signal.aborted) reset("failed");
@@ -194,6 +201,7 @@ export function SessionProvider({ manager, base }: Props) {
   function lock(entry: Entry) {
     exiting.current = entry;
     rememberExit(entry);
+    forgetForms();
     forgetSelection();
     history.replaceState(null, "", entry === "plataforma" ? "/plataforma" : "/");
     reset("closing");
@@ -306,8 +314,10 @@ export function SessionProvider({ manager, base }: Props) {
   }
   return (
     <Suspense fallback={<Access status="loading" />}>
-      <Portal {...state} renamed={renamed} refresh={restore} logout={logout}
-        changeAccount={() => redirect()} />
+      <FormProvider store={state.forms}>
+        <Portal {...state} renamed={renamed} refresh={restore} logout={logout}
+          changeAccount={() => redirect()} />
+      </FormProvider>
       {reminder && <Dialog title={reminder.reason === "renewing" ? "Comprobando tu sesión" :
         reminder.reason === "failed" ? "No se pudo renovar la sesión" :
         reminder.reason === "limit" ? "Fin de la jornada de acceso" : "Tu sesión está por vencer"}

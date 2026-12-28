@@ -1,3 +1,4 @@
+import { useHasCopies } from "../../shared/ui/FormDraft";
 import type { ReactNode } from "react";
 import { SymbolIcon } from "../../shared/ui/Symbol";
 import "./settings.css";
@@ -8,26 +9,22 @@ export function Settings({ theme, changeAccount, logout, back }: {
   logout: () => void;
   back: () => void;
 }) {
+  const hasCopies = useHasCopies();
   return <div className="account-settings">
     <section className="surface">
       <div className="preference-row">
-        <div>
-          <h2>Apariencia</h2>
-          <p>Elige el tema para esta cuenta en este navegador.</p>
-        </div>
+        <h2>Apariencia</h2>
         {theme}
       </div>
       {changeAccount && <div className="preference-row">
-        <div>
-          <h2>Cuenta</h2>
-          <p>Usa otra cuenta en este mismo acceso.</p>
-        </div>
+        <h2>Cuenta</h2>
         <button type="button" onClick={changeAccount}><SymbolIcon name="swap" />Cambiar cuenta</button>
       </div>}
       <div className="preference-row">
         <div>
           <h2>Sesión</h2>
-          <p>Vuelve al acceso y cierra esta sesión en las pestañas que la comparten.</p>
+          <p>{hasCopies ? "Se cerrará en todas las pestañas de esta sesión y se eliminarán las copias temporales."
+            : "Se cerrará en todas las pestañas de esta sesión."}</p>
         </div>
         <button type="button" className="danger" onClick={logout}><SymbolIcon name="exit" />Cerrar sesión</button>
       </div>

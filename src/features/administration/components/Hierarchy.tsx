@@ -43,9 +43,8 @@ export function Hierarchy({ tree, selected, select, history, toggle, disabled }:
       } else show(matches);
     }}>
       <label htmlFor="record">Buscar nivel</label>
-      <small id="record-help">Por código, nombre o ID, incluido el historial.</small>
       <div>
-        <input id="record" aria-describedby="record-help" value={query} required aria-invalid={missing}
+        <input id="record" placeholder="Código, nombre o ID" value={query} required aria-invalid={missing}
           onChange={event => { search(event.target.value); show(undefined); }} />
         <button>Buscar</button>
       </div>

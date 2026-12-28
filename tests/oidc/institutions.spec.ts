@@ -22,6 +22,8 @@ test("RF-001 · alta, edición, logo, conflictos y estado confirmado", async ({ 
   await page.goto("/plataforma#instituciones");
   await access(page, "plataforma", "PLATFORM");
   await page.getByRole("button", { name: "Nueva institución" }).click();
+  await expect(page.getByLabel("Dominio")).toHaveAttribute("placeholder", "compras.example.invalid");
+  await expect(page.getByText("Por ejemplo, compras.example.invalid")).toHaveCount(0);
   await page.getByLabel("Código").fill(key);
   await page.getByLabel("Nombre").fill(name);
   await page.getByLabel("Dominio").fill("a.example.invalid");
@@ -36,6 +38,16 @@ test("RF-001 · alta, edición, logo, conflictos y estado confirmado", async ({ 
   await page.getByLabel("Parámetros").fill(JSON.stringify(parameters, null, 2));
   await page.getByText("Datos técnicos", { exact: true }).click();
   const upload = page.getByLabel("Logo (opcional)");
+  await upload.setInputFiles({ name: "secreto.png", mimeType: "image/png", buffer: png });
+  await page.getByRole("button", { name: "Guardar para después" }).click();
+  const copy = await page.evaluate(() => sessionStorage.getItem("pacc.formularios.v1"));
+  expect(copy).toContain(key);
+  expect(copy).not.toContain("iVBORw0KGgo");
+  expect(copy).not.toContain("secreto.png");
+  await page.getByRole("button", { name: "Nueva institución" }).click();
+  await expect(page.getByLabel("Nombre")).toHaveValue(name);
+  await expect(page.getByLabel("Región (opcional)")).toHaveValue("Norte");
+  await expect(upload).toHaveValue("");
   await upload.setInputFiles({ name: "prueba.png", mimeType: "image/png", buffer: png.subarray(0, 33) });
   await save.click();
   await expect(page.getByText(/Use un PNG en base64/)).toBeVisible();
@@ -297,6 +309,11 @@ test("01 · primer administrador sin departamento, reanudación y cambio obligat
   await inspect(page, info, "primer-administrador-movil");
   await page.getByRole("textbox", { name: "Nombre de la persona", exact: true }).fill("Julia Medina");
   await page.getByLabel("Correo electrónico").fill(email);
+
+  await btn("Guardar para después").click();
+  await row.getByText("Crear primer administrador").click();
+  await expect(page.getByLabel("Correo electrónico")).toHaveValue(email);
+  await inspect(page, info, "primer-administrador-recuperado");
 
   async function prepare(label: string) {
     await btn("Generar contraseña temporal").click();

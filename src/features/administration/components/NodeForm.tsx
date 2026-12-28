@@ -1,3 +1,4 @@
+import { SaveForLater, useFormDraft } from "../../../shared/ui/FormDraft";
 import { distinctLabels } from "../../../shared/references";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -12,7 +13,16 @@ type Props = Editor & {
 };
 
 export function NodeForm({ tree, node, parent, cancel, save }: Props) {
-  const [data, setData] = useState(() => draft(node, parent));
+  const copy = useFormDraft(["nivel", node?.nodoId, node ? null : parent?.nodoId], node?.revision ?? parent?.revision);
+  const original = draft(node, parent);
+  const [data, setData] = useState<Data>(() => {
+    const f = copy.saved;
+    if (!f) return original;
+    const tipo = node?.tipo ?? kinds.find(k => k === f.tipo) ?? original.tipo;
+    const padreId = tipo !== "direccion" && tree.parents(tipo).some(p => p.nodoId === f.padreId) ? f.padreId : null;
+    return { tipo, padreId, codigo: node?.codigo ?? f.codigo ?? "", nombre: f.nombre ?? "",
+      responsableId: f.responsableId || null };
+  });
   const [issue, setIssue] = useState<Issue>();
   const [busy, setBusy] = useState(false);
   const form = useRef<HTMLFormElement>(null);
@@ -50,13 +60,13 @@ export function NodeForm({ tree, node, parent, cancel, save }: Props) {
     setIssue(undefined);
     try {
       await save(input);
+      copy.forget();
     } catch (error) {
       setBusy(false);
       setIssue(conflict(error));
     }
   }
 
-  const original = draft(node, parent);
   const changed = (Object.keys(original) as (keyof typeof original)[]).some(key => data[key] !== original[key]);
   return <form data-unsaved={changed} ref={form} className="node-form" noValidate onSubmit={submit}>
     <h2 tabIndex={-1} ref={title}>{node ? "Editar " + node.codigo : "Nuevo nivel"}</h2>
@@ -72,7 +82,7 @@ export function NodeForm({ tree, node, parent, cancel, save }: Props) {
         </WrappedSelect>
       </label>
       <label>Código
-        <input {...field("codigo")} required readOnly={!!node} value={data.codigo}
+        <input {...field("codigo")} placeholder="Ej. DIR-01" required readOnly={!!node} value={data.codigo}
           onChange={event => change({ codigo: event.target.value })} />
       </label>
       <label>Nombre
@@ -114,6 +124,10 @@ export function NodeForm({ tree, node, parent, cancel, save }: Props) {
       <div className="actions">
         <button type="button" onClick={() => cancel(false)}>Cancelar</button>
         {issue && <button className="danger" type="button" onClick={() => cancel(true)}>Descartar y actualizar</button>}
+        {!issue?.reload && <SaveForLater draft={copy} leave={() => cancel(false)} fields={{
+          tipo: data.tipo, codigo: data.codigo, nombre: data.nombre, padreId: data.padreId ?? "",
+          responsableId: data.responsableId ?? "",
+        }} />}
         <button className="primary" disabled={issue?.reload}>{busy ? "Guardando…" : "Guardar cambios"}</button>
       </div>
     </fieldset>
