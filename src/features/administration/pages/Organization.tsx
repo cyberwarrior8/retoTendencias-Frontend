@@ -89,7 +89,7 @@ export function Organization() {
 
   return <div className="organization" ref={layout}>
     <div className="toolbar">
-      <span>{tree && tree.active.length + " niveles vigentes"}</span>
+      <span>{tree && (tree.active.length === 1 ? "1 nivel vigente" : tree.active.length + " niveles vigentes")}</span>
       {tree && !editor && <div>
         <button onClick={() => refresh()}>Actualizar</button>
         <button className="primary" onClick={() => start(null)}><SymbolIcon name="plus" />Nuevo nivel</button>

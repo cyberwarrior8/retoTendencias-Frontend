@@ -1,3 +1,4 @@
+import { fileSize } from "../../../shared/lib/fileSize";
 import { description, obsolete, type Entry } from "../model/documents";
 
 type Props = { item: Entry; disabled: boolean; writable: boolean; upload: () => void; download: () => void };
@@ -16,7 +17,7 @@ export function VersionRow({ item, disabled, writable, upload, download }: Props
   return <article className="document-row" aria-label={item.nombre + " " + version}>
     <div className="document-info">
       <strong>{item.nombre}</strong>
-      <small>{version}{item.version && !replacement && ". Histórica"}</small><small>{item.longitud.toLocaleString("es-DO")} bytes</small>
+      <small>{version}{item.version && !replacement && ". Histórica"}</small><small>{fileSize(item.longitud)}</small>
       <small>Registro <time dateTime={item.registrada}>{registered.format(new Date(item.registrada))}</time></small>
       {item.version && <small>{item.vigencia === "vigente" ? "Vigente" : item.vigencia === "vencida" ? "Vencida" : "Vigencia futura"}
         {item.vigenteDesde && " desde " + item.vigenteDesde}{item.vigenteHasta && " hasta " + item.vigenteHasta}</small>}

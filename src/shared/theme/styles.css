@@ -169,7 +169,6 @@ caption {
   font-size: var(--small);
   color: var(--secondary);
 }
-label,
 .inline-facts {
   display: flex;
   flex-wrap: wrap;
@@ -178,6 +177,7 @@ label,
 }
 .inline-facts > span { min-width: 0; overflow-wrap: anywhere; }
 
+label,
 small {
   display: block;
   font-weight: 500;

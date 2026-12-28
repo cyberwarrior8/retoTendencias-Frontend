@@ -46,7 +46,8 @@ test.describe("Cambios de catálogo en base desechable", () => {
     await page.getByLabel("Código del insumo").fill("PAPEL-DEMO");
     const name = page.getByLabel("Nombre del insumo");
     const height = () => name.evaluate(el => el.getBoundingClientRect().height);
-    const base = await page.getByLabel("Código del insumo").evaluate(el => el.getBoundingClientRect().height);
+    const codeHeight = () => page.getByLabel("Código del insumo").evaluate(el => el.getBoundingClientRect().height);
+    const base = await codeHeight();
     expect(base).toBe(44);
     expect(await height()).toBe(base);
     await name.fill("Papel");
@@ -59,6 +60,7 @@ test.describe("Cambios de catálogo en base desechable", () => {
     await expect(name).toHaveCSS("resize", "vertical");
     if (await page.evaluate(() => CSS.supports("field-sizing", "content"))) {
       expect(await height()).toBeGreaterThan(base);
+      expect(await codeHeight()).toBe(base);
       await expect(name).toBeFocused();
     }
     await page.setViewportSize({ width: 320, height: 740 });

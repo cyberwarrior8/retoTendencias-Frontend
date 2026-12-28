@@ -6,7 +6,7 @@ import { caption, money, states } from "../model/budget";
 export function Limits({ rows, filters, institution, refresh }: {
   refresh: () => void; rows: Balance[]; filters: Filters; institution: string }) {
   return <>
-    <p role="status">Consulta de {rows.length} niveles. La reserva se registra una sola vez y debe caber en todos los límites.</p>
+    <p role="status">Consulta de {rows.length} {rows.length === 1 ? "nivel" : "niveles"}. La reserva se registra una sola vez y debe caber en todos los límites.</p>
     {rows.map(row => {
       const [level, scope] = caption(row, filters, institution);
       return <article key={level} aria-label={level} className="budget-limit">

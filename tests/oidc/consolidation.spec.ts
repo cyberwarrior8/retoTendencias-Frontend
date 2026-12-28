@@ -63,6 +63,7 @@ test("recupera el resultado del corte y concilia cada aporte sin repetir la vers
   await view.getByLabel("Rubro").selectOption("Taller");
   await expect(view.locator("details")).toHaveCount(1);
   await expect(view.getByRole("status")).toContainText("2.50 DOP");
+  await expect(view.getByRole("status")).toContainText("Grupos visibles 1 de 7");
   await expect(view.locator(".plan-metrics dd").first()).toHaveText("50.06 DOP");
   await view.getByRole("button", { name: "Limpiar filtros de grupos" }).click();
   await expect(view).toContainText("Repeticiones adicionales 1");
@@ -161,6 +162,8 @@ test("no genera un corte cuando solo quedan borradores", async ({ page }) => {
   await access(page, "admin-a", "ADMIN_A");
   await expect(page.locator(".plan-preview dd")).toHaveText(["0.00 DOP", "0 de 1", "1", "0"]);
   await expect(page.getByRole("button", { name: "Generar consolidado" })).toBeDisabled();
+  await page.getByLabel("Estado del requerimiento").selectOption("borrador");
+  await expect(page.locator(".plan-subtotal")).toContainText("Solicitudes visibles 1 de 1");
   await expect(page.locator(".plan-rows")).toContainText("Sin aprobación presupuestaria");
 });
 

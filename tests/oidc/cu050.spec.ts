@@ -133,7 +133,7 @@ async function attach(page: Page, sc: string) {
   await page.getByLabel("Vigente hasta").fill("2001-12-31");
   await button(page, "Subir archivo").click();
   await expect(page.getByRole("alert")).toContainText("Carga pendiente");
-  await expect(page.getByText(/Selección conservada/)).toContainText("Constancia 1.txt");
+  await expect(page.getByText(/Se conserva /)).toContainText("Constancia 1.txt");
   await button(page, "Reintentar transferencia").click();
   await expect(article(page, first)).toContainText("Vencida");
   expect(transfers).toEqual([transfers[0], transfers[0]]);

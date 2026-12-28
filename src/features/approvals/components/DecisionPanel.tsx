@@ -150,7 +150,8 @@ export function DecisionPanel({ current, entry, readQueue, service, verify, warn
         <div><small>Total anual</small><strong>{dossier.annual} {dossier.currency}</strong></div>
       </div>
       {locked && <div className="approval-previous">
-        <strong>Revisión consultada {entry.revisionActual}. {reviewStates[entry.estado]}</strong><strong>{entry.montoAnual} {entry.moneda}</strong>
+        <strong>Revisión consultada {entry.revisionActual}. {reviewStates[entry.estado]}</strong>
+        <p>Total anual <strong>{entry.montoAnual} {entry.moneda}</strong></p>
         {action && <p>Tu propuesta <strong>{rules[action].title}</strong></p>}
         {place && !locationIssue("Observar", place, entry.numeroLineas) && <p>{locationLabel(place)}</p>}
         {reason && <p>{reason}</p>}
@@ -203,7 +204,7 @@ export function DecisionPanel({ current, entry, readQueue, service, verify, warn
       <ReviewHistory events={dossier.events} />
     </>}
     {dialog && <Dialog title={rules[dialog.accion].title} close={() => confirm(undefined)}>
-      <p>Departamento {entry.departamentoId}. Revisión {entry.revisionActual} <strong>{entry.montoAnual} {entry.moneda}</strong></p>
+      <p>Departamento {entry.departamentoId}. Revisión {entry.revisionActual} por <strong>{entry.montoAnual} {entry.moneda}</strong></p>
       <small>ID {entry.requerimientoId}</small>
       {dialog.ubicacion && <p><strong>{locationLabel(dialog.ubicacion)}</strong></p>}
       {dialog.motivo && <p className="approval-reason">{dialog.motivo}</p>}
