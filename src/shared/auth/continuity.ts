@@ -2,9 +2,9 @@ import type { User, UserManager } from "oidc-client-ts";
 import { createClient, type AccessFailure } from "../api/client";
 import { readSession, sameAccess, type Session } from "../api/contract/session";
 import { candidate } from "./identity";
+import { currentSessionPolicy } from "./session-policy";
 
 const minute = 60_000;
-const idle = 15 * minute;
 const maximum = 8 * 60 * minute;
 const timesKey = "pacc.vigencia";
 type Notice = "idle" | "limit" | "failed" | "renewing";
@@ -50,7 +50,7 @@ export function continuity(options: Options) {
       recorded = times.last;
     } catch { /* Mantener los límites de esta vista aunque se bloquee el almacenamiento. */ }
   }
-  function deadline() { return Math.min(times.last + idle, limit); }
+  function deadline() { return Math.min(times.last + currentSessionPolicy.idleTimeout, limit); }
   function expiry() { return (user.expires_at ?? 0) * 1000; }
 
   function show(reason?: Notice) {

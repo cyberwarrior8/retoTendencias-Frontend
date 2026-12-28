@@ -43,10 +43,16 @@ test("ESC-005 · conserva la propuesta al superar los 240 segundos y guarda una 
 
 test("avisa antes del límite de inactividad y permite continuar con la edición", async ({ page }) => {
   await draft(page);
-  await page.clock.fastForward(845_000);
+  const twoHours = 2 * 60 * 60 * 1_000;
+  const checked = renewed(page);
+  await page.clock.fastForward(twoHours);
+  await checked;
+  await expect(prompt(page)).toHaveValue(name);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.clock.fastForward(twoHours - 55_000);
   await page.getByRole("button", { name: "Continuar sesión" }).click();
   await expect(prompt(page)).toHaveValue(name);
-  await page.clock.fastForward(901_000);
+  await page.clock.fastForward(2 * twoHours + 1_000);
   await expect(expired(page)).toBeVisible();
   await expect(prompt(page)).toHaveCount(0);
 });
