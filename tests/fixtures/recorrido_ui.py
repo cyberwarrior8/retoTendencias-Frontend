@@ -161,5 +161,5 @@ def period(page, year):
 def panel(page):
     expect(page.get_by_role("heading", name="Resultados del panel")).to_be_visible()
     values = page.locator(".panel-totals dd strong")
-    for index, amount in enumerate(["100.00 DOP", "10.00 DOP", "-90.00 DOP", "15.00 DOP", "3"]):
+    for index, amount in enumerate(["100.00 DOP", "10.00 DOP", "-90.00 DOP", "15.00 DOP", "3", "75.00 DOP"]):
         expect(values.nth(index)).to_have_text(amount)

@@ -14,11 +14,14 @@ from urllib.request import Request
 
 from portal_compras import portal
 from escenario_aprobacion import A, ADMIN, DIRECTOR, OTRO, PRESUPUESTO
-from escenario_compras import COMPRAS, PROCESOS, compra
+from escenario_compras import COMPRAS, MODALIDADES, PROCESOS, compra
 from escenario_ejecucion import EscenarioEjecucion, documento, ruta
 from local_db import database
 from test_aprobacion_presupuesto import decision
 from test_area import approve
+from test_exportaciones import Exportaciones
+from test_operacional import totales
+from test_resoluciones import decide
 from test_cabeceras import OPTIONS, ROOT, ROUTE, operation
 from test_envio import send
 from test_lineas import PAPER, save
@@ -64,6 +67,19 @@ def configure(realm):
     client["webOrigins"].append(ORIGIN)
 
 
+def other_institutions(db):
+    """Comparar todas las particiones de A y B, incluida su vista de institución."""
+    return db.sql(r"""SELECT format($query$
+            SELECT %L, count(*),
+                encode(sha256(convert_to(coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t))::text,
+                    '[]'), 'UTF8')), 'hex')
+            FROM %I.%I t$query$, n.nspname || '.' || c.relname, n.nspname, c.relname)
+        FROM pg_namespace n JOIN pg_class c ON c.relnamespace=n.oid
+        WHERE n.nspname IN ('institucion_101','institucion_202') AND c.relkind IN ('r','v')
+        ORDER BY n.nspname,c.relname
+        \gexec""").splitlines()
+
+
 class Recorrido(EscenarioEjecucion):
     def run_local(self):
         keys = {k: secrets.token_hex(24) for k in ("USER_A", "USER_B", "ADMIN_A", "PLATFORM", "OIDC_USERS")}
@@ -80,19 +96,29 @@ class Recorrido(EscenarioEjecucion):
                           "ConnectionStrings__Pacc": db.connection_string, "Oidc__MembershipsPath": str(grants),
                           "Planes__PublicacionInterna": "true", "NO_PROXY": "localhost,127.0.0.1"}
                 with server("Development", config) as self.base, frontend(self.base, issuer):
-                    self.setup(browser, issuer, mailbox, keys)
+                    original = other_institutions(db)
+                    for tenant in (101, 202):
+                        self.assertTrue(any(line.startswith(f"institucion_{tenant}.institucion|1|")
+                                            for line in original))
+                    self.setup(browser, issuer, mailbox, keys, db)
                     self.check(db)
                     ui.panel(ui.login(browser, ORIGIN, issuer, "panel", *self.authority))
+                    self.assertEqual(other_institutions(db), original)
+                    print("Instituciones 101 y 202 sin cambios en", len(original), "tablas y vistas")
                 browser.close()
 
-    def setup(self, browser, issuer, mailbox, keys):
+    def setup(self, browser, issuer, mailbox, keys, db):
         year = str(datetime.now(timezone(timedelta(hours=-4))).year)
         platform = ui.login(browser, ORIGIN, issuer, "instituciones", "plataforma", keys["PLATFORM"])
         self.tenant = ui.institution(platform, year)
+        self.assertNotIn(self.tenant, (101, 202))
+        self.assertEqual(db.sql(f"SELECT count(*) FROM pacc.ejercicio WHERE tenant_id={self.tenant}"), "1")
+        for table in ("usuario", "organizacion", "periodo", "insumo", "techo", "modalidad_compra"):
+            self.assertEqual(db.sql(f"SELECT count(*) FROM pacc.{table} WHERE tenant_id={self.tenant}"), "0", table)
         address = "administracion-gap08@example.invalid"
         temporary = ui.first_admin(platform, address)
         platform.close()
-        self.assertNotIn(self.tenant, (101, 202))
+        self.subjects = {}
         print("Institución", self.tenant, "ejercicio", year)
         personal = secrets.token_hex(24)
         self.tokens = {ADMIN: sign_in(browser, issuer, address, temporary, new_password=personal)["access_token"]}
@@ -134,6 +160,7 @@ class Recorrido(EscenarioEjecucion):
         with dev.HTTP.open(req, timeout=10) as res:
             session = json.load(res)
         self.assertEqual((session["tenantId"], session["rol"]), (self.tenant, role))
+        self.subjects[account] = session["sujeto"]
 
     def check(self, db):
         options = self.request(A, 200, OPTIONS)
@@ -151,12 +178,14 @@ class Recorrido(EscenarioEjecucion):
                 FROM pacc.techo
                 WHERE tenant_id={self.tenant} ORDER BY monto""")
 
+        def paper(quantity):
+            return PAPER | {"precioUnitario": "12.50", "cantidadT1": quantity,
+                            "cantidadT2": "2", "cantidadT3": "3", "cantidadT4": "1"}
+
         def capture(quantity, total):
             header = self.request(A, 201, ROUTE, "POST", operation(self.draft))
             path = ROUTE + "/" + header["requerimientoId"]
-            row = PAPER | {"precioUnitario": "12.50", "cantidadT1": quantity,
-                           "cantidadT2": "2", "cantidadT3": "3", "cantidadT4": "1"}
-            saved = self.request(A, 200, path + "/lineas", "PUT", save(1, row))
+            saved = self.request(A, 200, path + "/lineas", "PUT", save(1, paper(quantity)))
             self.assertEqual(saved["montoAnual"], total)
             [detail] = saved["lineas"]
             return path, detail
@@ -166,11 +195,32 @@ class Recorrido(EscenarioEjecucion):
         denied = self.request(A, 409, excluded + "/acciones", "POST", send(2))
         self.assertEqual(denied["code"], "PRESUPUESTO_INSUFICIENTE")
         self.assertEqual(balances(), before)
-        accepted, detail = capture("2", "100.00")
-        self.assertNotEqual(detail["lineaId"], rejected_line["lineaId"])
-        self.request(A, 200, accepted + "/acciones", "POST", send(2))
-        self.request(DIRECTOR, 200, accepted + "/acciones", "POST", approve())
-        self.aprobar_presupuesto(accepted.split("/")[-1])
+        accepted, initial = capture("1", "87.50")
+        self.assertNotEqual(initial["lineaId"], rejected_line["lineaId"])
+        path = accepted + "/acciones"
+        self.request(A, 200, path, "POST", send(2))
+        note = "Ajustar la cantidad del primer trimestre a dos resmas"
+        location = {"seccion": "cantidad", "linea": 1, "trimestre": 1}
+        self.request(DIRECTOR, 200, path, "POST", decide("Observar", 3, note) | {"ubicacion": location})
+        row = paper("2") | {"lineaId": initial["lineaId"]}
+        corrected = self.request(A, 200, accepted + "/lineas", "PUT", save(4, row))
+        [detail] = corrected["lineas"]
+        self.assertEqual((detail["lineaId"], corrected["montoAnual"]), (initial["lineaId"], "100.00"))
+        response = "Dos resmas en el primer trimestre"
+        self.request(A, 200, path, "POST", decide("Corregir", 5, response))
+        self.request(A, 200, path, "POST", send(6))
+        self.request(DIRECTOR, 200, path, "POST", approve(7))
+        self.assertEqual(balances(), before)
+        self.request(PRESUPUESTO, 200, path, "POST", decision(8))
+        events = self.request(A, 200, accepted + "/cronologia")
+        expected = [("Crear", A), ("GuardarLineas", A), ("EnviarRevision", A), ("Observar", DIRECTOR),
+                    ("GuardarLineas", A), ("Corregir", A), ("EnviarRevision", A),
+                    ("AprobarArea", DIRECTOR), ("AprobarPresupuesto", PRESUPUESTO)]
+        self.assertEqual([(e["revision"], e["accion"], e["autor"]) for e in events],
+                         [(i, action, self.subjects[user]) for i, (action, user) in enumerate(expected, 1)])
+        self.assertEqual((events[3]["motivo"], events[5]["motivo"], events[-1]["estado"]),
+                         (note, response, "aprobado_presupuesto"))
+        print("CU-030 · observación, corrección y reenvío · revisión 9 · 87.50 a 100.00 DOP")
         reserved = balances()
         self.assertEqual(reserved.splitlines(), [
             "PROYECTO|t|100.00|100.00|0.00", "PARTICIPACION|f|120.00|100.00|20.00",
@@ -189,7 +239,7 @@ class Recorrido(EscenarioEjecucion):
             [origin] = group["origenes"]
             quarter = group["trimestre"]
             self.assertEqual((origin["requerimientoId"], origin["lineaId"], origin["revision"], origin["trimestre"]),
-                             (accepted.split("/")[-1], detail["lineaId"], 5, quarter))
+                             (accepted.split("/")[-1], detail["lineaId"], 9, quarter))
             self.assertEqual((origin["codigoInsumo"], origin["proyectoId"], origin["fuenteId"]),
                              ("PAPEL", self.draft["proyectoId"], self.draft["fuenteId"]))
             self.assertEqual(Decimal(origin["cantidad"]), Decimal(detail[f"cantidadT{quarter}"]))
@@ -201,9 +251,17 @@ class Recorrido(EscenarioEjecucion):
         print("Lote", batch["referenciaOperacion"], "versión", version["versionId"], "100.00 DOP",
               "exclusión", control["requerimiento"], "112.50 DOP")
 
-        # Solo el catálogo sintético de modalidades requiere precarga en esta institución nueva.
-        db.sql(f"""INSERT INTO pacc.modalidad_compra(tenant_id,codigo,nombre,desde)
-            VALUES ({self.tenant},'CM','Compra Menor',DATE '2000-01-01')""")
+        # Único paso de configuración fuera del portal, solo en el entorno desechable.
+        sql = f"""INSERT INTO pacc.modalidad_compra(tenant_id,codigo,nombre,desde)
+            SELECT {self.tenant},codigo,nombre,DATE '2000-01-01' FROM (VALUES
+                ('CD','Contratación Directa'), ('CM','Compra Menor'), ('CP','Comparación de Precios'),
+                ('EX','Procesos por Excepción'), ('LPI','Licitación Pública Internacional'),
+                ('LPN','Licitación Pública Nacional'), ('SO','Sorteo de Obras')
+            ) m(codigo,nombre) ON CONFLICT DO NOTHING"""
+        db.sql(sql)
+        db.sql(sql)
+        self.assertCountEqual([m["codigo"] for m in self.request(COMPRAS, 200, MODALIDADES)],
+                              ["CD", "CM", "CP", "EX", "LPI", "LPN", "SO"])
         rows = self.lineas()
         fields = ("grupoId", "departamentoId", "trimestre", "codigoUnspsc", "rubro",
                   "codigoUnidad", "codigoAuxiliar", "moneda", "importe")
@@ -229,11 +287,35 @@ class Recorrido(EscenarioEjecucion):
         report = self.request(OTRO, 200, "/api/v1/reportes/panel?periodoId=" + str(period["periodoId"]))
         self.assertEqual(report["versionId"], version["versionId"])
         total = report["total"]
-        self.assertEqual([total[k] for k in ("planificado", "ejecutado", "pendientePago", "lineasPendientesInicio")],
-                         ["100.00", "10.00", "15.00", 3])
+        self.assertEqual([total[k] for k in ("planificado", "ejecutado", "pendientePago",
+                                             "lineasPendientesInicio", "importePendienteInicio")],
+                         ["100.00", "10.00", "15.00", 3, "75.00"])
+        exports = Exportaciones()
+        exports.base, exports.tokens, exports.periodo_a = self.base, self.tokens, period["periodoId"]
+        exports.conciliar(OTRO, 4, totales(orden="25.00", recepcion="25.00", factura="25.00", pago="10.00"),
+                          corte=report["corte"])
+        print("Cuatro filas conciliadas en CSV, DIGECOG de ensayo, XLSX y PDF al corte del panel")
+        self.audit(db, accepted.split("/")[-1])
         self.assertEqual(self.publicada(), published)
         self.assertEqual(balances(), reserved)
         print("Panel", report["corte"], total, "saldo institucional 400.00 DOP")
+
+    def audit(self, db, rid):
+        self.assertEqual(db.sql(f"""SELECT count(*),count(DISTINCT t.revision)
+            FROM pacc.transicion_requerimiento t JOIN pacc.evento_auditoria e
+              ON e.tenant_id=t.tenant_id AND e.entidad='requerimiento' AND e.clave=t.requerimiento_id
+              AND e.revision=t.revision AND e.accion=t.accion AND e.sujeto=t.sujeto
+            WHERE t.tenant_id={self.tenant} AND t.requerimiento_id='{rid}'"""), "6|6")
+        self.assertEqual(db.sql(f"""SELECT count(*) FROM pacc.operacion_presupuestaria
+            WHERE tenant_id={self.tenant} AND requerimiento_id='{rid}' AND monto=100 AND moneda='DOP';
+            SELECT count(*) FROM pacc.movimiento_presupuestario
+            WHERE tenant_id={self.tenant} AND tipo='RESERVA' AND importe=-100"""), "1\n5")
+        actions = ["Publicar", "IniciarCompra", "GenerarSolicitud", "RegistrarOrden",
+                   "RegistrarRecepcion", "RegistrarFactura", "RegistrarPago"]
+        recorded = db.sql(f"""SELECT accion FROM pacc.evento_auditoria
+            WHERE tenant_id={self.tenant} AND accion IN {tuple(actions)}""").splitlines()
+        self.assertCountEqual(recorded, actions)
+        print("Seis transiciones auditadas, una reserva, cinco movimientos y siete eventos de plan y compras")
 
 
 if __name__ == "__main__":
