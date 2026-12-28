@@ -270,7 +270,7 @@ test("el periodo coincide con el calendario y la elegibilidad prevalece al cambi
   await expect(page.getByRole("alert")).toContainText("rechazó el corte");
   empty = true;
   await page.getByText("Actualizar elegibilidad").click();
-  await expect(page.getByText("Selecciona un ejercicio con un periodo disponible.")).toBeVisible();
+  await expect(period.locator("option:checked")).toHaveText("Sin periodos disponibles");
   await expect(period).toBeDisabled();
   await expect(generate).toHaveCount(0);
 });

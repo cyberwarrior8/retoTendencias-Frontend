@@ -10,7 +10,10 @@ test("GAP-05 · saldar FAC-25 conserva pendiente el hito formal", async ({ page 
     await expect(totals).toContainText("Pendiente de pago " + pending + " DOP");
     await expect(totals.locator("div").filter({ has: page.getByText("Pagado", { exact: true }) }).locator("dd")).toHaveText(paid);
     await expect(invoice).toContainText("Disponible " + pending + " DOP");
-    await expect(totals).toContainText("El hito «Ejecutado» del plan está pendiente de definición.");
+    const definition = totals.getByText("Cómo se calcula el saldo");
+    await definition.press("Enter");
+    await expect(totals.getByText("El hito «Ejecutado» del plan está pendiente de definición.")).toBeVisible();
+    await definition.press("Enter");
   }
   await page.goto("/#compras");
   await access(page, "compras-a", "BUYER");

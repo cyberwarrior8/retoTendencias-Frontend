@@ -29,7 +29,7 @@ export function Classifiers({ catalog, year }: { catalog: Catalog; year: Year })
         </WrappedSelect>
       </label>
       <div className="query-field">
-        <input type="search" aria-label="Buscar por código o nombre" placeholder="Código o nombre"
+        <input type="search" aria-label="Buscar por código o nombre" placeholder="Ej. A01"
           value={search} onChange={event => change(event.target.value)} />
         <SaveQuery name="búsqueda de clasificadores" draft={copy} fields={{ texto: search, tipo: kind }} />
       </div>
@@ -38,9 +38,9 @@ export function Classifiers({ catalog, year }: { catalog: Catalog; year: Year })
       {kind === "auxiliar"
         ? "No hay auxiliares disponibles. La administración institucional los registra en Catálogo."
         : canManage
-          ? "No hay registros de este tipo. Abre «Gestionar clasificadores» para crear el primero."
+          ? "No hay registros de este tipo."
           : "No hay registros de este tipo. Solicita el alta a la administración institucional o a Presupuesto con permiso de gestión."}
-    </p> : !filtered.length ? <p role="status">No hay clasificadores que coincidan con la búsqueda. Prueba otro código o nombre.</p> :
+    </p> : !filtered.length ? <p role="status">Sin coincidencias.</p> :
       <ul>{filtered.map(row => <li key={row.id}>
         <strong>{row.codigo}</strong> - {row.nombre}
         {row.padreId && <small>{parents.get(row.padreId)}</small>}

@@ -48,7 +48,15 @@ async function conflict(page: Page, reason: string) {
 }
 
 async function check(page: Page, info: TestInfo, name: string) {
-  await page.screenshot({ path: info.outputPath(name + ".png"), fullPage: true });
+  const modal = page.getByRole("dialog");
+  if (await modal.count()) {
+    await expect.poll(() => page.locator(".module-links a[aria-current]").evaluate(link => {
+      const rect = link.getBoundingClientRect();
+      const list = link.closest(".module-links")!.getBoundingClientRect();
+      return rect.left >= list.left - 1 && rect.right <= list.right + 1;
+    })).toBe(true);
+  }
+  await page.screenshot({ path: info.outputPath(name + ".png"), fullPage: !(await modal.count()) });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
     Array.from(document.querySelectorAll("dialog")).every(el => el.scrollWidth <= el.clientWidth))).toBe(true);
   const report = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();

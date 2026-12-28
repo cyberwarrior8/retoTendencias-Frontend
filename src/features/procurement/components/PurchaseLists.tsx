@@ -45,7 +45,7 @@ export function PurchaseLists({ data, enabled, disabled, select, start }: Props)
       <h2>{files ? "Expedientes de compra" : "Plan publicado"}</h2>
       <div className="query-field">
         <input type="search" aria-label={files ? "Buscar expediente, proceso o solicitud" : "Buscar grupo, rubro, departamento o código"}
-          placeholder={files ? "Expediente, proceso o solicitud" : "Grupo, rubro, departamento o código"}
+          placeholder={files ? "Ej. SC-12" : "Ej. Oficina"}
           value={query} disabled={disabled} onChange={e => { search(e.target.value); go(1); }} />
         <SaveQuery name={files ? "búsqueda de expedientes" : "búsqueda de líneas publicadas"}
           draft={files ? filesCopy : linesCopy} fields={{ texto: query }} disabled={disabled} />

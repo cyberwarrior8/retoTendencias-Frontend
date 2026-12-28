@@ -43,7 +43,8 @@ export function Requests({ rows, year, drafts, edit }: Props) {
           ref={searchInput}
           type="search"
           aria-label="Buscar requerimientos"
-          placeholder="Buscar por nombre o referencia"
+          aria-description="Nombre o referencia"
+          placeholder="Ej. Papel"
           value={query}
           onChange={(e) => {
             search(e.target.value);
@@ -237,7 +238,7 @@ function Detail({
               edit(v);
               set("edit");
             }}
-            hint="Obligatorio para validar este ejemplo."
+            hint="Ej. Revisar el origen del importe"
             error={
               mode === "invalid"
                 ? "Escribe un comentario para continuar."
@@ -250,6 +251,9 @@ function Detail({
           <div className="actions">
             <button type="button" onClick={close}>
               Volver a la lista
+            </button>
+            <button type="button" disabled={!value} onClick={close}>
+              <SymbolIcon name="bookmark" />Guardar para después
             </button>
             <button className="primary">Validar ejemplo</button>
           </div>

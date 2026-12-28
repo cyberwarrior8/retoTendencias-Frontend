@@ -1,3 +1,4 @@
+import { FileInput } from "../../../shared/ui/FileInput";
 import { SaveForLater, useFormDraft } from "../../../shared/ui/FormDraft";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Input, Institution } from "../api/institutions";
@@ -125,7 +126,7 @@ export function InstitutionForm({ row, editable, directory, close, save, apply }
     <form data-unsaved={changed} onSubmit={submit} noValidate className="institution-form surface" ref={panel}>
       <h2 tabIndex={-1} ref={title}>{row ? (editable ? "Editar institución" : "Detalles de la institución") : "Nueva institución"}</h2>
       <p>{row ? <><strong>{row.nombre}</strong><small>{row.activa ? "Activa" : "Inactiva"}. Revisión {row.revision}</small></>
-        : "La institución se activará al guardar su primer ejercicio."}</p>
+        : "El primer ejercicio activa la institución."}</p>
       {!editable && <p>Solo lectura. {row?.activa ? "Tu cuenta tiene permiso de consulta." : "Activa la institución para editarla."}</p>}
       {issue && <p role="alert" tabIndex={-1} className="error">{issue.message}</p>}
       <fieldset disabled={busy}>
@@ -140,14 +141,13 @@ export function InstitutionForm({ row, editable, directory, close, save, apply }
           {editable ? (
             <div>
               <label htmlFor="logoPng">Logo (opcional)</label>
-              <input id="logoPng" type="file" ref={file} accept="image/png" aria-describedby="logo-help"
+              <FileInput id="logoPng" ref={file} accept="image/png" hint="PNG hasta 256 KiB y 1024 × 1024 px"
+                aria-describedby={logoError ? "logo-help" : undefined}
                 aria-invalid={!!logoError} onChange={e => {
                   const selected = e.target.files?.[0];
                   if (selected) void selectLogo(selected);
                 }} />
-              <small id="logo-help" role={logoError ? "alert" : undefined} className={logoError ? "error" : ""}>
-                {logoError || "PNG de hasta 256 KiB y 1024 × 1024 píxeles."}
-              </small>
+              {logoError && <small id="logo-help" role="alert" className="error">{logoError}</small>}
               {(form.logoPng || fileError) && <button type="button" className="danger" onClick={() => {
                 if (file.current) file.current.value = "";
                 if (!fileError) update("logoPng", null);
@@ -172,7 +172,7 @@ export function InstitutionForm({ row, editable, directory, close, save, apply }
                   {Object.entries(currencies).map(([code, name]) =>
                     <option key={code} value={code}>{code} - {name}</option>)}
                 </select>}
-            <small id="moneda-help" className={currencyIssue ? "error" : ""}>{currencyIssue ||
+            <small hidden={!currencyIssue} id="moneda-help" className={currencyIssue ? "error" : ""}>{currencyIssue ||
               (existingYear ? "La moneda de un ejercicio existente es fija."
                 : "Se aplica a los importes de este ejercicio. Los precios del catálogo no se convierten.")}</small>
           </div>
@@ -198,7 +198,6 @@ export function InstitutionForm({ row, editable, directory, close, save, apply }
         </div>
         <details className="institution-technical">
           <summary>Datos técnicos</summary>
-          <p>Para activar o desactivar la institución, usa las acciones del registro.</p>
           {field("parametros", "Parámetros (JSON)", "Hasta 50 claves")}
         </details>
       </fieldset>

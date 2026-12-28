@@ -106,7 +106,7 @@ export function Drafts({ period, refreshAccess, children, warn }: Props) {
     <div className="toolbar">
       <div className="draft-heading">
         <h2 tabIndex={-1} ref={heading}>Borradores</h2>
-        <small>{writer ? titleOf(session.departamento, "Mi departamento") : "Solo consulta"}. Ordenados por última edición</small>
+        <small>{writer ? titleOf(session.departamento, "Mi departamento") : "Solo consulta"}</small>
       </div>
       {rows && <div className="actions">
         {canViewQueue(session) && <button disabled={busy} onClick={() => view("queue")}>En revisión</button>}
@@ -121,7 +121,7 @@ export function Drafts({ period, refreshAccess, children, warn }: Props) {
     {!!rows?.length && <div className="toolbar draft-search">
       <div className="request-search">
         <SymbolIcon name="search" />
-        <input ref={searchInput} type="search" aria-label="Buscar borradores" placeholder="Departamento, fecha, ejercicio o ID" aria-describedby="draft-scope"
+        <input ref={searchInput} type="search" aria-label="Buscar borradores" placeholder="Ej. 2027" aria-describedby="draft-scope"
           value={query} onChange={e => search(e.target.value)} />
       </div>
       <SaveQuery name="búsqueda de borradores" draft={copy} fields={{ texto: query }} />

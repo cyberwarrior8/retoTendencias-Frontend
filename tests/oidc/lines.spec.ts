@@ -44,7 +44,7 @@ async function add(page: Page, code = "PAPEL") {
   await button(page, "Agregar línea").click();
   const search = page.getByRole("textbox", { name: "Nombre o código", exact: true });
   await expect(search).toHaveAccessibleDescription("Ej. papel A4 o INS-0002");
-  await expect(search).toHaveAttribute("placeholder", "Ej. papel A4 o INS-0002");
+  await expect(search).toHaveAttribute("placeholder", "Ej. Papel A4");
   await expect(page.locator("#item-search-hint")).toBeHidden();
   await expect(search).toHaveValue("");
   if (code === "CAMBIO") {

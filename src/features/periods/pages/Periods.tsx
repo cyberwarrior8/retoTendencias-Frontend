@@ -172,10 +172,9 @@ export function Periods({ selection, update, refreshAccess }: Props) {
             </option>)}
           </WrappedSelect>
         </label>
-        <small>Zona fiscal America/Santo_Domingo</small>
+        <small>Horario de Santo Domingo. {admin ? "Apertura y cierre automáticos" : "Solo consulta"}</small>
       </div>
-      {admin ? <PeriodForm copy={periodCopy} year={year} dates={dates} busy={busy} issue={issue} change={change} create={submit} />
-        : <p>Solo consulta. La administración de periodos requiere permiso institucional.</p>}
+      {admin && <PeriodForm copy={periodCopy} year={year} dates={dates} busy={busy} issue={issue} change={change} create={submit} />}
       {busy && <p role="status">Actualizando el calendario…</p>}
       {issue && <p id="period-problem" className="error" role="alert" tabIndex={-1} ref={status}>{issue.message}</p>}
       {notice && <p role="status" tabIndex={-1} ref={issue ? undefined : status}>{notice}</p>}

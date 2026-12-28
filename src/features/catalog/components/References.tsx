@@ -108,7 +108,8 @@ export function ReferencesEditor({ initialKind, close }: { initialKind: Kind; cl
         {Object.entries(families).map(([key, [name]]) => <option key={key} value={key}>{name}</option>)}
       </WrappedSelect></label>
       <div className="query-field">
-        <input type="search" aria-label="Buscar referencia" placeholder="Código o nombre"
+        <input type="search" aria-label="Buscar referencia" aria-description="Código o nombre"
+          placeholder={kind === "unspsc" ? "Ej. 1411" : kind === "unidades" ? "Ej. RES" : "Ej. 2111"}
           value={query} onChange={e => search(e.target.value)} />
         <SaveQuery name="búsqueda de referencias" draft={filter} fields={{ texto: query }} disabled={busy} />
       </div>

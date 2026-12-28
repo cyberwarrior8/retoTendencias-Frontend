@@ -224,7 +224,6 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
         </div>
       </Dialog>}
     </> : <>
-      {!canManage(session) && <p>Consulta de usuarios de tu ámbito.</p>}
       {canManage(session) && !data.departments.length &&
         <p>No hay departamentos disponibles para crear usuarios.</p>}
       {!data.users.length && <p>No hay usuarios en este ámbito.</p>}

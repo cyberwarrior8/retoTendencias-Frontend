@@ -226,14 +226,14 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
       <div className="plan-filters">
         <label>Ejercicio fiscal
           <WrappedSelect disabled={!!busy || pending} value={year} onChange={e => void choose(e.target.value)}>
-            {!year && <option value="">Sin selección</option>}
+            {!year && <option value="">{years.length ? "Elige el ejercicio" : "Sin ejercicios disponibles"}</option>}
             {years.map(y => <option key={y.ejercicioId} value={y.ejercicioId}>{y.anio} {y.moneda}</option>)}
           </WrappedSelect>
         </label>
         <label>Periodo
           <WrappedSelect disabled={!!busy || pending || !periods.length} value={period}
             onChange={e => void choose(year, e.target.value)}>
-            {!period && <option value="">Sin selección</option>}
+            {!period && <option value="">{periods.length ? "Elige el periodo" : "Sin periodos disponibles"}</option>}
             {periods.map(p => <option key={p.periodoId} value={p.periodoId}>{periodLabel(p)}</option>)}
           </WrappedSelect>
         </label>
@@ -244,7 +244,6 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
           Actualizar elegibilidad
         </button>
       </div>
-      {!busy && !error && !period && <p>Selecciona un ejercicio con un periodo disponible.</p>}
       {afterCut === "unavailable" && <p role="status">No se pudo actualizar el calendario. Se conserva la operación.</p>}
       {batch && !result?.version && <p>Referencia de operación {batch.referenciaOperacion}</p>}
       <div ref={outcome} tabIndex={-1} role="status">{busy || (result?.version ? "Versión confirmada." :

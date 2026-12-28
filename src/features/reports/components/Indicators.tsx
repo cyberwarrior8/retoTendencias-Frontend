@@ -41,7 +41,6 @@ function Comparison({ rows, currency }: { rows: Breakdown[]; currency: string })
   }, peak), 0n);
   return <section className="surface panel-comparison">
     <h3>Plan y pagos por trimestre en {currency}</h3>
-    <small>Las barras comparten escala. El desglose incluye todos los valores.</small>
     <div aria-hidden="true">
       {rows.map(r => <div key={r.label} className="panel-pair">
         <b>{r.label}</b>
@@ -108,11 +107,18 @@ export function Results({ data }: { data: PanelData }) {
     <dl className="panel-totals">
       {definitions.map(d => <div key={d.key}>
         <dt>{d.label}</dt>
-        <dd><strong>{value(total, d, period.moneda)}</strong><small>{d.meaning}</small></dd>
+        <dd><strong aria-describedby={"meaning-" + d.key}>{value(total, d, period.moneda)}</strong></dd>
       </div>)}
     </dl>
-    <small>Sin datos indica que faltan registros. No aplica indica que falta el denominador del cálculo.
-      Los totales se calculan para todo el alcance seleccionado. Los importes no se convierten entre monedas.</small>
+    <details className="calculation">
+      <summary>Cómo se calculan los indicadores</summary>
+      <dl>{definitions.map(d => <div key={d.key}>
+        <dt>{d.label}</dt>
+        <dd id={"meaning-" + d.key}>{d.meaning}</dd>
+      </div>)}</dl>
+      <small>«Sin datos» indica que faltan registros. «No aplica» indica que falta el denominador del cálculo.
+        Se usa la moneda del ejercicio, sin conversiones.</small>
+    </details>
     {total.estado === "con_datos" && <Comparison rows={trimestres} currency={period.moneda} />}
     <Detail name="Trimestre" rows={trimestres} currency={period.moneda} />
     {departamentos.length > 0 && <Detail name="Departamento" rows={departamentos} currency={period.moneda} />}

@@ -55,8 +55,11 @@ export function ExecutionHistory({ data, select, disabled }: Props) {
         {(Object.keys(stages) as Stage[]).map(key =>
           <div key={key}><dt>{labels[key]}</dt><dd>{display(data.totals[key])}</dd></div>)}
       </dl>
-      <p>Avance financiero de esta solicitud. El hito «Ejecutado» del plan está pendiente de definición.</p>
-      <small>Cada etapa se cuenta por separado. El pendiente de pago corresponde a lo facturado menos lo pagado.</small>
+      <details className="calculation">
+        <summary>Cómo se calcula el saldo</summary>
+        <p>El pendiente de pago es lo facturado menos lo pagado. Cada etapa se cuenta por separado.</p>
+        <p>El hito «Ejecutado» del plan está pendiente de definición.</p>
+      </details>
     </section>
     <section className="surface" aria-label="Historial confirmado">
       <div className="purchase-heading">

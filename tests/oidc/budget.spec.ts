@@ -214,7 +214,7 @@ test("GAP-02 · ocho dimensiones, sustitución y clasificación con auxiliar", a
   await catalog.locator("summary").click();
   await expect(catalog).toContainText("G2 - Partida");
   await catalog.getByRole("searchbox").fill("Inexistente");
-  await expect(catalog).toContainText("Prueba otro código o nombre");
+  await expect(catalog.getByRole("status")).toHaveText("Sin coincidencias.");
   await expect(catalog).not.toContainText("para crear el primero");
   await catalog.getByRole("searchbox").clear();
   await manage("partida");

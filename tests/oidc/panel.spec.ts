@@ -44,11 +44,17 @@ test.describe("FE-07-01 · ESC-043", () => {
     await expect(page.locator(".panel-totals dt").getByText("Líneas pendientes de iniciar")).toBeVisible();
     const pendingAmount = page.locator(".panel-totals div").filter({ hasText: "Importe pendiente de iniciar" });
     await expect(pendingAmount.locator("strong")).toHaveText("22.52 DOP");
-    await expect(pendingAmount).toContainText("conciliar sus orígenes");
+    const explanation = page.getByText("Cómo se calculan los indicadores", { exact: true });
+    await expect(pendingAmount.locator("strong")).toHaveAccessibleDescription(/conciliar sus orígenes/);
+    await expect(page.locator("#meaning-importePendienteInicio")).toBeHidden();
+    await explanation.press("Enter");
+    await expect(page.locator("#meaning-importePendienteInicio")).toBeVisible();
     const meaning = page.getByText(/Líneas publicadas sin proceso iniciado al corte/);
     await expect(meaning).toBeVisible();
     await expect(meaning).toContainText("para los filtros y departamentos visibles");
     await expect(meaning).toContainText("independiente del importe por pagar y del permiso para iniciar compras");
+    await explanation.press("Space");
+    await expect(meaning).toBeHidden();
     await inspect(page, info, "institucion");
     const stamp = await page.locator("time").innerText();
     await page.getByRole("button", { name: "Fijar último corte consultado" }).click();

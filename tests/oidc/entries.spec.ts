@@ -367,6 +367,8 @@ test("13 · la configuración recuerda el tema y conserva ambas entradas", async
   await expect(page.locator("h1")).toBeFocused();
   await expect(gear).toHaveAttribute("aria-current", "page");
   await expect(picker).toHaveValue("light");
+  await expect(page.locator(".preference-row h2")).toHaveText(["Apariencia", "Cuenta", "Sesión"]);
+  if (process.env.PACC_CAPTURAS === "1") await page.screenshot({ path: info.outputPath("ajustes-institucion.png") });
   await picker.focus();
   await picker.press("ArrowDown");
   await expect(picker).toHaveValue("dark");
@@ -396,6 +398,8 @@ test("13 · la configuración recuerda el tema y conserva ambas entradas", async
   await expect(picker).toHaveValue("light");
   await expect(root).toHaveCSS("color-scheme", "light");
   await expect(page.getByRole("button", { name: "Cambiar cuenta" })).toHaveCount(0);
+  await expect(page.locator(".preference-row h2")).toHaveText(["Apariencia", "Sesión"]);
+  if (process.env.PACC_CAPTURAS === "1") await page.screenshot({ path: info.outputPath("ajustes-plataforma.png") });
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page.locator('main[data-portal][data-entry="platform"] #kc-form-login')).toBeVisible();
   await expect(root).toHaveCSS("color-scheme", "light");

@@ -47,8 +47,11 @@ export function Allocation({ year, departments, department, projects, project, r
   }
   return <section className="surface budget-allocation" aria-labelledby="allocation-title">
     <h2 id="allocation-title">Distribución anual</h2>
-    <p>Las participaciones en proyectos salen del presupuesto de cada departamento.
-      Las fuentes detallan el mismo importe.</p>
+    <details className="calculation">
+      <summary>Cómo se distribuye el presupuesto</summary>
+      <p>Las participaciones consumen el presupuesto del departamento y el cupo del proyecto.
+        Las fuentes detallan el mismo importe.</p>
+    </details>
     {issues.length > 0 && <div role="alert" className="error">
       <strong>Revisa los importes del ejercicio antes de continuar.</strong>
       <ul>{issues.map((message, i) => <li key={i}>{message}</li>)}</ul>

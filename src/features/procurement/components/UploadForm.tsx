@@ -1,3 +1,4 @@
+import { FileInput } from "../../../shared/ui/FileInput";
 import { SaveForLater, type FormDraft } from "../../../shared/ui/FormDraft";
 import { References } from "../../../shared/ui/References";
 import { fileSize } from "../../../shared/lib/fileSize";
@@ -27,11 +28,10 @@ export function UploadForm({ copy, draft, busy, change, pause, cancel, send }: P
     {action === "restart" && !draft.checkedFile &&
       <p>Selecciona el archivo original. Se registrará otro intento sin borrar el anterior.</p>}
     {requiresFile(draft) && !draft.checkedFile && <label>Archivo
-      <input type="file" accept=".txt,.pdf" disabled={busy} aria-describedby="format" onChange={event =>
+      <FileInput accept=".txt,.pdf" selected={file} hint="PDF o TXT (UTF-8), hasta 5 MB" disabled={busy} onChange={event =>
         change({ ...draft, file: event.currentTarget.files?.[0] })} />
-      <small id="format">PDF o TXT (UTF-8), hasta 5 MB</small>
     </label>}
-    {file && <small>Se conserva {file.name} ({fileSize(file.size)})</small>}
+    {file && (!requiresFile(draft) || draft.checkedFile) && <small>Se conserva {file.name} ({fileSize(file.size)})</small>}
     {request ? <small>Vigencia {draft.from || "Sin inicio"} — {draft.to || "Sin fin"}</small> : <>
       <div className="document-dates">
         <label>Vigente desde<input type="date" min="0001-01-01" max="9999-12-31" disabled={busy} value={draft.from}
