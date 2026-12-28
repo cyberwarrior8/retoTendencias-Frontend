@@ -12,6 +12,8 @@
 .access[data-entry="platform"] .access-scene {
   background-image: url("/platform.svg");
 }
+.access-scene .brand { --brand-size: 64px; }
+.access-scene .brand-name { background: var(--surface); color: var(--ink); padding: 6px 12px; border-radius: 14px; }
 .access-scene p {
   font-size: clamp(1.75rem, 3.15vw, 3.5rem);
   line-height: 1.08;
@@ -46,7 +48,7 @@
 :where(:root[data-theme="dark"]) .access-scene::before { content: ""; position: absolute; inset: 0; background: #08192f99; z-index: -1; }
 :where(:root[data-theme="dark"]) .access-scene { isolation: isolate; position: relative; }
 @media (prefers-contrast: more) {
-  .access-scene :is(p, .brand) { background: var(--surface); color: var(--ink); }
+  .access-scene p { background: var(--surface); color: var(--ink); }
 }
 @media (max-width: 800px) {
   .access { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
@@ -57,7 +59,7 @@
     padding: 20px 24px;
   }
   .access-scene p { display: none; }
-  .access-scene .brand { background: var(--surface); color: var(--ink); border-radius: 14px; padding: 6px 12px 6px 6px; }
+  .access-scene .brand { --brand-size: 48px; }
   .access-body { padding: 32px 24px; align-items: start; }
   .access-panel h1 { font-size: 1.75rem; }
 }
