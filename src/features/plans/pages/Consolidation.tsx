@@ -62,8 +62,14 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
     }
   }, [busy, error, result]);
 
-  function begin(message: string) {
+  function clearOperation() {
     calendarRead.current?.abort();
+    setAfterCut("initial");
+    setBatch(undefined);
+    setResult(undefined);
+  }
+
+  function begin(message: string) {
     request.current?.abort();
     request.current = new AbortController();
     setBusy(message);
@@ -74,9 +80,7 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
   async function choose(nextYear?: string, nextPeriod?: string) {
     const signal = begin("Consultando periodos y elegibilidad…");
     const samePeriod = !!preview && nextYear === year && nextPeriod === period;
-    setBatch(undefined);
-    setAfterCut("initial");
-    setResult(undefined);
+    clearOperation();
     if (!samePeriod) {
       setPreview(undefined);
       setPeriods([]);
@@ -178,7 +182,7 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
       } catch (e) {
         if (signal.aborted || kind === "check") throw e;
         if (e instanceof ApiError && [400, 404, 422].includes(e.status) && !result?.version) {
-          setBatch(undefined);
+          clearOperation();
           setError("El servidor rechazó el corte. Actualiza la elegibilidad antes de volver a intentarlo.");
           setPreview(undefined);
           return;
