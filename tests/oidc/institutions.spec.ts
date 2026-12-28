@@ -230,6 +230,26 @@ test("ESC-006 · el administrador ve su institución y conserva el borrador ante
   await expect(page.getByRole("article")).toHaveCount(0);
 });
 
+test("una nueva consulta de sesión tras el cambio de nombre ya no encuentra la copia", async ({ page }) => {
+  await page.goto("/#instituciones");
+  const directory = page.waitForResponse(r => r.url().endsWith("/api/v1/instituciones") && r.status() === 200);
+  await access(page, "admin-a", "ADMIN_A");
+  const [row] = await (await directory).json();
+  const edit = page.getByRole("button", { name: "Editar", exact: true });
+  await edit.click();
+  const nombre = "Cambio de nombre de la institución";
+  await page.getByLabel("Nombre").fill(nombre);
+  await page.getByRole("button", { name: "Guardar para después" }).click();
+  await edit.click();
+  await expect(page.getByLabel("Nombre")).toHaveValue(nombre);
+  await page.route("**/api/v1/instituciones/101", route =>
+    route.fulfill({ json: { ...row, nombre, revision: Number(row.revision) + 1 } }), { times: 1 });
+  const refresh = page.waitForRequest(r => r.url().endsWith("/api/v1/sesion"));
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await refresh;
+  expect(await page.evaluate(() => sessionStorage.getItem("pacc.formularios.v1"))).toBeNull();
+});
+
 test("permiso de consulta, error de lectura y recuperación", async ({ page }) => {
   await page.route("**/api/v1/sesion", async route => {
     const response = await route.fetch();

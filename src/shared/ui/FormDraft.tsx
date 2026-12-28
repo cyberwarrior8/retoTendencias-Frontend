@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Fields, FormStore } from "../auth/forms";
 import { SymbolIcon } from "./Symbol";
 import "./formDraft.css";
@@ -35,6 +35,13 @@ export function useHasCopies() {
 }
 
 type Part = string | number | null | undefined;
+export function useFormReader() {
+  const store = useContext(Forms);
+  if (!store) throw new Error("Falta la sesión de formularios");
+  return useCallback((parts: readonly Part[], version: Part = "") =>
+    store.read(JSON.stringify(parts), String(version ?? "")), [store]);
+}
+
 // Solo para preseleccionar el ámbito. El editor recupera los campos mediante su clave y revisión exactas.
 export function useLastForm(parts: readonly Part[]) {
   const store = useContext(Forms);
@@ -66,6 +73,7 @@ type Props = {
 
 export function SaveForLater({ draft, fields, leave, disabled, hasFile }: Props) {
   const announce = useContext(Announce);
+  const saveButton = useRef<HTMLButtonElement>(null);
   const [problem, fail] = useState("");
   function pause() {
     const values = typeof fields === "function" ? fields() : fields;
@@ -80,13 +88,14 @@ export function SaveForLater({ draft, fields, leave, disabled, hasFile }: Props)
   }
   return <>
     <span className="draft-actions">
-      <button type="button" disabled={disabled} className="draft-pause" onClick={pause}>
+      <button ref={saveButton} type="button" disabled={disabled} className="draft-pause" onClick={pause}>
         <SymbolIcon name="bookmark" />Guardar para después
       </button>
       {draft.saved && <button type="button" disabled={disabled} className="draft-remove"
         aria-label="Eliminar copia de esta sesión" title="Eliminar copia de esta sesión" onClick={() => {
           if (!draft.forget()) return fail("No se pudo eliminar la copia de esta sesión.");
           fail("");
+          saveButton.current?.focus();
           announce("Copia eliminada.");
         }}><SymbolIcon name="trash" /></button>}
     </span>

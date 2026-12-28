@@ -46,6 +46,8 @@ test("RF-007 · estados, dos administradores y comprobación del planificador", 
   const admin = await calendar(page);
   await admin.from.fill(fiscal + "-12-31");
   await admin.button("Guardar para después").click();
+  const schedule = page.locator(".periods");
+  await expect(schedule).toHaveAttribute("data-unsaved", "false");
   expect(await page.evaluate(() => sessionStorage.getItem("pacc.formularios.v1"))).toContain(fiscal + "-12-31");
   await page.reload();
   await expect(admin.year).toHaveValue(exercise);
@@ -57,6 +59,12 @@ test("RF-007 · estados, dos administradores y comprobación del planificador", 
     await admin.year.selectOption(exercise);
     await expect(admin.from).toHaveValue(fiscal + "-12-31");
   }
+  await expect(schedule).toHaveAttribute("data-unsaved", "false");
+  await admin.button("Eliminar copia de esta sesión").press("Enter");
+  await expect(admin.button("Guardar para después")).toBeFocused();
+  await expect(admin.from).toHaveValue(fiscal + "-12-31");
+  await expect(schedule).toHaveAttribute("data-unsaved", "true");
+  await admin.button("Guardar para después").click();
   await admin.to.fill(fiscal + "-01-01");
   await admin.button("Crear periodo").click();
   await expect(admin.to).toBeFocused();
@@ -80,7 +88,9 @@ test("RF-007 · estados, dos administradores y comprobación del planificador", 
   await expect(dialog).toHaveCount(0);
   await admin.row.getByRole("button", { name: "Suspender" }).click();
   await expect(dialog.getByLabel("Motivo del cambio")).toHaveValue("Revisión del calendario");
-  await dialog.getByRole("button", { name: "Eliminar copia de esta sesión" }).click();
+  await dialog.getByRole("button", { name: "Eliminar copia de esta sesión" }).press("Enter");
+  await expect(dialog.getByLabel("Motivo del cambio")).toHaveValue("Revisión del calendario");
+  await expect(dialog.getByRole("button", { name: "Guardar para después" })).toBeFocused();
   await dialog.getByRole("button", { name: "Cancelar" }).click();
   await admin.change("Suspender");
   await expect(admin.row.locator('[data-tone="attention"]')).toHaveText("Suspendido");
