@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { access } from "./support";
+import { access, appearance } from "./support";
 
 test.skip(process.env.PACC_AVISOS_DEMO !== "1", "Requiere los once envíos de FE-07-03");
 
@@ -76,7 +76,7 @@ test("no conserva datos al cambiar de institución y admite ampliación", async 
   const rows = await inbox(page);
   const key = await rows.first().locator("span").innerText();
   await page.setViewportSize({ width: 320, height: 720 });
-  await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
+  await appearance(page, "dark");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
   await access(page, "planificador-b", "USER_B", "Cambiar cuenta");

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { access } from "./support";
+import { access, appearance } from "./support";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const endpoint = "**/api/v1/requerimientos/*/";
@@ -36,7 +36,7 @@ test.describe("Correcciones en una base desechable", () => {
     await expect(button(page, "Reenviar a revisión")).toHaveCount(0);
     await inspect(page, info, "observacion");
     await page.setViewportSize({ width: 320, height: 780 });
-    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
+    await appearance(page, "dark");
     await button(page, "Guardar corrección").focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("alert")).toContainText("Explica la corrección");

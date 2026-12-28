@@ -1,6 +1,6 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { access } from "./support";
+import { access, appearance } from "./support";
 
 test.skip(process.env.PACC_PANEL_DEMO !== "1", "Usar tests/fixtures/panel.py");
 const period = (p: Page) => p.getByLabel("Periodo y moneda");
@@ -90,7 +90,7 @@ test.describe("FE-07-01 · ESC-043", () => {
     await expect(values(page)).toHaveText(["20.03 DOP", "1.00 DOP", "-19.03 DOP", "3.00 DOP", "0",
       "4.99 %", "-95.01 %", "0.00 %", "7.00 días"]);
     await page.setViewportSize({ width: 320, height: 740 });
-    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
+    await appearance(page, "dark");
     const mobile = page.getByRole("region", { name: "Desglose por trimestre", exact: true });
     await mobile.locator("summary").first().focus();
     await page.keyboard.press("Enter");

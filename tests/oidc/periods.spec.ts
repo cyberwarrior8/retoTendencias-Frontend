@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { access } from "./support";
+import { access, appearance } from "./support";
 
 const fiscal = process.env.PACC_YEAR ?? "2026";
 const exercise = process.env.PACC_EXERCISE ?? "1001";
@@ -118,7 +118,7 @@ test("RF-007 · estados, dos administradores y comprobación del planificador", 
     await expect(readonly.year).toHaveValue(exercise);
     await expect(readonly.row).toContainText("Suspendido");
     await planner.setViewportSize({ width: 320, height: 720 });
-    await planner.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
+    await appearance(planner, "dark");
     await inspect(planner, info, "consulta-periodos-movil");
     await previous.change("Reanudar");
     await expect(previous.row).toContainText("Revisión 5");
@@ -155,7 +155,7 @@ test("reintenta una lectura, mantiene fechas y bloquea el reenvío durante la re
   await page.getByRole("button", { name: "Crear periodo" }).click();
   await expect(page.getByRole("alert")).toContainText("No se pudo actualizar");
   await expect(page.getByRole("button", { name: "Crear periodo" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await page.getByRole("link", { name: "Configuración", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("Tienes cambios sin guardar");
   await page.getByRole("button", { name: "Seguir editando" }).click();
   await page.getByRole("button", { name: "Reintentar consulta" }).click();

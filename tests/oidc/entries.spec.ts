@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { access, authenticate } from "./support";
+import { access, authenticate, settings } from "./support";
 
 test.skip(process.env.PACC_ENTRADAS !== "1", "Ejecutar tests/fixtures/entradas.py");
 
@@ -179,6 +179,7 @@ for (const action of ["cerrar", "cerrar sin escritura", "denegar"]) {
       if (blockWrites) Storage.prototype.setItem = deny;
     }, action === "cerrar sin escritura");
     if (action.startsWith("cerrar")) {
+      await settings(page);
       await page.getByRole("button", { name: "Cerrar sesión" }).click();
       if (action === "cerrar sin escritura") {
         await expect(page.locator("h1")).toHaveText("No pudimos confirmar el cierre de sesión.");
@@ -271,29 +272,37 @@ test("la plataforma conserva su entrada al cambiar de cuenta y al salir desde la
   await page.goto("/plataforma#instituciones");
   await access(page, "plataforma", "PLATFORM");
   await page.goto("/#instituciones");
+  await settings(page);
   await page.getByRole("button", { name: "Cambiar cuenta" }).click();
   const portal = page.locator("main[data-portal]");
   await expect(portal).toHaveAttribute("data-entry", "platform");
   await expect(page.locator("#institution")).toHaveCount(0);
   await access(page, "plataforma", "PLATFORM");
+  await settings(page);
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(portal).toHaveAttribute("data-entry", "platform");
   await expect(page.locator("#institution")).toHaveCount(0);
 });
 
-test("tema por cuenta, actualización del sistema y regreso desde ambas entradas", async ({ page }) => {
+test("13 · la configuración recuerda el tema y conserva ambas entradas", async ({ page }, info) => {
   const root = page.locator("html");
   const picker = page.getByRole("combobox", { name: "Tema", exact: true });
+  const gear = page.getByRole("link", { name: "Configuración", exact: true });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/institucion#usuarios");
   await expect(page.locator("#kc-form-login")).toBeVisible();
   await expect(root).toHaveCSS("color-scheme", "light");
   await access(page, "admin-a", "ADMIN_A");
+  await expect(page.locator("header")).toContainText("Institución A");
+  await expect(page.locator("header button, header select")).toHaveCount(0);
+  await expect(picker).toHaveCount(0);
+  await gear.focus();
+  await gear.press("Enter");
+  await expect(page).toHaveURL(/#configuracion$/);
+  await expect(page.locator("h1")).toHaveText("Configuración");
+  await expect(page.locator("h1")).toBeFocused();
+  await expect(gear).toHaveAttribute("aria-current", "page");
   await expect(picker).toHaveValue("light");
-  await expect(root).toHaveCSS("color-scheme", "light");
-  await page.getByRole("button", { name: "Crear usuario" }).click();
-  const name = page.getByLabel("Nombre", { exact: true });
-  await name.fill("Edición sin guardar");
   await picker.focus();
   await picker.press("ArrowDown");
   await expect(picker).toHaveValue("dark");
@@ -301,32 +310,34 @@ test("tema por cuenta, actualización del sistema y regreso desde ambas entradas
   await page.emulateMedia({ colorScheme: "light", contrast: "more" });
   await expect(root).toHaveCSS("color-scheme", "dark");
   await expect(root).toHaveCSS("--accent", "#b2dcff");
-  await expect(name).toHaveValue("Edición sin guardar");
-  await page.getByRole("button", { name: "Cancelar" }).click();
-  await page.reload();
-  await expect(picker).toHaveValue("dark");
-  await expect(root).toHaveCSS("color-scheme", "dark");
   await page.emulateMedia({ contrast: "no-preference" });
-  await expect(page.locator("main h1")).toHaveText("Usuarios y roles");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.screenshot({ path: info.outputPath("configuracion-oscura.png"), fullPage: true });
+  await page.goBack();
+  await expect(page.locator("h1")).toHaveText("Usuarios y roles");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Crear usuario" })).toBeVisible();
+  await expect(root).toHaveCSS("color-scheme", "dark");
   await page.screenshot({ path: "test-results/tema-oscuro.png" });
-  await page.goto("/#inicio");
-  await expect(picker).toHaveValue("dark");
+  await settings(page);
+  await page.getByRole("button", { name: "Volver", exact: true }).click();
+  await expect(page.locator("h1")).toHaveText("Usuarios y roles");
+  await settings(page);
   await page.getByRole("button", { name: "Cambiar cuenta" }).click();
   await expect(page.locator("#kc-form-login")).toBeVisible();
   await expect(root).toHaveCSS("color-scheme", "dark");
-  await page.goto("/plataforma#inicio");
+  await page.goto("/plataforma#configuracion");
   await access(page, "plataforma", "PLATFORM");
   await expect(picker).toHaveValue("light");
   await expect(root).toHaveCSS("color-scheme", "light");
-  // La plataforma todavía no eligió tema. Ambas entradas deben conservar la última elección explícita.
   await page.getByRole("button", { name: "Cambiar cuenta" }).click();
   await expect(page.locator('main[data-entry="platform"]')).toBeVisible();
   await expect(root).toHaveCSS("color-scheme", "dark");
   await expect(page.locator("main a:not(#restart)")).toHaveCount(0);
-  await page.goto("/institucion/#inicio");
+  await page.goto("/institucion#configuracion");
   await expect(page.locator("#institution")).toBeVisible();
   await expect(root).toHaveCSS("color-scheme", "dark");
-  await page.goto("/plataforma#inicio");
+  await page.goto("/plataforma#configuracion");
   await access(page, "plataforma", "PLATFORM");
   await expect(picker).toHaveValue("light");
   await picker.selectOption("system");
@@ -336,14 +347,22 @@ test("tema por cuenta, actualización del sistema y regreso desde ambas entradas
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(root).toHaveCSS("color-scheme", "dark");
   await page.setViewportSize({ width: 320, height: 820 });
-  await expect(page.locator("main h1")).toHaveText("Mi acceso");
+  await expect(page.locator("main h1")).toHaveText("Configuración");
+  await expect(page.getByRole("link", { name: "Usuarios y roles" })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const report = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(report.violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
   await page.screenshot({ path: "test-results/tema-sistema.png" });
+  await page.screenshot({ path: info.outputPath("configuracion-320.png"), fullPage: true });
+  await page.getByRole("button", { name: "Volver", exact: true }).click();
+  await expect(page.locator("main h1")).toHaveText("Mi acceso");
+  await settings(page);
   await page.getByRole("button", { name: "Cambiar cuenta" }).click();
   await expect(page.locator("#kc-form-login")).toBeVisible();
   await expect(root).toHaveCSS("color-scheme", "dark");
   await page.emulateMedia({ colorScheme: "light" });
   await expect(root).toHaveCSS("color-scheme", "light");
-  await page.goto("/institucion#inicio");
+  await page.goto("/institucion#configuracion");
   await access(page, "admin-a", "ADMIN_A");
   await expect(picker).toHaveValue("dark");
   await picker.selectOption("light");
@@ -352,6 +371,7 @@ test("tema por cuenta, actualización del sistema y regreso desde ambas entradas
   await expect(picker).toHaveValue("light");
   await expect(root).toHaveCSS("color-scheme", "light");
   await page.setViewportSize({ width: 1340, height: 860 });
+  await page.screenshot({ path: info.outputPath("configuracion-clara.png"), fullPage: true });
   await page.goto("/#usuarios");
   await expect(page.locator("main h1")).toHaveText("Usuarios y roles");
   await expect(page.getByRole("button", { name: "Crear usuario" })).toBeVisible();
@@ -376,6 +396,7 @@ test("06 · una salida incierta oculta los datos al volver y permite reintentar 
     }
     return route.continue();
   });
+  await settings(page);
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   const failure = page.getByRole("heading", { name: "No pudimos confirmar el cierre de sesión." });
   await expect(failure).toBeVisible();
@@ -406,7 +427,7 @@ test("06 · solo se descartan los cambios tras la confirmación y el cierre se e
   await page.getByRole("button", { name: "Crear usuario" }).click();
   const name = page.getByLabel("Nombre", { exact: true });
   await name.fill("Edición pendiente");
-  const logout = page.getByRole("button", { name: "Cerrar sesión" });
+  const gear = page.getByRole("link", { name: "Configuración", exact: true });
   let sent = 0;
   let release!: () => void;
   const wait = new Promise<void>(done => { release = done; });
@@ -415,14 +436,18 @@ test("06 · solo se descartan los cambios tras la confirmación y el cierre se e
     await wait;
     return route.continue();
   });
-  await logout.click();
+  await gear.click();
   await expect(page.getByRole("dialog")).toContainText("Tienes cambios sin guardar");
   await page.getByRole("button", { name: "Seguir editando" }).click();
   await expect(name).toHaveValue("Edición pendiente");
-  await expect(logout).toBeFocused();
+  await expect(gear).toBeFocused();
+  await expect(page).toHaveURL(/#usuarios$/);
   expect(sent).toBe(0);
-  await logout.click();
-  await page.getByRole("button", { name: "Salir sin guardar" }).click();
+  await gear.click();
+  await page.getByRole("button", { name: "Descartar y continuar" }).click();
+  await expect(page.locator("h1")).toHaveText("Configuración");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page.locator("header, nav, dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Cerrando sesión…" })).toBeDisabled();
   release();
@@ -444,6 +469,7 @@ test("06 · la salida se propaga a una copia de la pestaña y conserva la otra c
   const separate = await context.newPage();
   await separate.goto("/#inicio");
   await access(separate, "planificador-b", "USER_B");
+  await settings(page);
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   for (const tab of [page, copy]) {
     await expect(tab.locator("#institution")).toHaveValue("", { timeout: 18_000 });
@@ -458,6 +484,7 @@ test("06 · la caducidad tras un cierre incierto no prueba la salida del proveed
   await access(page, "plataforma", "PLATFORM");
   let count = 0;
   await page.route("**/api/v1/sesion/cerrar", route => route.fulfill({ status: ++count === 1 ? 503 : 401 }));
+  await settings(page);
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page.getByRole("heading")).toHaveText("No pudimos confirmar el cierre de sesión.");
   await page.clock.setFixedTime(new Date(Date.now() + 86_400_000));
@@ -473,10 +500,12 @@ test("06 · la caducidad tras un cierre incierto no prueba la salida del proveed
 test("06 · recargar un cierre pendiente conserva el tema de su propia pestaña", async ({ page, context }) => {
   await page.goto("/#inicio");
   await access(page, "admin-a", "ADMIN_A");
+  await settings(page);
   await page.getByRole("combobox", { name: "Tema" }).selectOption("dark");
   const other = await context.newPage();
   await other.goto("/#inicio");
   await access(other, "planificador-b", "USER_B");
+  await settings(other);
   const picker = other.getByRole("combobox", { name: "Tema" });
   await picker.selectOption("system");
   await picker.selectOption("light");

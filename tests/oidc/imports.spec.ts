@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { access } from "./support";
+import { access, appearance } from "./support";
 
 const endpoint = "**/api/v1/requerimientos/*/importaciones";
 const heading = "version_plantilla,codigo_insumo,rubro,descripcion_tecnica,precio_unitario," +
@@ -55,7 +55,7 @@ test.describe("Importación de detalle en una base desechable", () => {
       await expect(page.getByRole("article")).toContainText(code);
     }
     await page.setViewportSize({ width: 320, height: 760 });
-    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
+    await appearance(page, "dark");
     await file(page).setInputFiles(csv(heading + paper + paper.replace("PAPEL", "DESCONOCIDO") + paper.replace("1.5", '"1,5"')));
     await preview(page).click();
     await expect(error).toContainText("Filas con errores");

@@ -1,7 +1,7 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
-import { access } from "./support";
+import { access, appearance } from "./support";
 
 test.skip(!process.env.DOCUMENT_STEP, "Ejecutar tests/fixtures/documentos.py con un almacén temporal");
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -110,7 +110,7 @@ test("paso 1 · confirmar sin repetir el PUT y recuperar dos versiones", async (
 test("paso 2 · ausencia de la versión histórica y acceso denegado", async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 760 });
   await login(page, true);
-  await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
+  await appearance(page, "dark");
   await expect(item(page, first)).toContainText("Objeto ausente");
   await expect(item(page, first).getByRole("button")).toHaveCount(0);
   await download(page, second, updated);

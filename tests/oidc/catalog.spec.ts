@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { access } from "./support";
+import { access, appearance } from "./support";
 
 const header = "version_plantilla,codigo_insumo,nombre_insumo,descripcion_tecnica,codigo_unspsc,"
   + "codigo_auxiliar,codigo_unidad,precio_referencia,estado,vigente_desde\n";
@@ -25,7 +25,7 @@ async function open(page: Page, account = "admin-a", key = "ADMIN_A") {
 test("catálogo institucional de solo lectura en móvil", async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 740 });
   const button = await open(page, "planificador-b", "USER_B");
-  await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
+  await appearance(page, "dark");
   await expect(page.getByText("30.00 DOP")).toBeVisible();
   for (const name of ["Clasificación UNSPSC", "Auxiliares presupuestarios", "Unidades de medida"])
     await expect(button(name)).toHaveCount(0);

@@ -2,7 +2,7 @@ import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { join } from "node:path";
 import { writeFile } from "node:fs/promises";
-import { access } from "./support";
+import { access, appearance } from "./support";
 
 test.skip(process.env.PACC_REPORTES_DEMO !== "1", "Ejecutar tests/fixtures/reportes.py");
 const output = process.env.PACC_DOWNLOADS!;
@@ -169,7 +169,7 @@ test.describe("FE-07-02 · ESC-044", () => {
     await expect(page.getByText("2 de 3")).toBeVisible();
     await expect(page.locator("time")).toHaveText(stamp);
     await page.setViewportSize({ width: 320, height: 740 });
-    await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
+    await appearance(page, "dark");
     await page.locator("summary").first().focus();
     await page.keyboard.press("Enter");
     await inspect(page, info, "consultor-movil");

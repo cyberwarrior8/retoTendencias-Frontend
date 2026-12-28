@@ -1,4 +1,4 @@
-import { access, authenticate } from "./support";
+import { access, authenticate, settings } from "./support";
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -20,6 +20,7 @@ test("PKCE, retorno, navegación protegida, recarga y salida", async ({ page }) 
   await expect(page.locator("h1")).toHaveText("Acceso denegado");
   await page.getByText("Volver al inicio").click();
   await expect(page.locator("h1")).toHaveText("Mi acceso");
+  await settings(page);
   await page.getByText("Cerrar sesión").click();
   await expect(page.locator("#institution")).toHaveValue("");
   await expect(page.getByRole("button", { name: "Iniciar sesión" })).toBeVisible();

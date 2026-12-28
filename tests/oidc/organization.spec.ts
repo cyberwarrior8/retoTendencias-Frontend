@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { access } from "./support";
+import { access, appearance } from "./support";
 
 async function inspect(page: Page, info: TestInfo, label: string) {
   await page.screenshot({ path: info.outputPath(label + ".png"), fullPage: true });
@@ -150,7 +150,7 @@ test("alta desde una nueva dirección hasta sus centros de costo y áreas", asyn
   const { button, create, save, byId } = await open(page);
   const key = String(Date.now());
   await page.setViewportSize({ width: 320, height: 720 });
-  await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
+  await appearance(page, "dark");
   const type = page.getByLabel("Tipo");
   const parent = page.getByRole("combobox", { name: "Nivel superior" });
   const owner = page.getByRole("combobox", { name: "Responsable" });

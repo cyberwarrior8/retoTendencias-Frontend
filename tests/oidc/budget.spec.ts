@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { access } from "./support";
+import { access, appearance } from "./support";
 
 const demo = process.env.PACC_BUDGET_DEMO === "1";
 const endpoint = "**/api/v1/presupuesto/*/disponibilidad?*";
@@ -80,7 +80,7 @@ test("ESC-019 · los niveles del servidor separan agotado, cero y falta de confi
   await expect(row("Departamento")).toContainText("Techo en cero");
   await expect(row("Departamento").getByText("DOP 0.00")).toHaveCount(2);
   await page.setViewportSize({ width: 320, height: 820 });
-  await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
+  await appearance(page, "dark");
   await inspect(page, info, "limites-movil");
   await field("Ejercicio fiscal").selectOption("1002");
   await expect(field("Departamento")).toHaveValue("12");
