@@ -18,6 +18,13 @@ const accountTone: Record<Account["estado"], StatusTone> = {
 
 const destructive = (action: Decision) => ["desactivar", "bloquear", "revocar", "retirarInicial"].includes(action);
 
+function Permissions({ values }: { values: string[] }) {
+  if (!values.length) return <>Sin permisos asignados</>;
+  return <ul className="permission-list" role="list">
+    {values.map(value => <li key={value}>{display(value)}</li>)}
+  </ul>;
+}
+
 export function Users({ refreshAccess }: { refreshAccess: () => void }) {
   const { api, session } = usePortal();
   const [lifetime] = useState(() => new AbortController());
@@ -179,10 +186,10 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
         <dt>Departamento</dt><dd>{department(user)}</dd>
         {user.accesoInicial ? <>
           <dt>Rol al activar</dt><dd>{display(user.accesoInicial.rol)}</dd>
-          <dt>Permisos al activar</dt><dd>{user.accesoInicial.permisos.map(display).join(", ")}</dd>
+          <dt>Permisos al activar</dt><dd><Permissions values={user.accesoInicial.permisos} /></dd>
         </> : <>
           <dt>Rol</dt><dd>{display(user.rol)}</dd>
-          <dt>Permisos</dt><dd>{user.permisos.map(display).join(", ") || "Sin permisos asignados"}</dd>
+          <dt>Permisos</dt><dd><Permissions values={user.permisos} /></dd>
         </>}
         <dt>Revisión</dt><dd>{user.revision}</dd>
         <dt>Último resultado</dt><dd>{outcome(user)}</dd>
@@ -231,7 +238,7 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
         <summary>Roles y permisos disponibles</summary>
         {data.roles.map(role => <div key={role.rol}>
           <strong>{display(role.rol)}</strong> <small>{role.ambito === "institucion" ? "Institución" : "Departamento"}</small>
-          <small>{role.permisos.map(display).join(", ") || "Sin permisos asignados"}</small>
+          <Permissions values={role.permisos} />
         </div>)}
       </details>
     </>}
