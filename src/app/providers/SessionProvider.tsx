@@ -1,9 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { User, UserManager } from "oidc-client-ts";
-import { createClient, type AccessFailure } from "../../shared/api/client";
+import { ApiError, createClient, type AccessFailure } from "../../shared/api/client";
 import { readSession } from "../../shared/api/contract/session";
 import type { PortalAccess } from "../../shared/auth/context";
-import { currentTheme, entryKey as themeKey, readTheme } from "../../shared/theme/preference";
+import { applyTheme, currentTheme, entryKey as themeKey, readTheme } from "../../shared/theme/preference";
 import { explicitEntry, forgetReturn, readReturn, rememberReturn } from "../../shared/auth/entry";
 import { clearExit, confirmExit, followExit, pendingExit, rememberExit, ticket, type Entry, type Ticket } from "../../shared/auth/logout";
 import { Access } from "../../features/auth";
@@ -38,7 +38,7 @@ function clearTab() {
   }
 }
 
-type Status = "closing" | "closeFailed" | "loading" | "anonymous" | "failed" | AccessFailure;
+type Status = "closeExpired" | "closing" | "closeFailed" | "loading" | "anonymous" | "failed" | AccessFailure;
 type Props = { manager: UserManager; base: string };
 
 export function SessionProvider({ manager, base }: Props) {
@@ -71,10 +71,11 @@ export function SessionProvider({ manager, base }: Props) {
     const callback = location.pathname === "/callback";
     const pending = pendingExit();
     if (pending) {
-      lock(pending);
+      applyTheme(pending.theme);
+      lock(pending.entry);
       try {
         const stored = await manager.getUser();
-        if (stored) watch(stored, pending);
+        if (stored) watch(stored, pending.entry);
       } catch { /* Reintentar desde la vista protegida. */ }
       return reset("closeFailed");
     }
@@ -232,17 +233,16 @@ export function SessionProvider({ manager, base }: Props) {
         if (controller.signal.aborted) return;
         if (stored) watch(stored, entry);
       }
-      if (current.current) {
-        channel.current?.postMessage("closing");
-        await confirmExit(base, current.current, controller.signal);
-        if (controller.signal.aborted) return;
-        channel.current?.postMessage("closed");
-      }
+      if (!current.current) return reset("closeExpired");
+      channel.current?.postMessage("closing");
+      await confirmExit(base, current.current, controller.signal);
+      if (controller.signal.aborted) return;
+      channel.current?.postMessage("closed");
       await finishExit();
-    } catch {
+    } catch (error) {
       if (controller.signal.aborted) return;
       channel.current?.postMessage("failed");
-      reset("closeFailed");
+      reset(error instanceof ApiError && error.status === 401 ? "closeExpired" : "closeFailed");
     }
   }
 
@@ -283,6 +283,7 @@ export function SessionProvider({ manager, base }: Props) {
   }, [manager, base]);
 
   if (typeof state === "string") {
+    if (state === "closeExpired") return <Access status={state} login={() => { reset("loading"); void finishExit(); }} />;
     if (state === "closing" || state === "closeFailed") return <Access status={state} retry={logout} />;
     return <Access status={state} login={() => redirect()} retry={restore} />;
   }

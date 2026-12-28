@@ -89,6 +89,11 @@ test.describe("Detalle y envío en base desechable", () => {
     await planner(page);
     await draft(page);
     await add(page);
+    await button(page, "Eliminar línea").click();
+    await button(page, "Quitar línea").click();
+    await expect(button(page, "Guardar detalle")).toBeDisabled();
+    await expect(page.getByText("Vista previa con cambios sin guardar")).toHaveCount(0);
+    await add(page);
     const price = page.getByLabel("Precio unitario");
     const save = button(page, "Guardar detalle");
     const alert = page.getByRole("alert");

@@ -5,6 +5,7 @@ import "./access.css";
 
 const messages = {
   closing: ["Cerrando sesión…", "Espera mientras terminamos esta sesión."],
+  closeExpired: ["No pudimos confirmar el cierre de sesión.", "La autorización de esta pestaña ya no es válida. La sesión del proveedor podría seguir activa. Vuelve a identificarte."],
   closeFailed: ["No pudimos confirmar el cierre de sesión.", "Revisa tu conexión y vuelve a intentarlo."],
   loading: ["Comprobando acceso", "Estamos consultando tu sesión."],
   anonymous: ["Acceso institucional", "Identifica tu institución e ingresa con tu cuenta."],
@@ -47,7 +48,7 @@ export function Access({ status, login, retry }: {
           {status !== "loading" && login && (
             <div className="access-actions">
               <button type="button" className="primary" onClick={login}>
-                {status === "forbidden" ? "Usar otra cuenta" : "Iniciar sesión"}<SymbolIcon name="arrow" />
+                {status === "forbidden" ? "Usar otra cuenta" : status === "closeExpired" ? "Volver al acceso" : "Iniciar sesión"}<SymbolIcon name="arrow" />
               </button>
               {status === "failed" && <button type="button" onClick={retry}>Reintentar</button>}
             </div>

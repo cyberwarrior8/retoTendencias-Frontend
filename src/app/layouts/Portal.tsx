@@ -113,8 +113,8 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
         <button onClick={() => leave("logout")}><SymbolIcon name="exit" />Cerrar sesión</button>
         </div>
       </header>
-      {leaving && <Dialog title="Tienes cambios sin guardar" close={() => confirmExit(undefined)}>
-        <p>Si sales, se perderán.</p>
+      {leaving && <Dialog title={warning ? "Antes de salir" : "Tienes cambios sin guardar"} close={() => confirmExit(undefined)}>
+        <p>{warning ?? "Si sales, se perderán."}</p>
         <div className="actions">
           <button type="button" onClick={() => confirmExit(undefined)}>Seguir editando</button>
           <button type="button" className="danger" onClick={leaving === "logout" ? logout : changeAccount}>

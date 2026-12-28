@@ -1,31 +1,34 @@
 import type { User } from "oidc-client-ts";
-import { ApiError, createClient } from "../api/client";
+import { currentTheme, theme } from "../theme/preference";
+import { createClient } from "../api/client";
 
 export type Entry = "plataforma" | "institucion";
 export type CloseSignal = "closing" | "failed" | "closed";
-export type Ticket = { token: string; expires: number; sid?: string };
+export type Ticket = { token: string; sid?: string };
 
 const key = "pacc.cierre";
-const marker = /\|pacc:cierre-(plataforma|institucion)$/;
+const marker = /\|pacc:cierre-(plataforma|institucion)-(light|dark|system)$/;
 
 export function ticket(user: User): Ticket {
-  return { token: user.access_token, expires: user.expires_at ?? 0, sid: user.profile.sid };
+  return { token: user.access_token, sid: user.profile.sid };
 }
 
 // La marca impide restaurar la vista después de un fallo de red o una recarga.
 // No contiene credenciales ni permite elegir qué sesión terminar en el servidor.
 export function rememberExit(entry: Entry) {
+  const value = entry + "-" + currentTheme();
   try {
-    sessionStorage.setItem(key, entry);
+    sessionStorage.setItem(key, value);
   } catch {
-    window.name = window.name.replace(marker, "") + "|pacc:cierre-" + entry;
+    window.name = window.name.replace(marker, "") + "|pacc:cierre-" + value;
   }
 }
 
-export function pendingExit(): Entry | undefined {
-  let entry = marker.exec(window.name)?.[1];
-  try { entry ??= sessionStorage.getItem(key) ?? undefined; } catch { /* Usar la marca de la pestaña. */ }
-  if (entry === "plataforma" || entry === "institucion") return entry;
+export function pendingExit() {
+  let found = marker.exec(window.name);
+  try { found ??= marker.exec("|pacc:cierre-" + sessionStorage.getItem(key)); } catch { /* Usar la marca de la pestaña. */ }
+  const entry = found?.[1];
+  if (entry === "plataforma" || entry === "institucion") return { entry: entry as Entry, theme: theme(found?.[2]) };
 }
 
 export function clearExit() {
@@ -51,10 +54,7 @@ export function followExit(sid: string | undefined, notify: (signal: CloseSignal
 
 export async function confirmExit(base: string, current: Ticket, signal: AbortSignal) {
   const request = createClient(base, current.token, signal, () => {});
-  try {
-    await request("sesion/cerrar", () => undefined, { method: "POST", expectedStatus: 204, signal: AbortSignal.timeout(15_000) });
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 401 && current.expires * 1000 <= Date.now()) return;
-    throw error;
-  }
+  await request("sesion/cerrar", () => undefined, {
+    method: "POST", expectedStatus: 204, signal: AbortSignal.timeout(15_000),
+  });
 }

@@ -155,6 +155,9 @@ test("reintenta una lectura, mantiene fechas y bloquea el reenvío durante la re
   await page.getByRole("button", { name: "Crear periodo" }).click();
   await expect(page.getByRole("alert")).toContainText("No se pudo actualizar");
   await expect(page.getByRole("button", { name: "Crear periodo" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Tienes cambios sin guardar");
+  await page.getByRole("button", { name: "Seguir editando" }).click();
   await page.getByRole("button", { name: "Reintentar consulta" }).click();
   await expect(from).toHaveValue(fiscal + "-01-01");
   await expect(to).toHaveValue(fiscal + "-03-31");
