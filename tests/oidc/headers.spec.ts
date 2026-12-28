@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type Dialog, type Page, type TestInfo } from "@playwright/test";
 import { access, appearance } from "./support";
 
 const endpoint = "**/api/v1/requerimientos";
@@ -72,7 +72,7 @@ test.describe("Cabeceras en una base desechable", () => {
     });
     const area = ui.select("Área");
     const year = ui.select("Ejercicio fiscal");
-    const window = ui.select("Periodo");
+    const period = ui.select("Periodo");
     await ui.button("Nuevo requerimiento").click();
     await expect(year).toHaveValue("");
     await area.selectOption("15");
@@ -80,13 +80,28 @@ test.describe("Cabeceras en una base desechable", () => {
     await ui.button("Nuevo requerimiento").click();
     await expect(area).toHaveValue("15");
     await year.selectOption("991");
-    await window.selectOption("992");
-    await window.selectOption("");
-    await window.selectOption("992");
+    await period.selectOption("992");
+    await period.selectOption("");
+    await period.selectOption("992");
     await ui.button("Guardar para después").click();
     await ui.button("Nuevo requerimiento").click();
     await expect(area).toHaveValue("15");
-    await expect(window).toHaveValue("992");
+    await expect(period).toHaveValue("992");
+    await year.selectOption({ index: 1 });
+    await period.selectOption({ index: 1 });
+    await expect(area).toHaveValue("15");
+    await year.selectOption("991");
+    await period.selectOption("992");
+    const unexpected: string[] = [];
+    const record = async (dialog: Dialog) => {
+      unexpected.push(dialog.message());
+      await dialog.dismiss();
+    };
+    page.on("dialog", record);
+    await ui.button("Volver a borradores").click();
+    page.off("dialog", record);
+    expect(unexpected).toEqual([]);
+    await ui.button("Nuevo requerimiento").click();
     await ui.button("Eliminar copia de esta sesión").click();
     page.once("dialog", prompt => prompt.accept());
     await ui.button("Volver a borradores").click();

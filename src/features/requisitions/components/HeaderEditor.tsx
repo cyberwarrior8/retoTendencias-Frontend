@@ -42,7 +42,7 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
   const related = useRelatedCopies("cabecera", source?.requerimientoId, source?.revision);
   const active = useFormDraft(["cabecera", source?.requerimientoId, source ? null : scope(draft)], source?.revision);
   const [edits, remember] = useState(() => new Map<string, Edition>());
-  const [entry, enter] = useState(draft);
+  const [entry, enter] = useState(() => initial(options, period));
   const [partial, move] = useState<FormDraft>();
   // Solo trasladar una copia incompleta al completar un periodo que aún no tiene copia.
   // La papelera siempre quita únicamente el contenido mostrado.
@@ -257,7 +257,7 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
             const prior = edits.get(target);
             const assigning = !draft.periodoId && (!draft.ejercicioId || draft.ejercicioId === next.ejercicioId)
               && !saved && !prior;
-            const base = active.saved ?? (draft.periodoId ? original : entry);
+            const base = active.saved ?? entry;
             const modified = fields.some(key => key !== "ejercicioId" && key !== "periodoId" && draft[key] !== base[key]);
             const parked = new Map(edits);
             parked.delete(target);
@@ -267,7 +267,9 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
             // Conserva la procedencia al pasar de un borrador sin año a su año y luego al periodo.
             move(prior?.partial ?? (assigning ? active.saved ? active : partial : undefined));
             const incoming = resume(next, prior?.data ?? saved);
-            enter(prior?.entry ?? incoming);
+            // Un área heredada al cambiar de ejercicio no es una edición de ese ejercicio.
+            // Si se quita una copia, la referencia vuelve a ser la cabecera vacía.
+            enter(prior?.entry ?? (saved ? original : assigning ? entry : incoming));
             setDraft(incoming);
           } else setDraft(next);
           fail(undefined);
