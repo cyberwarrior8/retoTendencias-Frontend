@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { reviewStates } from "../../requisitions";
 import type { Preview } from "../api/consolidation";
@@ -11,6 +11,10 @@ export function PlanPreview({ preview, year, children }: Props) {
   const [department, selectDepartment] = useState("");
   const [state, selectState] = useState("");
   const { requerimientos: rows, moneda } = preview;
+  useEffect(() => {
+    if (department && !rows.some(row => row.departamentoId === department)) selectDepartment("");
+    if (state && !rows.some(row => row.estado === state)) selectState("");
+  }, [rows, department, state]);
   const total = summarize(rows);
   const visible = rows.filter(row => (!department || row.departamentoId === department) &&
     (!state || row.estado === state));

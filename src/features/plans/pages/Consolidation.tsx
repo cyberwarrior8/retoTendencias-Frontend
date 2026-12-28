@@ -32,6 +32,9 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
   const [busy, setBusy] = useState("Consultando ejercicios…");
   const [error, setError] = useState("");
   const request = useRef<AbortController | null>(null);
+  const outcome = useRef<HTMLDivElement>(null);
+  const problem = useRef<HTMLParagraphElement>(null);
+  const focusResult = useRef(false);
   const pending = !!batch && !result?.version && result?.estado !== "fallido";
   const selected = periods.find(p => p.periodoId === period);
   const eligible = preview?.requerimientos.some(row => row.elegible);
@@ -41,6 +44,14 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
     warn(pending ? "Hay un corte pendiente de verificación. Conserva la referencia antes de salir. ¿Salir?" : null);
     return () => warn(null);
   }, [pending, warn]);
+
+  useEffect(() => {
+    if (!busy && focusResult.current) {
+      focusResult.current = false;
+      if (error || result?.estado === "fallido") problem.current?.focus();
+      else if (!result?.version) outcome.current?.focus();
+    }
+  }, [busy, error, result]);
 
   function begin(message: string) {
     request.current?.abort();
@@ -52,12 +63,15 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
 
   async function choose(nextYear?: string, nextPeriod?: string) {
     const signal = begin("Consultando periodos y elegibilidad…");
-    setPreview(undefined);
+    const samePeriod = !!preview && nextYear === year && nextPeriod === period;
     setBatch(undefined);
     setResult(undefined);
-    setPeriods([]);
-    setPeriod("");
-    setYear(nextYear ?? "");
+    if (!samePeriod) {
+      setPreview(undefined);
+      setPeriods([]);
+      setPeriod("");
+      setYear(nextYear ?? "");
+    }
     try {
       const service = calendar(api, session, signal);
       const entries = await service.years();
@@ -65,6 +79,9 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
       setYears(entries);
       const fiscal = nextYear ? entries.find(row => row.ejercicioId === nextYear) : entries[0];
       if (!fiscal) {
+        setPreview(undefined);
+        setPeriods([]);
+        setPeriod("");
         setYear("");
         return;
       }
@@ -73,12 +90,19 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
       if (signal.aborted) return;
       setPeriods(rows);
       const pick = nextPeriod ? rows.find(row => row.periodoId === nextPeriod) : rows[0];
-      if (!pick) return;
+      if (!pick) {
+        setPreview(undefined);
+        setPeriod("");
+        return;
+      }
       setPeriod(pick.periodoId);
       const data = await consolidation(api, pick, signal).preview();
       if (!signal.aborted) setPreview(data);
     } catch {
-      if (!signal.aborted) setError("No se pudo consultar el periodo. Vuelve a actualizar la elegibilidad.");
+      if (!signal.aborted) {
+        setPreview(undefined);
+        setError("No se pudo consultar el periodo. Vuelve a actualizar la elegibilidad.");
+      }
     } finally {
       if (!signal.aborted) setBusy("");
     }
@@ -98,6 +122,7 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
       referenciaOperacion: crypto.randomUUID(), ejercicioId: preview.ejercicioId, revisionEsperada: preview.revisionPeriodo,
     } : batch;
     if (!data) return;
+    focusResult.current = true;
     const signal = begin(kind === "check" || kind === "read" ? "Verificando el resultado…" : "Generando la versión…");
     if (kind === "retry" && !result?.version) setResult(undefined);
     setBatch(data);
@@ -164,11 +189,11 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
       </div>
       {!busy && !error && !period && <p>Selecciona un ejercicio con un periodo disponible.</p>}
       {batch && <p>Referencia de operación {batch.referenciaOperacion}</p>}
-      <div role="status">{busy || (result?.version ? "Versión confirmada." :
+      <div ref={outcome} tabIndex={-1} role="status">{busy || (result?.version ? "Versión confirmada." :
         result?.estado === "en_proceso" ? "El corte sigue en proceso." :
         result?.estado === "sin_confirmar" ? "El corte aún no se ha confirmado." : "")}</div>
-      {error && <p role="alert">{error}</p>}
-      {result?.estado === "fallido" && <p role="alert">El corte falló. {failures[result.codigoError ?? ""] ??
+      {error && <p ref={problem} tabIndex={-1} role="alert">{error}</p>}
+      {result?.estado === "fallido" && <p ref={problem} tabIndex={-1} role="alert">El corte falló. {failures[result.codigoError ?? ""] ??
         "Revisa el diagnóstico con el administrador."} ({result.codigoError})</p>}
       <div className="plan-buttons">
         {pending && <button disabled={!!busy} onClick={() => void execute("check")}>Consultar resultado</button>}
@@ -180,7 +205,7 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
     </section>
     {result?.version && selected ? <PlanSnapshot plan={result.version} year={selected.anio}
       estimate={preview && summarize(preview.requerimientos).amount} /> :
-      selected && preview && <PlanPreview preview={preview} year={selected.anio}>
+      selected && preview && <PlanPreview key={period} preview={preview} year={selected.anio}>
         {!ready && <p>El corte requiere un periodo abierto o cerrado con aprobaciones de Presupuesto.</p>}
         {!batch && <button className="primary" disabled={!!busy || !ready} onClick={() => void execute("new")}>
           Generar consolidado

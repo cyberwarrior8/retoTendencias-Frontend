@@ -22,6 +22,14 @@ test("recupera el resultado del corte y concilia cada aporte sin repetir la vers
   await preview.getByRole("button", { name: "Limpiar filtros" }).click();
   await preview.getByLabel("Departamento").selectOption("11");
   await expect(preview.getByRole("status")).toContainText("30.03 DOP");
+  await preview.getByLabel("Departamento").focus();
+  const sync = page.waitForResponse(r => r.url().endsWith("/consolidaciones/elegibilidad"));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await sync;
+  await expect(page.getByText("Actualizar elegibilidad")).toBeEnabled();
+  await expect(preview.getByLabel("Departamento")).toBeFocused();
+  await expect(preview.getByLabel("Departamento")).toHaveValue("11");
+  await expect(preview.getByRole("status")).toContainText("30.03 DOP");
   await expect(preview.locator(".plan-metrics dd").first()).toHaveText("50.06 DOP");
   await page.setViewportSize({ width: 320, height: 740 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -91,6 +99,7 @@ test("una ejecución en curso o con origen contradictorio no se presenta como ve
   await access(page, "admin-a", "ADMIN_A");
   const preview = page.getByRole("region", { name: "Vista previa" });
   await expect(preview.locator(".plan-metrics dd")).toHaveText(["50.06 DOP", "2 de 3", "1", "6"]);
+  await page.setViewportSize({ width: 320, height: 740 });
   let attempt: Record<string, unknown>;
   let polls = 0;
   let release!: () => void;
@@ -113,10 +122,15 @@ test("una ejecución en curso o con origen contradictorio no se presenta como ve
     } });
   });
   await page.getByText("Generar consolidado").click();
-  await expect(page.getByText("El corte sigue en proceso.")).toBeVisible();
+  await expect(page.getByText("El corte sigue en proceso.")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByText("Consultar resultado")).toBeFocused();
   await expect(page.getByText("Actualizar elegibilidad")).toBeDisabled();
   await page.getByText("Consultar resultado").click();
   await expect(page.getByRole("alert")).toContainText("datos incompatibles");
+  await expect(page.getByRole("alert")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByText("Reintentar con la misma referencia")).toBeFocused();
   await expect(page.getByRole("region", { name: "Versión consolidada" })).toHaveCount(0);
   await expect(page.getByText("Actualizar elegibilidad")).toBeEnabled();
 

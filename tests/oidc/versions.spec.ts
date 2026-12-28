@@ -35,6 +35,19 @@ test.describe("FE-05-04 · vigencia del plan", () => {
     await expect(publication(page)).toContainText(process.env.PACC_PUBLICATION!);
     await expect(record(page)).toContainText("Versión " + v2 + " · Consolidada · Revisión 1");
     await expect(button(page, "Aprobar versión")).toHaveCount(0);
+    const result = page.getByRole("region", { name: "Versión consolidada" });
+    await result.getByLabel("Trimestre").selectOption("1");
+    await result.getByLabel("Rubro").selectOption("Taller");
+    const summary = result.locator("details summary").first();
+    await summary.click();
+    const sync = page.waitForResponse(r => r.url().endsWith("/versiones/" + v2));
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await sync;
+    await expect(button(page, "Actualizar versiones")).toBeEnabled();
+    await expect(result.getByLabel("Trimestre")).toHaveValue("1");
+    await expect(result.getByLabel("Rubro")).toHaveValue("Taller");
+    await expect(summary).toBeFocused();
+    await expect(result.locator("details[open]")).toHaveCount(1);
     await button(page, "Comparar con la versión " + v2).click();
     const diff = page.getByRole("region", { name: "Diferencias del plan" });
     await expect(diff).toContainText("2 grupos con diferencias · 2 aportes con diferencias");
@@ -46,6 +59,7 @@ test.describe("FE-05-04 · vigencia del plan", () => {
     await expect(diff).toContainText("Cambió la procedencia");
     await check(page, info, "comparacion");
     await button(page, "Ver versión " + v1).click();
+    await expect(result.getByLabel("Rubro")).toHaveValue("");
     await button(page, "Recuperar versión").click();
     await button(page, "Confirmar recuperación").click();
     const reason = page.getByRole("textbox", { name: "Motivo obligatorio" });
