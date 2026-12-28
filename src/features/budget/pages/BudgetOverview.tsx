@@ -2,7 +2,7 @@ import { Badge } from "../../../shared/ui";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
-import { readSession } from "../../../shared/api/contract/session";
+import { readSession, sameAccess } from "../../../shared/api/contract/session";
 import { budget, type BudgetService, type Department, type Filters, type Options, type Year } from "../api/budget";
 import { ClassificationEditor } from "../components/ClassificationEditor";
 import { Classifiers } from "../components/Classifiers";
@@ -46,10 +46,7 @@ export function BudgetOverview({ refreshAccess }: { refreshAccess: () => void })
     const latest = await api("sesion", value => readSession(value, session.sujeto), {
       signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
     });
-    if (latest.tenantId !== session.tenantId || latest.departamentoId !== session.departamentoId ||
-        latest.institucion !== session.institucion || latest.rol !== session.rol ||
-        latest.permisos.length !== session.permisos.length ||
-        latest.permisos.some(permission => !session.permisos.includes(permission))) {
+    if (!sameAccess(session, latest)) {
       if (!signal.aborted) refreshAccess();
       return;
     }

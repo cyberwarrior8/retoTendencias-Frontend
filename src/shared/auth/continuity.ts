@@ -1,6 +1,6 @@
 import type { User, UserManager } from "oidc-client-ts";
 import { createClient, type AccessFailure } from "../api/client";
-import { readSession, type Session } from "../api/contract/session";
+import { readSession, sameAccess, type Session } from "../api/contract/session";
 import { candidate } from "./identity";
 
 const minute = 60_000;
@@ -22,14 +22,6 @@ function timing(fresh: boolean) {
       return { start: pair[0], last: pair[1] };
   }
   return { start: now, last: now };
-}
-
-export function sameAccess(before: Session, after: Session) {
-  const sorted = [...after.permisos].sort();
-  return before.sujeto === after.sujeto && before.tenantId === after.tenantId &&
-    before.departamentoId === after.departamentoId && before.rol === after.rol &&
-    before.permisos.length === after.permisos.length &&
-    [...before.permisos].sort().every((permission, i) => permission === sorted[i]);
 }
 
 type Options = {

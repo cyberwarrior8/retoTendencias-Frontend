@@ -265,6 +265,32 @@ test.describe("Detalle y envío en base desechable", () => {
     });
   }
 
+  test("al cambiar solo el nombre institucional conserva el detalle y guarda una sola vez", async ({ page }) => {
+    await page.clock.install();
+    await planner(page);
+    await draft(page);
+    await add(page);
+    const field = page.getByLabel("Cantidad T1");
+    await field.fill("7");
+    const label = "Institución A renovada";
+    await page.route("**/api/v1/sesion", async route => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...await response.json(), institucion: label } });
+    });
+    let writes = 0;
+    page.on("request", r => {
+      if (r.method() === "PUT" && r.url().endsWith("/lineas")) writes++;
+    });
+    await page.clock.fastForward(241_000);
+    await expect(page.locator("header")).toContainText(label);
+    await expect(field).toHaveValue("7");
+    expect(writes).toBe(0);
+    await button(page, "Guardar detalle").click();
+    await expect(page.getByRole("main").getByText(/Detalle guardado/)).toBeVisible();
+    await expect(field).toHaveValue("7.0000");
+    expect(writes).toBe(1);
+  });
+
   test("ESC-012/014 · insumo inactivo al guardar y suspensión en otra sesión", async ({ page, browser }, info) => {
     await planner(page);
     await draft(page);

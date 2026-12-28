@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { User, UserManager } from "oidc-client-ts";
 import { candidate } from "../../src/shared/auth/identity";
-import { continuity, sameAccess, type Reminder } from "../../src/shared/auth/continuity";
+import { sameAccess } from "../../src/shared/api/contract/session";
+import { continuity, type Reminder } from "../../src/shared/auth/continuity";
 import { createClient } from "../../src/shared/api/client";
 
 vi.mock("../../src/shared/auth/identity", () => ({ candidate: vi.fn() }));
@@ -47,6 +48,7 @@ function start(fresh = true, seconds = 240) {
 
 it("conserva el ámbito solo si coincide el conjunto de permisos y el perfil completo", () => {
   expect(sameAccess(session, { ...session, permisos: [...session.permisos].reverse() })).toBe(true);
+  expect(sameAccess(session, { ...session, institucion: "Nuevo nombre" })).toBe(true);
   for (const change of [{ sujeto: "b" }, { tenantId: "202" }, { rol: "otro" }, { departamentoId: "22" },
     { permisos: ["sesion.consultar"] }, { permisos: ["sesion.consultar", "otro"] }])
     expect(sameAccess(session, { ...session, ...change })).toBe(false);

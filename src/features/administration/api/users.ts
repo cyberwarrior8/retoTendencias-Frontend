@@ -1,7 +1,7 @@
 import type { ApiClient } from "../../../shared/api/client";
 import { id } from "../../../shared/api/contract/id";
 import type { components } from "../../../shared/api/contract/openapi";
-import { readSession, type Session } from "../../../shared/api/contract/session";
+import { readSession, sameAccess, type Session } from "../../../shared/api/contract/session";
 import { readNode } from "./organization";
 import { readPreview, type Confirmation } from "./temporary";
 import { numberLiteral, parseExact } from "./parameters";
@@ -84,10 +84,7 @@ export function usersService(api: ApiClient, session: Session, lifetime: AbortSi
 
   async function load(changed?: Account): Promise<Snapshot | null> {
     const latest = await api("sesion", value => readSession(value, session.sujeto), { signal: options().signal });
-    if (latest.tenantId !== session.tenantId || latest.departamentoId !== session.departamentoId ||
-        latest.rol !== session.rol || latest.institucion !== session.institucion ||
-        latest.permisos.length !== session.permisos.length ||
-        latest.permisos.some(permission => !session.permisos.includes(permission))) return null;
+    if (!sameAccess(session, latest)) return null;
 
     const [users, roles, branches] = await Promise.all([
       api(route, list(read), options()), api("roles", list(readRole), options()), departments(),

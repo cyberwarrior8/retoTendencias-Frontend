@@ -1,6 +1,6 @@
 import { SymbolIcon } from "../../../shared/ui/Symbol";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { readSession } from "../../../shared/api/contract/session";
+import { readSession, sameAccess } from "../../../shared/api/contract/session";
 import { usePortal } from "../../../shared/auth/context";
 import { canWrite, headers, type Header, type Options } from "../api/headers";
 import { canViewQueue, detailService } from "../api/lines";
@@ -23,10 +23,7 @@ function useAccess(refreshAccess: () => void) {
       signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(15_000)]),
     });
     if (lifetime.signal.aborted) return false;
-    if (latest.tenantId !== session.tenantId || latest.departamentoId !== session.departamentoId ||
-        latest.institucion !== session.institucion || latest.rol !== session.rol ||
-        latest.permisos.length !== session.permisos.length ||
-        latest.permisos.some(permission => !session.permisos.includes(permission))) {
+    if (!sameAccess(session, latest)) {
       refreshAccess();
       return false;
     }

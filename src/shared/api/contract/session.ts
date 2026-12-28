@@ -36,3 +36,12 @@ export function readSession(value: unknown, subject: string): Session {
     permisos: data.permisos,
   };
 }
+
+// El nombre es descriptivo. El alcance depende de los identificadores y de la autorización completa.
+export function sameAccess(before: Session, after: Session) {
+  const sorted = [...after.permisos].sort();
+  return before.sujeto === after.sujeto && before.tenantId === after.tenantId &&
+    before.departamentoId === after.departamentoId && before.rol === after.rol &&
+    before.permisos.length === after.permisos.length &&
+    [...before.permisos].sort().every((permission, i) => permission === sorted[i]);
+}

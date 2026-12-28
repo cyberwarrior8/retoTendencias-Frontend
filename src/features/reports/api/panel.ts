@@ -1,6 +1,6 @@
 import { ApiError, type ApiClient } from "../../../shared/api/client";
 import { parseExact } from "../../../shared/api/contract/numbers";
-import { readSession, type Session } from "../../../shared/api/contract/session";
+import { readSession, sameAccess, type Session } from "../../../shared/api/contract/session";
 import { reportScope } from "../../../shared/auth/reports";
 import { check, query, readOptions, readPanel, selection, type Filters, type Options } from "../model/panel";
 
@@ -13,8 +13,7 @@ export function reporting(api: ApiClient, session: Session) {
   return {
     async verify(signal: AbortSignal) {
       const now = await api("sesion", raw => readSession(raw, session.sujeto), settings(signal));
-      return now.tenantId === session.tenantId && now.institucion === session.institucion &&
-        now.rol === session.rol && now.departamentoId === scope && now.permisos.includes("reportes.consultar");
+      return sameAccess(session, now);
     },
     options: (signal: AbortSignal) =>
       api("reportes/opciones", raw => readOptions(raw, scope), settings(signal)),
