@@ -69,7 +69,7 @@ test.describe("FE-06-01 · CU-050", () => {
     expect(writes).toEqual([]);
   });
 
-  test("ESC-031 · dos compradores llegan a un único expediente y una sola solicitud", async ({ page, browser, baseURL }, info) => {
+  test("ESC-031 · dos compradores conservan un único expediente con LPI", async ({ page, browser, baseURL }, info) => {
     const context = await browser.newContext({ baseURL });
     const other = await context.newPage();
     try {
@@ -79,7 +79,7 @@ test.describe("FE-06-01 · CU-050", () => {
       await expect(line(page)).toContainText("3 orígenes");
       await check(page, info, "lineas");
       await choose(other, "CP");
-      await choose(page, "CM");
+      await choose(page, "LPI");
       const bodies: string[] = [];
       await page.route(open, async route => {
         if (route.request().method() !== "POST") return route.continue();
@@ -105,7 +105,7 @@ test.describe("FE-06-01 · CU-050", () => {
       await button(other, "Confirmar creación").click();
       expect((await conflict).status()).toBe(409);
       await expect(other.getByRole("alert")).toContainText("Otro proceso");
-      await expect(file(other)).toContainText("Modalidad CM - Compra Menor");
+      await expect(file(other)).toContainText("Modalidad LPI - Licitación Pública Internacional");
       await expect(file(other)).toContainText(JSON.parse(bodies[0]).referenciaOperacion);
       await check(other, info, "conflicto");
 
@@ -130,7 +130,7 @@ test.describe("FE-06-01 · CU-050", () => {
       await expect(button(other, "Generar solicitud")).toHaveCount(0);
       await page.reload();
       await line(page).getByRole("button", { name: /^Ver expediente/ }).click();
-      await expect(file(page)).toContainText("Modalidad CM - Compra Menor");
+      await expect(file(page)).toContainText("Modalidad LPI - Licitación Pública Internacional");
       await button(page, number).click();
       await expect(page.getByRole("status")).toContainText("verificada en el expediente");
       await expect(file(page)).toContainText("12.52 DOP");
