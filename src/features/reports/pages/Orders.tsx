@@ -129,7 +129,7 @@ export function Orders({ refreshAccess }: { refreshAccess: () => void }) {
     <div>
       <h2>{session.institucion}</h2>
       <small>{session.departamentoId ? "Departamento " + session.departamentoId : "Consulta institucional"}
-        </small><small>El trimestre corresponde a la fecha del documento. Los proyectos provienen del plan y pueden compartir documentos.</small>
+        </small>
       {!remembered && <p role="alert">Falta espacio para recordar la selección al recargar esta pestaña.</p>}
     </div>
     {options && filters && <PanelFilters copy={copy} options={options} filters={filters} busy={busy}

@@ -46,7 +46,7 @@ export function Hierarchy({ tree, selected, select, history, toggle, disabled }:
     }}>
       <label htmlFor="record">Buscar nivel</label>
       <div>
-        <input id="record" placeholder="Código, nombre o ID" value={query} required aria-invalid={missing}
+        <input id="record" placeholder="Ej. D1" aria-description="Código, nombre o ID" value={query} required aria-invalid={missing}
           onChange={event => { search(event.target.value); show(undefined); }} />
         <button>Buscar</button>
         <SaveQuery name="búsqueda de niveles" draft={copy} fields={{ texto: query }} />

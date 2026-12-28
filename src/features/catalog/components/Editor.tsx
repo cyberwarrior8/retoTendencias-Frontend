@@ -1,3 +1,4 @@
+import { FileInput } from "../../../shared/ui/FileInput";
 import { SaveForLater, textFields, type FormDraft } from "../../../shared/ui/FormDraft";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useActiveReferences, type LoadReferences } from "./useActiveReferences";
@@ -78,11 +79,11 @@ export function Editor({ copy, mode, loadReferences, date, locked, cancel, send 
     <fieldset disabled={locked}>
       <legend>{item ? "Editar revisión " + item.revision : mode === "new" ? "Nuevo insumo" : "Importar catálogo"}</legend>
       {mode === "import" ? <>
-        <p>PACC-CAT-V1 en CSV UTF-8 o XLSX con hoja Insumos. Hasta 5 000 filas y 5 MB.
-          Si hay errores se rechaza todo el archivo.</p>
+        <p>Un error impide importar el archivo completo.</p>
         <p><a href={"data:text/csv;charset=utf-8," + encodeURIComponent(template)} download="PACC-CAT-V1.csv">
           Descargar ejemplo CSV</a></p>
-        <label>Archivo CSV o XLSX<input required type="file" name="archivo" accept=".csv,.xlsx" /></label>
+        <label>Archivo CSV o XLSX<FileInput required name="archivo" accept=".csv,.xlsx"
+          hint="PACC-CAT-V1 en CSV UTF-8 o XLSX con hoja Insumos. Hasta 5 000 filas y 5 MB" /></label>
       </> : <div className="catalog-fields">
         <label>Código del insumo<input name="codigo" data-initial={baseline.codigo} placeholder="Ej. INS-0002" defaultValue={item?.codigo ?? fields?.codigo} required readOnly={!!item}
           pattern="[A-Z0-9_\-]{2,32}" title="De 2 a 32 letras mayúsculas, dígitos, guion o guion bajo" /></label>

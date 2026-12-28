@@ -484,6 +484,14 @@ thead tr:first-child th:nth-child(-n + 2) {
 .request-search input { width: 100%; padding-inline-start: 40px; }
 .request-tools select { width: auto; margin: 0; }
 .request-tools span { margin-left: auto; }
+.calculation > summary {
+  min-height: 44px;
+  width: fit-content;
+  padding-block: 12px;
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 500;
+}
 .requests caption { font-weight: 600; color: var(--ink); }
 .requests .link { font-weight: 600; min-height: 44px; }
 .requests .link:hover { text-decoration: underline; background: transparent; }

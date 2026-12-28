@@ -72,12 +72,13 @@ export function LimitEditor({ row, year, level, scope, refresh, label }: {
     {open && <Dialog title={action + " " + level} close={close}>
       <p>{scope}<small>Ejercicio {year.anio}</small></p>
       {row.monto && row.disponible && <><p>Techo actual {money(row.monto)} {row.moneda}</p><p>Disponible {money(row.disponible)} {row.moneda}</p></>}
-      {row.nivel === "PARTICIPACION" && <p>El importe se descuenta del reparto del departamento y del proyecto.
-        Para retirar la participación sin reservas, guarda 0.00.</p>}
       <form onSubmit={e => { e.preventDefault(); void save(e.currentTarget); }}>
         <fieldset className="budget-editor" disabled={busy}>
-          <label>Monto del techo ({row.moneda})<input required inputMode="decimal" placeholder="0.00" name="monto" readOnly={stale}
+          <label>Monto del techo ({row.moneda})<input required inputMode="decimal" placeholder={row.nivel === "PARTICIPACION" && row.techoId
+              ? "0.00 para retirar" : "0.00"} name="monto" readOnly={stale}
             value={amount} onChange={event => setAmount(event.target.value)} /></label>
+          {row.nivel === "PARTICIPACION" && row.techoId && /^0([.,]0{1,2})?$/.test(amount.trim()) &&
+            <p role="status">Se retirará la participación si no tiene reservas.</p>}
           {error && <p role="alert">{error}</p>}
           <div className="actions">
             <button type="button" onClick={close}>{stale ? "Cerrar y actualizar" : "Cancelar"}</button>

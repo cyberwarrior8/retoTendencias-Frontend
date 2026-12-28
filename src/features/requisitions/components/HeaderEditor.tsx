@@ -218,8 +218,6 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
     </div>
     {source && <Summary row={source} />}
     {correction && <p>Guardar la cabecera deja la solicitud en Observado. Confirma la corrección desde el expediente.</p>}
-    <p>{source ? "El ejercicio, el periodo y el departamento se conservan al editar."
-      : "El ejercicio, el periodo y el departamento son obligatorios."} Completa los demás campos antes de enviar a revisión.</p>
     {unavailable && !issue && <p className="error">El periodo ya no admite captura. Puedes consultar la cabecera.</p>}
     {!source && !refs.periodos.length && <p>No hay periodos abiertos dentro del plazo fiscal.</p>}
     {!source && !refs.departamentos.length && <p>No hay un departamento disponible para tu cuenta.</p>}

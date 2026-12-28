@@ -1,4 +1,5 @@
 import { useRelatedCopies } from "./relatedCopies";
+import { FileInput } from "../../../shared/ui/FileInput";
 import { SaveForLater, useFormDraft } from "../../../shared/ui/FormDraft";
 import { requestContext } from "../../../shared/references";
 import { RequestRefs } from "../../../shared/ui/References";
@@ -164,9 +165,9 @@ export function ImportEditor({ blocked, source, service, verify, warn, detailWar
     </> : <><small>{requestContext(header)}</small><RequestRefs row={header} /></>
       : <Summary row={header} />}
     {choosing && <>
-      <p>Plantilla académica {template}. Hasta 5 000 filas y 5 000 000 bytes. Se conserva el ejercicio {header.anio} del borrador.</p>
       <details>
         <summary>Descargar ejemplos y revisar el formato</summary>
+        <p>Se conserva el ejercicio {header.anio} del borrador.</p>
         <p>Adapta la fila de ejemplo al catálogo vigente. No incluyas importes calculados ni el año del libro de origen.</p>
         <p>CSV en UTF-8 con comas y encabezado exacto. XLSX con hoja Lineas y códigos como texto.
           Puedes indicar la versión por fila o en la hoja Control y omitir la primera columna.
@@ -189,7 +190,8 @@ export function ImportEditor({ blocked, source, service, verify, warn, detailWar
             </WrappedSelect>
           </label>
           <label>Archivo
-            <input type="file" key={format} accept={"." + format}
+            <FileInput key={format} accept={"." + format} selected={upload?.file}
+              hint={template + " hasta 5 000 filas y 5 MB"}
               onChange={e => select(e.target.files?.[0])} />
           </label>
         </div>
@@ -205,7 +207,7 @@ export function ImportEditor({ blocked, source, service, verify, warn, detailWar
         </button>
       </details>}
     </>}
-    {upload && <small>Archivo {upload.file.name} ({fileSize(upload.file.size)})</small>}
+    {upload && !choosing && <small>Archivo {upload.file.name} ({fileSize(upload.file.size)})</small>}
     {reference && <small>Referencia {reference}</small>}
     {busy && <p role="status">{busy}</p>}
     {!busy && (issue || status) && <p ref={feedback} role={issue ? "alert" : "status"}

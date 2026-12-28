@@ -249,7 +249,7 @@ test("asigna, edita y retira el acceso de una cuenta pendiente sin emitir otra c
   await button("Actualizar").click();
   await refreshed;
   await button("Editar rol y permisos").click();
-  await expect(page.getByRole("status").filter({ hasText: "La matriz cambió" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Los permisos disponibles cambiaron" })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Consultar requerimientos" })).toBeChecked();
   await expect(page.getByRole("checkbox", { name: "Editar requerimientos" })).toHaveCount(0);
   await page.route("**/api/v1/usuarios/*/acceso-inicial", route =>

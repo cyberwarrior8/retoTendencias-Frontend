@@ -59,7 +59,7 @@ test("paso 1 · confirmar sin repetir el PUT y recuperar dos versiones", async (
 
   await button(page, "Adjuntar documento").click();
   await choose(page, "Nota.txt", Buffer.from("a"));
-  await expect(page.getByText("Se conserva Nota.txt (1 byte)")).toBeVisible();
+  await expect(page.locator(".file-input bdi")).toHaveText("Nota.txt (1 byte)");
   await choose(page, "Acta 1.pdf", original);
   await button(page, "Subir archivo").click();
   await expect(page.getByRole("alert")).toContainText("PDF");

@@ -27,7 +27,8 @@ async function start(page: Page) {
   await expect(page.getByRole("status")).toContainText("Revisión 1");
   await button(page, "Detalle trimestral").click();
   await button(page, "Importar líneas").click();
-  await expect(page.getByText(/Plantilla académica PACC-REQ-V1/)).toBeVisible();
+  await expect(file(page)).toHaveAccessibleDescription(/PACC-REQ-V1.*5 000 filas/);
+  await expect(page.locator(".file-input bdi")).toHaveText(/PACC-REQ-V1/);
 }
 
 async function submit(page: Page) {

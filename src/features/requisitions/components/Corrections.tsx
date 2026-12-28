@@ -61,7 +61,7 @@ export function Corrections({ returnToQueue, lifetime, verify, warn, close }: Pr
       <h2 tabIndex={-1} ref={heading}>Correcciones</h2>
       <button onClick={close}>Volver a borradores</button>
     </div>
-    <p>{titleOf(session.departamento, "Mi departamento")}. Consulta las observaciones, las respuestas y los rechazos.</p>
+    <p>{titleOf(session.departamento, "Mi departamento")}</p>
     <div className="toolbar">
       <label>Estado de la solicitud
         <WrappedSelect value={filter} onChange={e => choose(e.target.value)}>

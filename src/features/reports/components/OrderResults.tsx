@@ -55,8 +55,11 @@ export function Totals({ data }: { data: Report }) {
       {(Object.keys(stages) as Stage[]).map(k => <div key={k}><dt>{stages[k]}</dt>
         <dd>{data.totals[k]} {data.period.moneda}</dd></div>)}
     </dl>
-    <small>Importes de todas las páginas. Cada etapa se cuenta por separado. Compara los pagos con la ejecución del panel
-      cuando coincidan el corte, el periodo, el departamento y el trimestre, sin otros filtros.</small>
+    <details className="calculation">
+      <summary>Cómo se agrupan los importes</summary>
+      <p>Cada etapa suma todas las páginas según la fecha del documento. Un documento puede corresponder a varios proyectos del plan.</p>
+      <p>Para comparar los pagos con el panel, usa el mismo corte, periodo, departamento y trimestre, sin otros filtros.</p>
+    </details>
   </>;
 }
 

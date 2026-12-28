@@ -107,7 +107,7 @@ export function CatalogPage() {
         search({ ...query });
       } else refresh({ ...criteria, texto: term ?? criteria.texto, pagina: 1 });
     }}>
-      <label>Buscar por código o nombre<input name="texto" type="search" value={criteria.texto} maxLength={200}
+      <label>Buscar por código o nombre<input name="texto" type="search" placeholder="Ej. INS-0002" value={criteria.texto} maxLength={200}
         aria-invalid={term === null} aria-describedby={term === null ? "catalog-term-error" : undefined}
         onChange={event => fill({ ...criteria, texto: event.target.value })} /></label>
       {term === null && <small role="alert" className="error" id="catalog-term-error">{termError}</small>}
@@ -179,7 +179,7 @@ export function CatalogPage() {
       {term !== null && <>
         <p role="status">{page.total} {page.total === "1" ? "resultado" : "resultados"}. Vigencia al {page.fecha}
           {query.vista === "historial" && ". Incluye revisiones históricas y futuras."}</p>
-        {!page.items.length && <p>No hay insumos con estos filtros. Prueba otra fecha o consulta el historial.</p>}
+        {!page.items.length && <p>No hay insumos con estos filtros.</p>}
         {page.items.map(row => <article key={row.codigo + "/" + row.revision}>
           <div className="toolbar">
             <div>

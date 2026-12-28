@@ -29,7 +29,9 @@
 .panel-totals dt { color: var(--secondary); font-size: var(--subhead); font-weight: 600; }
 .panel-totals dd { margin: 8px 0 0; }
 .panel-totals dd strong { font-size: 1.375rem; letter-spacing: -.02em; }
-.panel-totals dd small { margin-top: 8px; }
+.calculation dl { display: grid; gap: 12px; margin-top: 4px; }
+.calculation dt { font-weight: 600; }
+.calculation dd { margin: 4px 0 0; color: var(--secondary); }
 .panel-totals > :nth-child(2) strong { color: var(--success); }
 .panel-comparison h3 { margin: 0; }
 .panel-pair, .panel-strip {

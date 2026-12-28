@@ -18,9 +18,6 @@
 .document-buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .document-form > label, .document-dates, .document-reference { margin-top: 20px; }
 .document-form input { display: block; margin-top: 4px; }
-.document-form input[type=file] { width: 100%; padding: 12px; border-style: dashed; background: var(--bg); }
-.document-form input::file-selector-button { margin-right: 12px; cursor: pointer; font: inherit; background: var(--control); color: var(--ink);
-  padding: 8px 12px; border: none; border-radius: var(--radius-sm); min-height: 44px; }
 .document-dates { display: flex; flex-wrap: wrap; gap: 16px; }
 .document-reference { padding: 16px; border-radius: var(--radius-sm); background: var(--bg); }
 @container module (max-width: 48rem) {

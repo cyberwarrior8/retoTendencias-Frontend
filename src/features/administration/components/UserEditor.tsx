@@ -127,13 +127,11 @@ export function UserEditor({ edit, copy, allowInitial, data, issue, clearIssue, 
               <option value={user.departamentoId}>{departmentName(user)}</option>}
           </WrappedSelect>
         </label>
-        {!user && <small>Entrega la contraseña temporal directamente a la persona.</small>}
       </>}
       {edit.kind === "grant" && <p>{editingInvitation
-        ? "Los permisos se aplicarán al activar la cuenta. No se cambiarán los datos de acceso ni se enviará otro correo."
-        : "Se sustituirá la asignación actual. Para retirar todos los permisos usa «Retirar permisos» en la cuenta."}</p>}
-      {adjusted && <p role="status">La matriz cambió. Se excluyeron las opciones que ya no están disponibles.
-        Revisa el rol y los permisos antes de guardar.</p>}
+        ? "El acceso se aplicará al activar la cuenta. Se conservan las credenciales."
+        : "Se sustituirán el rol y los permisos actuales."}</p>}
+      {adjusted && <p role="status">Los permisos disponibles cambiaron. Revisa la selección antes de guardar.</p>}
       {(edit.kind === "grant" || inviting) && <>
         <label>{inviting ? "Rol inicial" : "Rol"}
           <WrappedSelect {...field("rol")} value={grant.rol} required={!inviting}

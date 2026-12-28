@@ -103,11 +103,10 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
     <div className="approval-filters">
       <div>
         <strong>{session.departamentoId ? titleOf(session.departamento, "Departamento " + session.departamentoId) : session.institucion}</strong>
-        <small>{!allowed(session).length ? "Solo consulta" : session.rol === "director"
-          ? "Solicitudes de las áreas a tu cargo" : "Solicitudes aprobadas por el área"}</small>
+        {!allowed(session).length && <small>Solo consulta</small>}
       </div>
       <div className="query-field">
-        <input type="search" aria-label="Buscar por ID, año, periodo o departamento" placeholder="ID, año, periodo o departamento"
+        <input type="search" aria-label="Buscar por ID, año, periodo o departamento" placeholder="Ej. 2027"
           value={filter} onChange={e => { type(e.target.value); select(1); }} disabled={busy} />
         <SaveQuery name="búsqueda de aprobaciones" draft={copy} fields={{ texto: filter }} disabled={busy} />
       </div>

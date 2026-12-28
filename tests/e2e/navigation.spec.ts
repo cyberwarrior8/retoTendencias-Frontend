@@ -27,12 +27,14 @@ for (const role of ["Planificador", "Aprobador de área"]) {
     });
     await action.press("Enter");
     await expect(page.locator("textarea")).toHaveCount(1);
+    await expect(page.locator("textarea")).toHaveAttribute("placeholder", "Ej. Revisar el origen del importe");
+    await expect(page.getByText("Ej. Revisar el origen del importe", { exact: true })).toBeHidden();
     await expect(action).toHaveCount(0);
     await page.getByText("Validar ejemplo").click();
     await expect(page.locator("textarea")).toBeFocused();
     await audit(page);
     await page.locator("textarea").fill("Revisar origen");
-    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Guardar para después" }).press("Enter");
     await expect(row).toBeFocused();
     const tenant = page.getByLabel("Institución");
     await tenant.selectOption({ label: "Instituto Sur" });

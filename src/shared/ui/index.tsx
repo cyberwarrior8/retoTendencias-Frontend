@@ -49,14 +49,13 @@ export function Field({
       <textarea
         id={id}
         required
+        placeholder={hint}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={!!error}
-        aria-describedby={id + "-help"}
+        aria-describedby={error ? id + "-help" : undefined}
       />
-      <p id={id + "-help"} className={error ? "error" : ""}>
-        {error || hint}
-      </p>
+      {error && <p id={id + "-help"} className="error">{error}</p>}
     </div>
   );
 }

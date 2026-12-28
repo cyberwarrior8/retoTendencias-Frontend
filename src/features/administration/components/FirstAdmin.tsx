@@ -69,7 +69,6 @@ export function FirstAdmin({ row, service, done }: Props) {
           <input type="email" placeholder="nombre@institucion.gob.do" value={correo} onChange={e => setEmail(e.target.value)} required maxLength={254} />
         </label>
       </div>}
-      <p>Entrega la contraseña temporal directamente a la persona.</p>
       <div className="actions">
         <button type="button" onClick={() => done()}>Volver a instituciones</button>
         {!reset && <SaveForLater draft={copy} fields={{ nombre, correo }} leave={() => done()} />}

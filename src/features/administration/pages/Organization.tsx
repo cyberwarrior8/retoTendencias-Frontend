@@ -145,8 +145,7 @@ export function Organization() {
             Volver al organigrama
           </button>
         </> : <>
-          <h2 tabIndex={-1} ref={detail}>Sin selección</h2>
-          <p>Selecciona un nivel del organigrama o crea una dirección.</p>
+          <h2 tabIndex={-1} ref={detail}>{tree.active.length ? "Ningún nivel seleccionado" : "Sin niveles vigentes"}</h2>
         </>}
       </section>
     </div>}
