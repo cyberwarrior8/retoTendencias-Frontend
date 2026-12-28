@@ -17,6 +17,11 @@ it("compara los accesos activos sin mezclar la propia institución ni los códig
   expect(accessConflicts(data, [centro])).toEqual({ nombre: expect.any(String) });
   expect(accessConflicts(data, [{ ...centro, activa: false }])).toEqual({});
   expect(accessConflicts(data, [centro], centro.tenantId)).toEqual({});
+  for (const [codigo, nombre] of [["ſede", "SEDE"], ["ıntec", "INTEC"], ["ß", "SS"], ["SEDE", "ſede"]]) {
+    expect(accessConflicts({ codigo, nombre: "Otra" }, [{ ...centro, nombre }])).toHaveProperty("codigo");
+    expect(accessConflicts({ codigo, nombre: "Otra" }, [{ ...centro, nombre, activa: false }])).toHaveProperty("codigo");
+  }
+  expect(accessConflicts({ codigo: "SS", nombre: "Otra" }, [{ ...centro, nombre: "ß" }])).toEqual({});
   expect(accessConflicts({ ...data, nombre: " centro DE FORMACIÓN " }, [centro])).toHaveProperty("nombre");
   expect(accessConflicts({ ...data, nombre: "Cent" }, [centro])).toEqual({});
   expect(accessConflicts({ codigo: "norte", nombre: "Sede" }, [{ ...centro, nombre: " NORTE " }]))

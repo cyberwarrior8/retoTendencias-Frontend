@@ -16,7 +16,7 @@ async function inspect(page: Page, info: TestInfo, label: string) {
 test("RF-001 · alta, edición, logo, conflictos y estado confirmado", async ({ page }, info) => {
   test.skip(!process.env.PLATFORM, "Requiere el operador de BE-01-02");
   const key = "PRUEBA-" + Date.now();
-  const name = "Unidad de Compras de Ensayo";
+  const name = "Unidad de Compras de Ensayo " + key;
   const row = page.getByRole("article").filter({ hasText: key });
   const save = page.getByRole("button", { name: "Guardar cambios" });
   await page.goto("/plataforma#instituciones");
@@ -111,7 +111,7 @@ test("QA-ACC-01 · advertir coincidencias antes de guardar o reactivar", async (
   await save.click();
   await expect(first).toContainText("Activa");
   await fill("OTRA" + key, "  " + key.toLowerCase() + "  ");
-  await expect(name).toHaveAccessibleDescription("El nombre coincide con otro acceso institucional.");
+  await expect(name).toHaveAccessibleDescription("El nombre coincide con el código permanente de otra institución.");
   await expect(save).toBeDisabled();
   await name.fill("Norte" + key);
   await save.click();
@@ -137,6 +137,15 @@ test("QA-ACC-01 · advertir coincidencias antes de guardar o reactivar", async (
   await first.getByRole("button", { name: "Activar", exact: true }).click();
   await btn("Confirmar activación").click();
   await expect(first).toContainText("Activa");
+  await other.getByRole("button", { name: "Desactivar" }).click();
+  await btn("Confirmar desactivación").click();
+  await expect(other).toContainText("Inactiva");
+  await fill("NORTE" + key, "Región");
+  await expect(code).toHaveAccessibleDescription(/reservado por una institución inactiva/);
+  await expect(save).toBeDisabled();
+  await btn("Cancelar").click();
+  await other.getByRole("button", { name: "Activar", exact: true }).click();
+  await btn("Confirmar activación").click();
   await other.getByRole("button", { name: "Editar", exact: true }).click();
   await name.fill(key);
   await expect(name).toHaveAttribute("aria-invalid", "true");
@@ -195,7 +204,7 @@ test("RF-001 · modificar el nombre conserva las cifras de los parámetros anida
   await access(page, "plataforma", "PLATFORM");
   await page.getByRole("button", { name: "Nueva institución" }).click();
   await page.getByLabel("Código").fill(code);
-  await page.getByLabel("Nombre").fill("Prueba de precisión");
+  await page.getByLabel("Nombre").fill("Prueba de precisión " + code);
   await page.getByLabel("Dominio").fill(code.toLowerCase() + ".example.invalid");
   await page.getByLabel("Ejercicio fiscal").fill("2026");
   await page.getByLabel("Parámetros").fill(input);
@@ -209,7 +218,7 @@ test("RF-001 · modificar el nombre conserva las cifras de los parámetros anida
   // jsonb normaliza el exponente en PostgreSQL.
   for (const literal of ["1" + "0".repeat(400), "0." + "0".repeat(399) + "1", "99999999999999.99", "9007199254740993"])
     expect(persisted).toContain(literal);
-  await page.getByLabel("Nombre").fill("Cambio de nombre");
+  await page.getByLabel("Nombre").fill("Cambio de nombre " + code);
   const update = page.waitForRequest(r => r.method() === "PUT" && r.url().includes("/instituciones/"));
   await submit.click();
   const body = (await update).postData();
