@@ -1,3 +1,4 @@
+import { SaveForLater, useFormDraft } from "../../../shared/ui/FormDraft";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { type Institution, type registry } from "../api/institutions";
 import { temporaryError, type Confirmation, type Preview } from "../api/temporary";
@@ -11,8 +12,9 @@ type Props = {
 
 export function FirstAdmin({ row, service, done }: Props) {
   const reset = row.administrador?.estado === "pendiente";
-  const [nombre, setName] = useState("");
-  const [correo, setEmail] = useState("");
+  const copy = useFormDraft(["primer-administrador", row.tenantId], row.revision);
+  const [nombre, setName] = useState(!reset && copy.saved?.nombre || "");
+  const [correo, setEmail] = useState(!reset && copy.saved?.correo || "");
   const [busy, setBusy] = useState(false);
   const [preview, show] = useState<Preview>();
   const [error, fail] = useState("");
@@ -42,7 +44,9 @@ export function FirstAdmin({ row, service, done }: Props) {
     setBusy(true);
     fail("");
     try {
-      done(await service.confirm(row, proof));
+      const saved = await service.confirm(row, proof);
+      copy.forget();
+      done(saved);
     } catch (error) {
       fail(temporaryError(error));
       setBusy(false);
@@ -53,7 +57,7 @@ export function FirstAdmin({ row, service, done }: Props) {
     <h2 ref={title} tabIndex={-1}>{reset ? "Restablecer contraseña temporal" : "Crear primer administrador"}</h2>
     <p><strong>{row.nombre}</strong> ({row.codigo})</p>
     <p>{reset ? "Al confirmar, la contraseña temporal anterior dejará de funcionar."
-      : "Esta persona administrará toda la institución. No necesita un departamento."}</p>
+      : "Tendrá acceso a toda la institución."}</p>
     {error && <p role="alert" className="error" ref={alert} tabIndex={-1}>{error}</p>}
     {busy && <p role="status">Procesando la solicitud…</p>}
     {!busy && !preview && <form onSubmit={prepare} autoComplete="off">
@@ -62,12 +66,13 @@ export function FirstAdmin({ row, service, done }: Props) {
           <input value={nombre} onChange={e => setName(e.target.value)} required maxLength={150} />
         </label>
         <label>Correo electrónico
-          <input type="email" value={correo} onChange={e => setEmail(e.target.value)} required maxLength={254} />
+          <input type="email" placeholder="nombre@institucion.gob.do" value={correo} onChange={e => setEmail(e.target.value)} required maxLength={254} />
         </label>
       </div>}
-      <p>No se enviará un correo de invitación. La persona deberá cambiar su contraseña al iniciar sesión.</p>
+      <p>Entrega la contraseña temporal directamente a la persona.</p>
       <div className="actions">
         <button type="button" onClick={() => done()}>Volver a instituciones</button>
+        {!reset && <SaveForLater draft={copy} fields={{ nombre, correo }} leave={() => done()} />}
         <button type="submit" ref={action} className="primary">Generar contraseña temporal</button>
       </div>
     </form>}

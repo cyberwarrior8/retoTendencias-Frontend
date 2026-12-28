@@ -1,0 +1,38 @@
+.draft-feedback:not(:empty) {
+  position: fixed;
+  z-index: 30;
+  inset-inline: 0;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  margin: auto;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  padding: 10px 16px;
+  color: var(--surface);
+  background: var(--ink);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  pointer-events: none;
+}
+.draft-actions {
+  display: inline-flex;
+  max-width: 100%;
+  gap: 6px;
+}
+button.draft-pause, button.draft-remove {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.draft-actions .draft-pause {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.draft-actions button.draft-remove {
+  flex: 0 0 44px;
+  min-width: 44px;
+  padding-inline: 0;
+}
+@container module (max-width: 16rem) {
+  .draft-actions { width: 100%; }
+}

@@ -1,3 +1,4 @@
+import { SaveForLater, useFormDraft } from "../../../shared/ui/FormDraft";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Input, Institution } from "../api/institutions";
 import { accessConflicts, currencies, draft, failure, regionField, registeredCurrency, validate, type Draft, type Failure } from "../model/institutions";
@@ -11,8 +12,18 @@ type Props = {
 };
 
 export function InstitutionForm({ row, editable, directory, close, save }: Props) {
-  const [form, setForm] = useState(() => draft(row));
-  const [original] = useState(form);
+  const copy = useFormDraft(["institucion", row?.tenantId], row?.revision);
+  const [original] = useState(() => draft(row));
+  const [form, setForm] = useState(() => {
+    const fields = editable && copy.saved;
+    if (!fields) return original;
+    return {
+      ...original, nombre: fields.nombre ?? original.nombre, dominio: fields.dominio ?? original.dominio,
+      codigo: row ? original.codigo : fields.codigo ?? "", anio: row ? original.anio : fields.anio ?? "",
+      moneda: fields.moneda === "USD" || fields.moneda === "DOP" ? fields.moneda : original.moneda,
+      parametros: fields.parametros ?? original.parametros, logoPng: fields.quitarLogo === "1" ? null : original.logoPng,
+    };
+  });
   const conflicts: NonNullable<Failure["fields"]> = editable ? accessConflicts(form, directory, row?.tenantId) : {};
   const ambiguous = Object.keys(conflicts).length > 0;
   const changed = (Object.keys(original) as (keyof Draft)[]).some(key => form[key] !== original[key]);
@@ -75,6 +86,7 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
     setIssue(undefined);
     try {
       await save(result.input);
+      copy.forget();
     } catch (error) {
       focusError.current = true;
       setIssue(failure(error));
@@ -88,7 +100,8 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
       id: key, name: key, required: true,
       readOnly: !editable || ((key === "codigo" || key === "anio") && !!row),
       value: form[key],
-      "aria-invalid": !!message, "aria-describedby": message || hint ? key + "-help" : undefined,
+      placeholder: editable ? hint : undefined,
+      "aria-invalid": !!message, "aria-describedby": message ? key + "-help" : undefined,
     };
     return (
       <div className={"institution-field " + key}>
@@ -97,7 +110,7 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
           ? <textarea {...props} rows={5} spellCheck={false} onChange={e => update(key, e.target.value)} />
           : <input {...props} inputMode={key === "anio" ? "numeric" : undefined}
               onChange={e => update(key, e.target.value)} />}
-        {(message || hint) && <small id={key + "-help"} role={conflicts[key] ? "status" : undefined} className={message ? "error" : ""}>{message || hint}</small>}
+        {message && <small id={key + "-help"} role={conflicts[key] ? "status" : undefined} className="error">{message}</small>}
       </div>
     );
   }
@@ -116,9 +129,9 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
       <fieldset disabled={busy}>
         <legend>Identificación</legend>
         <div className="institution-fields">
-          {field("codigo", "Código", row ? "El código es permanente." : "Hasta 32 letras, números o guiones.")}
+          {field("codigo", "Código", row ? undefined : "Ej. INTEC")}
           {field("nombre", "Nombre")}
-          {field("dominio", "Dominio", "Por ejemplo, compras.example.invalid")}
+          {field("dominio", "Dominio", "compras.example.invalid")}
         </div>
         <div className="institution-logo">
           {form.logoPng && <img alt="Logo de la institución" src={"data:image/png;base64," + form.logoPng} />}
@@ -145,7 +158,7 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
       <fieldset disabled={busy}>
         <legend>Configuración fiscal</legend>
         <div className="institution-fields">
-          {field("anio", "Ejercicio fiscal", row && editable ? "Usa la lista de instituciones para gestionar ejercicios." : undefined)}
+          {field("anio", "Ejercicio fiscal", row ? undefined : "AAAA")}
           <div className="institution-field">
             <label htmlFor="moneda">Moneda</label>
             {existingYear || !editable
@@ -174,25 +187,27 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
         <div className="institution-field">
           <label htmlFor="region">Región (opcional)</label>
           <input id="region" name="region" type="text" autoComplete="off" maxLength={500}
-            value={region?.value ?? ""} readOnly={!editable || !region || region.full} aria-describedby="region-help"
+            value={region?.value ?? ""} readOnly={!editable || !region || region.full} placeholder="Ej. Norte"
+            aria-describedby={!region || region.full ? "region-help" : undefined}
             onChange={event => region && update("parametros", region.change(event.target.value))} />
-          <small id="region-help">{region?.full
-            ? "Ya hay 50 claves. Revisa los datos técnicos para liberar una antes de añadir la región."
-            : region
-            ? "Zona geográfica de referencia, por ejemplo, Norte. Hasta 500 caracteres. No modifica el acceso."
-            : "Consulta los datos técnicos. Se conserva el contenido original hasta que lo revises."}</small>
+          {(!region || region.full) && <small id="region-help">{region?.full
+            ? "Ya hay 50 claves. Retira una antes de añadir la región."
+            : "Revisa los datos técnicos para modificar la región."}</small>}
         </div>
         <details className="institution-technical">
           <summary>Datos técnicos</summary>
-          <p>Los datos adicionales se conservan al guardar. Una clave «activo» no cambia el estado de la institución.
-            Usa las acciones Activar o Desactivar del registro.</p>
-          {field("parametros", "Parámetros (JSON)", "Objeto con un máximo de 50 claves. La región se sincroniza con este campo.")}
+          <p>Para activar o desactivar la institución, usa las acciones del registro.</p>
+          {field("parametros", "Parámetros (JSON)", "Hasta 50 claves")}
         </details>
       </fieldset>
       <div className="actions">
         <button type="button" className={issue?.reload ? "danger" : ""} disabled={busy} onClick={() => close(!!issue?.reload)}>
           {issue?.reload ? "Descartar y actualizar" : editable ? "Cancelar" : "Volver"}
         </button>
+        {editable && !issue?.reload && <SaveForLater draft={copy} disabled={busy} leave={() => close(false)}
+          hasFile={!!form.logoPng && form.logoPng !== original.logoPng}
+          fields={{ nombre: form.nombre, dominio: form.dominio, codigo: form.codigo, anio: form.anio,
+            moneda: form.moneda, parametros: form.parametros, quitarLogo: form.logoPng === null ? "1" : "0" }} />}
         {editable && !issue?.reload &&
           <button type="submit" className="primary" disabled={busy || ambiguous}>{busy ? "Procesando…" : "Guardar cambios"}</button>}
       </div>

@@ -45,6 +45,18 @@ async function calendar(page: Page, user = "admin-a", key = "ADMIN_A") {
 test("RF-007 · estados, dos administradores y comprobación del planificador", async ({ page, browser }, info) => {
   const admin = await calendar(page);
   await admin.from.fill(fiscal + "-12-31");
+  await admin.button("Guardar para después").click();
+  expect(await page.evaluate(() => sessionStorage.getItem("pacc.formularios.v1"))).toContain(fiscal + "-12-31");
+  await page.reload();
+  await expect(admin.year).toHaveValue(exercise);
+  await expect(admin.from).toHaveValue(fiscal + "-12-31");
+  const anotherYear = admin.year.locator('option:not([value="' + exercise + '"])');
+  if (await anotherYear.count()) {
+    await admin.year.selectOption((await anotherYear.first().getAttribute("value"))!);
+    await expect(admin.from).toHaveValue("");
+    await admin.year.selectOption(exercise);
+    await expect(admin.from).toHaveValue(fiscal + "-12-31");
+  }
   await admin.to.fill(fiscal + "-01-01");
   await admin.button("Crear periodo").click();
   await expect(admin.to).toBeFocused();
@@ -61,6 +73,15 @@ test("RF-007 · estados, dos administradores y comprobación del planificador", 
   await expect(admin.from).toHaveValue(fiscal + "-01-01");
   await expect(admin.to).toHaveValue(fiscal + "-12-31");
   await expect(admin.row).toContainText("Abierto");
+  await admin.row.getByRole("button", { name: "Suspender" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Motivo del cambio").fill("Revisión del calendario");
+  await dialog.getByRole("button", { name: "Guardar para después" }).click();
+  await expect(dialog).toHaveCount(0);
+  await admin.row.getByRole("button", { name: "Suspender" }).click();
+  await expect(dialog.getByLabel("Motivo del cambio")).toHaveValue("Revisión del calendario");
+  await dialog.getByRole("button", { name: "Eliminar copia de esta sesión" }).click();
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
   await admin.change("Suspender");
   await expect(admin.row.locator('[data-tone="attention"]')).toHaveText("Suspendido");
   await expect(admin.row).toContainText("Captura no disponible");

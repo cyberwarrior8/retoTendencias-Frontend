@@ -494,6 +494,11 @@ test("06 · solo se descartan los cambios tras la confirmación y el cierre se e
   await page.locator("nav").getByRole("link", { name: "Usuarios y roles", exact: true }).click();
   await page.getByRole("button", { name: "Crear usuario" }).click();
   const name = page.getByRole("textbox", { name: "Nombre de la persona", exact: true });
+  await name.fill("Sesión anterior");
+  await page.getByRole("button", { name: "Guardar para después" }).click();
+  await page.getByRole("button", { name: "Crear usuario" }).click();
+  await expect(name).toHaveValue("Sesión anterior");
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("Sesión anterior");
   await name.fill("Edición pendiente");
   const gear = page.getByRole("link", { name: "Configuración", exact: true });
   let sent = 0;
@@ -521,6 +526,7 @@ test("06 · solo se descartan los cambios tras la confirmación y el cierre se e
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page.locator("header, nav, dialog")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Cerrando sesión…" })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("pacc.formularios.v1"))).toBeNull();
   await expect(page.getByRole("button")).toHaveCount(0);
   await page.goBack();
   await expect(page).toHaveURL(/#usuarios$/);
@@ -532,6 +538,9 @@ test("06 · solo se descartan los cambios tras la confirmación y el cierre se e
   expect(sent).toBe(1);
   await access(page, "admin-a", "ADMIN_A");
   await expect(page.locator("h1")).toHaveText("Mi acceso");
+  await page.locator("nav").getByRole("link", { name: "Usuarios y roles", exact: true }).click();
+  await page.getByRole("button", { name: "Crear usuario" }).click();
+  await expect(name).toHaveValue("");
 });
 
 test("06 · la salida se propaga a una copia de la pestaña y conserva la otra cuenta", async ({ page, context }) => {

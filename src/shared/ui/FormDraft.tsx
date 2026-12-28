@@ -1,0 +1,95 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import type { Fields, FormStore } from "../auth/forms";
+import { SymbolIcon } from "./Symbol";
+import "./formDraft.css";
+
+const Forms = createContext<FormStore | null>(null);
+const Announce = createContext<(text: string) => void>(() => {});
+
+export function FormProvider({ store, children }: { store: FormStore; children: ReactNode }) {
+  const [notice, announce] = useState("");
+  useEffect(() => {
+    if (!notice) return;
+    const dismiss = () => announce("");
+    const timer = window.setTimeout(dismiss, 3200);
+    document.addEventListener("pointerdown", dismiss, true);
+    document.addEventListener("keydown", dismiss, true);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("pointerdown", dismiss, true);
+      document.removeEventListener("keydown", dismiss, true);
+    };
+  }, [notice]);
+  return <Forms.Provider value={store}>
+    <Announce.Provider value={announce}>
+      {children}
+      <div aria-live="polite" className="draft-feedback">{notice}</div>
+    </Announce.Provider>
+  </Forms.Provider>;
+}
+
+export function useHasCopies() {
+  const store = useContext(Forms);
+  if (!store) throw new Error("Falta la sesión de formularios");
+  return useSyncExternalStore(store.subscribe, store.hasCopies);
+}
+
+type Part = string | number | null | undefined;
+// Solo para preseleccionar el ámbito. El editor recupera los campos mediante su clave y revisión exactas.
+export function useLastForm(parts: readonly Part[]) {
+  const store = useContext(Forms);
+  if (!store) throw new Error("Falta la sesión de formularios");
+  const prefix = JSON.stringify(parts).slice(0, -1) + ",";
+  return useSyncExternalStore(store.subscribe, () => store.recent(prefix));
+}
+
+export function useFormDraft(parts: readonly Part[], version: Part = "") {
+  const store = useContext(Forms);
+  if (!store) throw new Error("Falta la sesión de formularios");
+  const id = JSON.stringify(parts);
+  const revision = String(version ?? "");
+  const saved = useSyncExternalStore(store.subscribe, () => store.read(id, revision));
+  const forget = useCallback(() => store.forget(id, revision), [store, id, revision]);
+  const save = useCallback((values: Fields) => store.save(id, revision, values), [store, id, revision]);
+  return useMemo(() => ({ saved, forget, save }), [saved, forget, save]);
+}
+
+export type FormDraft = ReturnType<typeof useFormDraft>;
+
+type Props = {
+  draft: FormDraft;
+  fields: Fields | (() => Fields);
+  leave?: () => void;
+  disabled?: boolean;
+  hasFile?: boolean;
+};
+
+export function SaveForLater({ draft, fields, leave, disabled, hasFile }: Props) {
+  const announce = useContext(Announce);
+  const [problem, fail] = useState("");
+  function pause() {
+    const values = typeof fields === "function" ? fields() : fields;
+    if (!draft.save(values)) {
+      fail("No se pudo guardar en esta pestaña. Conservamos el formulario abierto.");
+      return;
+    }
+    fail("");
+    announce(hasFile ? "Datos guardados para esta sesión. Vuelve a elegir el archivo al continuar."
+      : "Guardado para esta sesión.");
+    leave?.();
+  }
+  return <>
+    <span className="draft-actions">
+      <button type="button" disabled={disabled} className="draft-pause" onClick={pause}>
+        <SymbolIcon name="bookmark" />Guardar para después
+      </button>
+      {draft.saved && <button type="button" disabled={disabled} className="draft-remove"
+        aria-label="Eliminar copia de esta sesión" title="Eliminar copia de esta sesión" onClick={() => {
+          if (!draft.forget()) return fail("No se pudo eliminar la copia de esta sesión.");
+          fail("");
+          announce("Copia eliminada.");
+        }}><SymbolIcon name="trash" /></button>}
+    </span>
+    {problem && <span role="alert" className="error">{problem}</span>}
+  </>;
+}

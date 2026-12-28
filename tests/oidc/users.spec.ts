@@ -124,7 +124,7 @@ test("RF-002 y RF-003 · la cuenta con clave temporal guarda el acceso inicial s
   await page.getByRole("combobox", { name: "Departamento" }).selectOption("11");
   const role = page.getByRole("combobox", { name: "Rol inicial", exact: true });
   await expect(role).toHaveValue("");
-  await expect(page.locator(".invitation-help")).toContainText("incluso antes del primer acceso");
+  await expect(page.locator(".invitation-help")).toHaveCount(0);
   await role.selectOption("director");
   const permissions = page.getByRole("group", { name: "Permisos de Director" });
   await permissions.locator("legend").click();
@@ -135,6 +135,17 @@ test("RF-002 y RF-003 · la cuenta con clave temporal guarda el acceso inicial s
   await expect(permissions.getByRole("status")).toHaveText(`${total} de ${total} seleccionados`);
   await expect(permissions.getByRole("checkbox", { checked: true })).toHaveCount(total);
   await inspect(page, info, "director-todos");
+  let writes = 0;
+  page.on("request", req => { if (req.method() === "POST" && req.url().includes("/usuarios")) writes++; });
+  await button("Guardar para después").click();
+  await expect(button("Crear usuario")).toBeVisible();
+  expect(writes).toBe(0);
+  await page.reload();
+  await button("Crear usuario").click();
+  await expect(personName(page)).toHaveValue("Ana Rivera");
+  await expect(role).toHaveValue("director");
+  await expect(permissions.getByRole("checkbox", { checked: true })).toHaveCount(total);
+  await expect(page.locator(".invitation-help")).toContainText("cambiar la contraseña inicial");
   await button("Quitar selección").press("Enter");
   await expect(permissions.getByRole("checkbox", { checked: true })).toHaveCount(0);
   await button("Seleccionar todos").press("Enter");
@@ -164,6 +175,7 @@ test("RF-002 y RF-003 · la cuenta con clave temporal guarda el acceso inicial s
   expect(Object.keys(response.request().postDataJSON()).sort()).toEqual(["guardada", "referencia"]);
   expect(await response.json()).toMatchObject({ estado: "invitado", rol: "sin_rol", permisos: [], accesoInicial: expected });
   await expect(page.getByText("Usuario creado. Pendiente de cambio de contraseña.")).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("pacc.formularios.v1"))).toBeNull();
   await expect(detail).toContainText("Rol al activar");
   await expect(detail.getByRole("listitem")).toHaveText(["Consultar requerimientos", "Editar requerimientos"]);
   await expect(detail).toContainText("Editar requerimientos");

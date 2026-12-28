@@ -60,6 +60,10 @@ test("RF-004 · responsable, rechazo del traslado, nueva versión e historial", 
   await button("Volver al organigrama").click();
   await expect(department).toBeFocused();
   await create(code, "Unidad de compras");
+  await button("Guardar para después").click();
+  await button("Nuevo nivel").click();
+  await expect(page.getByLabel("Código")).toHaveValue(code);
+  await expect(page.getByLabel("Nombre")).toHaveValue("Unidad de compras");
   await expect(parent).toHaveValue("11");
   await expect(parent.getByRole("option", { name: /Departamento B/ })).toHaveCount(0);
   const original = await save("Unidad de compras");
