@@ -112,8 +112,13 @@ test.describe("Correcciones en una base desechable", () => {
     await open(page, "BUDGET");
     await expect(timeline(page)).toContainText("Revisado por el área");
     await expect(page.locator(".review-note")).toContainText("Justificar el precio de referencia");
+    await reason(page).fill("Comentario temporal");
+    await button(page, "Guardar para después").click();
+    await card(page, "BUDGET").getByRole("button", { name: "Ver expediente" }).click();
+    await expect(reason(page)).toHaveValue("Comentario temporal");
     await reason(page).fill("Se ajustó el precio unitario");
     await button(page, "Editar líneas").click();
+    await page.getByLabel("Descartar esas copias al confirmar la operación").check();
     await expect(button(page, "Enviar a revisión")).toHaveCount(0);
     await expect(button(page, "Importar líneas")).toHaveCount(0);
     const price = page.getByLabel("Precio unitario");
@@ -129,6 +134,10 @@ test.describe("Correcciones en una base desechable", () => {
     await button(page, "Guardar corrección").click();
     await expect(page.getByRole("status")).toContainText("Corrección guardada. Revisión 7");
     await inspect(page, info, "corregido");
+    await page.getByLabel("Comentario de reenvío").fill("No conservar al cambiar la revisión");
+    await button(page, "Guardar para después").click();
+    await card(page, "BUDGET").getByRole("button", { name: "Ver expediente" }).click();
+    await expect(page.getByLabel("Comentario de reenvío")).toHaveValue("No conservar al cambiar la revisión");
     await button(page, "Editar líneas").click();
     await page.getByLabel("Cantidad T1").fill("7");
     await button(page, "Guardar para después").click();
@@ -147,6 +156,8 @@ test.describe("Correcciones en una base desechable", () => {
     await button(page, "Volver al expediente").click();
     await expect(button(page, "Reenviar a revisión")).toHaveCount(0);
     await expect(page.locator(".metric")).toContainText("Observado. Revisión 8");
+    await expect(page.locator(".review-preserved")).toHaveCount(0);
+    await expect(reason(page)).toHaveValue("");
     await expect(page.locator(".related-copies")).toHaveCount(0);
     expect(await page.evaluate(() => sessionStorage.getItem("pacc.formularios.v1") ?? "")).not.toContain("cantidadT1");
     await button(page, "Guardar corrección").click();
