@@ -1,3 +1,4 @@
+import { useFormDraft } from "../../../shared/ui/FormDraft";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { purchases, rejection, resolve } from "../api/purchases";
@@ -29,10 +30,13 @@ export function Purchases({ warn, refreshAccess }: Props) {
   const filePanel = useRef<HTMLDivElement>(null);
   const disabled = !!busy || !!pending;
   const enabled = canStart(session);
+  const selectedLine = choice && "line" in choice ? choice.line
+    : pending?.intent.kind === "open" ? pending.intent.line : undefined;
+  const copy = useFormDraft(["expediente", selectedLine?.versionId, selectedLine?.grupoId], selectedLine?.revisionPublicada);
 
   useLayoutEffect(() => {
-    warn(pending ? "La operación sigue sin verificar. Conserva la referencia antes de salir. ¿Quieres salir?"
-      : choice ? "Se perderá tu selección. ¿Quieres salir?" : null);
+    if (choice) return;
+    warn(pending ? "La operación sigue sin verificar. Conserva la referencia antes de salir. ¿Quieres salir?" : null);
     return () => warn(null);
   }, [pending, choice, warn]);
 
@@ -103,8 +107,10 @@ export function Purchases({ warn, refreshAccess }: Props) {
         wait("Comprobando si se registró la operación…");
         receipt = await service.receipt(intent);
       }
+      if (receipt && intent.kind === "open") copy.forget();
       const latest = await service.load();
       const outcome = resolve(intent, latest, receipt, refused);
+      if (!receipt && outcome.confirmed && intent.kind === "open") copy.forget();
       show(latest);
       select(outcome.record);
       track(outcome.retry ? { intent, retry: true } : undefined);
@@ -130,7 +136,7 @@ export function Purchases({ warn, refreshAccess }: Props) {
     <div className="purchase-heading">
       <div>
         <h2>{session.institucion}</h2>
-        <small>{enabled ? "Crea un expediente y genera su solicitud de compra." : "Solo consulta de líneas y expedientes."}</small>
+        {!enabled && <small>Solo consulta de líneas y expedientes.</small>}
       </div>
       <button disabled={disabled} onClick={() => refresh()}>Actualizar compras</button>
     </div>
@@ -160,6 +166,6 @@ export function Purchases({ warn, refreshAccess }: Props) {
     </div>}
     {data && <PurchaseLists data={data} enabled={enabled} disabled={disabled}
       start={line => ask({ line })} select={refresh} />}
-    {choice && data && <PurchaseDialog choice={choice} methods={data.methods} close={() => ask(undefined)} send={submit} />}
+    {choice && data && <PurchaseDialog copy={copy} warn={warn} choice={choice} methods={data.methods} close={() => ask(undefined)} send={submit} />}
   </div>;
 }

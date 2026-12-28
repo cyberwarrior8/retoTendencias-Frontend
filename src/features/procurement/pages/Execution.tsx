@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useFormDraft } from "../../../shared/ui/FormDraft";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { execution, rejection } from "../api/execution";
 import { ExecutionHistory } from "../components/ExecutionHistory";
 import { MovementDialog, type Pending } from "../components/MovementDialog";
 import { PurchaseFile } from "../components/PurchaseFile";
-import { reconcile, stages, type Command, type Execution as History, type Movement, type Target } from "../model/execution";
+import { available, remaining, reconcile, stages, type Command, type Execution as History, type Movement, type Target } from "../model/execution";
 import { canStart, type PurchaseRecord } from "../model/purchases";
 import "./execution.css";
 
@@ -29,12 +30,9 @@ export function Execution({ file, warn, refreshAccess, back }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const locked = useRef(false);
   const enabled = canStart(session);
-
-  useLayoutEffect(() => {
-    warn(pending ? "El resultado sigue sin verificar. Conserva la referencia. ¿Salir?"
-      : target ? "Se perderán los datos de la propuesta. ¿Salir?" : null);
-    return () => warn(null);
-  }, [warn, target, pending]);
+  const balance = target && data?.balances.get(target.origenId);
+  const copy = useFormDraft(["movimiento", data?.expedienteId, data?.solicitudId, target?.tipo, target?.origenId],
+    balance && [available(balance), remaining(balance), ...balance.children].join("/"));
 
   useEffect(() => {
     if (busy || target) return;
@@ -66,6 +64,7 @@ export function Execution({ file, warn, refreshAccess, back }: Props) {
       show(current);
       if (!sent) return;
       if (saved && !refused) {
+        copy.forget();
         track(undefined);
         choose(undefined);
         report("Registro " + saved.registroId + " confirmado. " + stages[saved.tipo] + " " + saved.numero + ".");
@@ -97,7 +96,7 @@ export function Execution({ file, warn, refreshAccess, back }: Props) {
     <div className="purchase-heading">
       <div>
         <h2 tabIndex={-1} ref={heading}>Ejecución de la compra</h2>
-        <small>{session.institucion}</small><small>{enabled ? "Consulta y registro" : "Solo consulta"}</small>
+        {!enabled && <small>Solo consulta</small>}
       </div>
       <div className="actions">
         <button onClick={back}>Volver a compras</button>
@@ -109,7 +108,7 @@ export function Execution({ file, warn, refreshAccess, back }: Props) {
     <PurchaseFile record={file} />
     {data && <ExecutionHistory data={data} disabled={!!busy || !!error && !target}
       select={enabled ? origin => { report(""); choose(origin); } : undefined} />}
-    {target && data && <MovementDialog target={target} data={data} pending={pending}
+    {target && data && <MovementDialog copy={copy} warn={warn} target={target} data={data} pending={pending}
       busy={busy} error={error} submit={run} close={() => {
         choose(undefined);
         track(undefined);

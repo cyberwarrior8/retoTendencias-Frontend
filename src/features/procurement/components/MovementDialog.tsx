@@ -1,12 +1,15 @@
+import { SaveForLater, type FormDraft } from "../../../shared/ui/FormDraft";
 import { completeAmount, displayQuantity } from "../../../shared/decimal";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Dialog } from "../../../shared/ui";
 import { command, quantified, stages, validate, type Command, type Execution, type Fields, type Target } from "../model/execution";
 import { BalanceView } from "./ExecutionHistory";
 
 export type Pending = { sent: Command; retry?: boolean };
 type Props = {
+  copy: FormDraft;
+  warn: (message: string | null) => void;
   data: Execution;
   target: Target;
   pending?: Pending;
@@ -16,13 +19,25 @@ type Props = {
   submit: (sent: Command, lookup?: boolean) => void;
 };
 
-export function MovementDialog({ data, target, pending, busy, error, close, submit }: Props) {
-  const [fields, update] = useState<Fields>({ numero: "", fecha: "", importe: "", cantidad: "" });
+export function MovementDialog({ copy, warn, data, target, pending, busy, error, close, submit }: Props) {
+  const [fields, update] = useState<Fields>(() => ({
+    numero: copy.saved?.numero ?? "", fecha: copy.saved?.fecha ?? "",
+    importe: copy.saved?.importe ?? "", cantidad: quantified(target.tipo) ? copy.saved?.cantidad ?? "" : "",
+    proveedor: target.tipo === "orden" ? copy.saved?.proveedor ?? "" : "",
+    partidaId: target.tipo === "orden" ? copy.saved?.partidaId ?? "" : "",
+  }));
   const [issue, setIssue] = useState<ReturnType<typeof validate>>();
   const notice = useRef<HTMLParagraphElement>(null);
   const parent = data.balances.get(target.origenId)!.origin;
   const disabled = !!busy || !!pending;
   const units = quantified(target.tipo);
+  const dirty = Object.entries(fields).some(([key, value]) => value !== (copy.saved?.[key] ?? ""));
+
+  useLayoutEffect(() => {
+    warn(pending ? "El resultado sigue sin verificar. Conserva la referencia. ¿Salir?"
+      : dirty ? "Se perderán los datos de la propuesta. ¿Salir?" : null);
+    return () => warn(null);
+  }, [warn, dirty, pending]);
 
   useEffect(() => {
     if (!busy && error) notice.current?.focus();
@@ -33,7 +48,7 @@ export function MovementDialog({ data, target, pending, busy, error, close, subm
     if (pending) {
       if (!window.confirm("El resultado sigue sin verificar. Conserva la referencia y consulta el historial antes de volver a registrar. ¿Salir?"))
         return;
-    } else if (Object.values(fields).some(Boolean) && !window.confirm("Se perderán los datos de la propuesta. ¿Descartarla?"))
+    } else if (dirty && !window.confirm("Se perderán los datos de la propuesta. ¿Descartarla?"))
       return;
     close();
   }
@@ -43,7 +58,9 @@ export function MovementDialog({ data, target, pending, busy, error, close, subm
     const problem = issue?.field === name;
     return <div>
       <label htmlFor={"movement-" + name}>{label}</label>
-      <input id={"movement-" + name} name={name} aria-describedby={"hint-" + name} aria-required={name !== "proveedor"}
+      <input placeholder={date ? undefined : name === "numero" ? "Ej. DOC-001" : name === "importe" ? "Ej. 15.00"
+        : name === "cantidad" ? "Ej. 0.7501" : "Nombre del proveedor"}
+        id={"movement-" + name} name={name} aria-describedby={"hint-" + name} aria-required={name !== "proveedor"}
         readOnly={disabled} type={date ? "date" : "text"} inputMode={name === "importe" || name === "cantidad" ? "decimal" : undefined}
         min={date ? parent?.fecha ?? data.year + "-01-01" : undefined} max={date ? data.year + "-12-31" : undefined}
         onBlur={() => {
@@ -55,7 +72,7 @@ export function MovementDialog({ data, target, pending, busy, error, close, subm
           update({ ...fields, [name]: e.target.value });
           setIssue(undefined);
         }} />
-      <small id={"hint-" + name} className={problem ? "error" : ""}>{problem ? issue.message : hint}</small>
+      <small hidden={!problem} id={"hint-" + name} className={problem ? "error" : ""}>{problem ? issue.message : hint}</small>
     </div>;
   }
 
@@ -76,7 +93,7 @@ export function MovementDialog({ data, target, pending, busy, error, close, subm
         submit(sent);
       } else if (invalid.field) document.getElementById("movement-" + invalid.field)?.focus();
     }}>
-      <h3>{pending ? "Propuesta por verificar" : "Propuesta sin registrar"}</h3>
+      {pending && <h3>Propuesta por verificar</h3>}
       <div className="movement-fields">
         {input("numero", "Número del documento", "Único por tipo en la institución. Se guarda en mayúsculas.")}
         {input("fecha", "Fecha del documento", "Desde " + (parent?.fecha ?? data.year + "-01-01") + " hasta " + data.year + "-12-31")}
@@ -96,7 +113,7 @@ export function MovementDialog({ data, target, pending, busy, error, close, subm
                 <option value={fields.partidaId} disabled>Partida {fields.partidaId} no disponible</option>}
               {data.partidas.map(p => <option value={p.partidaId} key={p.partidaId}>{p.codigo} - {p.nombre}</option>)}
             </WrappedSelect>
-            <small id="hint-partida" className={issue?.field === "partidaId" ? "error" : ""}>
+            <small hidden={issue?.field !== "partidaId"} id="hint-partida" className={issue?.field === "partidaId" ? "error" : ""}>
               {issue?.field === "partidaId" ? issue.message : "Partida presupuestaria del ejercicio " + data.year}
             </small>
           </div>
@@ -108,6 +125,10 @@ export function MovementDialog({ data, target, pending, busy, error, close, subm
       {error && <p role="alert" tabIndex={-1} ref={notice} className="error">{error}</p>}
       <div className="actions">
         <button type="button" disabled={!!busy} onClick={cancel}>{pending ? "Cerrar" : "Cancelar"}</button>
+        {!pending && <SaveForLater draft={copy} disabled={disabled} leave={close} fields={{
+          numero: fields.numero, fecha: fields.fecha, importe: fields.importe, cantidad: fields.cantidad,
+          proveedor: fields.proveedor ?? "", partidaId: fields.partidaId ?? "",
+        }} />}
         {pending ? <>
           <button type="button" disabled={!!busy} onClick={() => submit(pending.sent, true)}>Consultar resultado</button>
           {pending.retry && <button type="button" className="primary" disabled={!!busy}

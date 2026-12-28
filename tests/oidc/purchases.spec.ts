@@ -22,7 +22,7 @@ async function choose(page: Page, method: string) {
   const dialog = page.getByRole("dialog", { name: "Crear expediente", exact: true });
   await expect(dialog).toContainText(/Departamento A\d, \d\d\/\d\d\/\d{4}/);
   await expect(dialog).toContainText("todos los orígenes de esta línea");
-  await expect(dialog).toContainText("Después podrás generar su solicitud");
+  await expect(dialog).toContainText("La solicitud se genera por separado");
   const selector = dialog.getByRole("combobox", { name: "Modalidad de contratación" });
   await button(page, "Confirmar creación").click();
   await expect(selector).toBeFocused();
@@ -51,7 +51,7 @@ test.describe("FE-06-01 · CU-050", () => {
 
   test("UX-20 · cancelar la creación y ver un expediente no escribe datos", async ({ page }) => {
     await login(page, "compras-a", "BUYER");
-    await expect(page.getByText("Crea un expediente y genera su solicitud de compra.", { exact: true })).toBeVisible();
+    await expect(line(page).getByRole("button", { name: "Crear expediente", exact: true })).toBeEnabled();
     const writes: string[] = [];
     page.on("request", request => {
       if (!["GET", "OPTIONS", "HEAD"].includes(request.method()) &&
@@ -71,6 +71,10 @@ test.describe("FE-06-01 · CU-050", () => {
     await expect(free).toBeVisible();
     await search.clear();
     await choose(page, "CM");
+    await button(page, "Guardar para después").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await free.getByRole("button", { name: "Crear expediente", exact: true }).click();
+    await expect(page.getByLabel("Modalidad de contratación")).toHaveValue("CM");
     await button(page, "Cancelar").click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(line(page)).toContainText("Disponible");

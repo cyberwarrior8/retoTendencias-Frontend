@@ -19,7 +19,10 @@ Cuando dos periodos están abiertos en paralelo, cada copia nueva se vincula al 
 | Requerimientos | Cabecera, líneas trimestrales, motivo de envío, formato de importación y consulta de un lote |
 | Correcciones y aprobaciones | Respuesta, reenvío y decisión con su ubicación |
 | Versiones | Motivo de aprobación, publicación o recuperación de un corte |
+| Compras | Modalidad por línea publicada y revisión vigente |
+| Ejecución | Orden, contrato, recepción, factura y pago, separados por origen y saldo |
+| Documentos | Vigencia del adjunto o de su nueva versión. Se vuelve a elegir el archivo |
 
 ## Comprobación
 
-Las pruebas unitarias de `forms.test.ts` cubren aislamiento, revisión, datos dañados, falta de espacio y borrado. Los recorridos de `entries`, `institutions`, `users`, `organization` y `periods` comprueban formularios incompletos, recuperación al abrir, recarga, rechazo, confirmación y cierre. Las pruebas de catálogo, clasificadores y techos verifican que cada formulario recupera sus propias opciones e importes. En requerimientos se restaura incluso una cifra sin terminar y se vuelven a calcular los totales. Ninguna decisión ni confirmación se emite al abrir el formulario. Se emplean cuentas sintéticas y datos desechables.
+Las pruebas unitarias de `forms.test.ts` cubren aislamiento, revisión, datos dañados, falta de espacio y borrado. Los recorridos de `entries`, `institutions`, `users`, `organization` y `periods` comprueban formularios incompletos, recuperación al abrir, recarga, rechazo, confirmación y cierre. Las pruebas de catálogo, clasificadores y techos verifican que cada formulario recupera sus propias opciones e importes. En requerimientos se restaura incluso una cifra sin terminar y se vuelven a calcular los totales. Ninguna decisión ni confirmación se emite al abrir el formulario. En Compras se comprueba la modalidad y se retoman importes, cantidades y fechas. Se excluyen archivos y operaciones pendientes de conciliación. Se emplean cuentas sintéticas y datos desechables.

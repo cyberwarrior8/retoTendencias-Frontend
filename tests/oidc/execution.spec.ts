@@ -68,6 +68,18 @@ test.describe("FE-06-02 · ESC-034", () => {
       return bodies.length === 1 ? route.abort() : route.continue();
     });
     await fill(page, "", "orden", "oc-1", "7.51", "1.5001");
+    await expect(page.locator('.movement-fields small:visible')).toHaveCount(0);
+    await expect(page.getByLabel("Importe en DOP")).toHaveAttribute("placeholder", "Ej. 15.00");
+    await expect(page.getByLabel("Importe en DOP")).toHaveAccessibleDescription(/Hasta dos decimales/);
+    await expect(page.locator("#hint-importe")).toBeHidden();
+    await page.getByLabel("Proveedor (opcional)").fill("Mi proveedor");
+    await button(page, "Guardar para después").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await button(page, "Registrar orden").click();
+    await expect(page.getByLabel("Proveedor (opcional)")).toHaveValue("Mi proveedor");
+    await expect(page.getByLabel("Número del documento")).toHaveValue("oc-1");
+    await expect(page.getByLabel("Cantidad en RES")).toHaveValue("1.5001");
+    await page.getByLabel("Proveedor (opcional)").clear();
     await button(page, "Confirmar registro").click();
     await expect(page.getByLabel("Cantidad en RES")).toBeFocused();
     expect(bodies).toHaveLength(0);
@@ -78,6 +90,7 @@ test.describe("FE-06-02 · ESC-034", () => {
     await button(page, "Reintentar la misma operación").click();
     await expect(entry(page, "Orden OC-1")).toBeVisible();
     expect(bodies).toEqual([bodies[0], bodies[0]]);
+    expect(await page.evaluate(() => sessionStorage.getItem("pacc.formularios.v1") ?? "")).not.toContain("oc-1");
     await fill(page, "Orden OC-1", "contrato", "CT-1", "7.51", "1.5");
     await save(page, "Contrato CT-1");
     await fill(page, "Contrato CT-1", "recepción", "REC-1", "4.", "0.7500");
@@ -117,6 +130,14 @@ test.describe("FE-06-02 · ESC-034", () => {
         await amount.press("Tab");
         await expect(amount).toHaveValue("15.00");
       }
+      await button(page, "Guardar para después").click();
+      await entry(page, "Factura FAC-1").getByRole("button", { name: "Registrar pago" }).click();
+      await expect(amount).toHaveValue("15.00");
+      const viewport = page.viewportSize();
+      await check(page, info, "pago-recuperado");
+      await page.setViewportSize({ width: 320, height: 720 });
+      await check(page, info, "pago-movil");
+      if (viewport) await page.setViewportSize(viewport);
       await amount.fill("3.");
       let posts = 0;
       let interruptRead = true;
