@@ -1,3 +1,4 @@
+import { SaveQuery, useFormDraft } from "../../../shared/ui/FormDraft";
 import { usePortal } from "../../../shared/auth/context";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useState } from "react";
@@ -7,8 +8,10 @@ import { hierarchy, labels, name } from "../model/budget";
 export function Classifiers({ catalog, year }: { catalog: Catalog; year: Year }) {
   const { session } = usePortal();
   const canManage = session.departamentoId === null && session.permisos.includes("techos.administrar");
-  const [kind, select] = useState<string>("partida");
-  const [search, change] = useState("");
+  const copy = useFormDraft(["consulta", "clasificadores", year.ejercicioId]);
+  const [kind, select] = useState<string>(() =>
+    [...dimensions, "auxiliar"].find(k => k === copy.saved?.tipo) ?? "partida");
+  const [search, change] = useState(copy.saved?.texto ?? "");
   const parent = kind === "actividad" ? "subprograma" : kind === "subprograma" ? "programa" : null;
   const parents = new Map(catalog.items.filter(item => item.tipo === parent).map(item => [item.id, hierarchy(catalog.items, item)]));
   const rows = kind === "auxiliar"
@@ -25,9 +28,11 @@ export function Classifiers({ catalog, year }: { catalog: Catalog; year: Year })
             <option key={value} value={value}>{labels[value]}</option>)}
         </WrappedSelect>
       </label>
-      <label>Buscar por código o nombre
-        <input type="search" value={search} onChange={event => change(event.target.value)} />
-      </label>
+      <div className="query-field">
+        <input type="search" aria-label="Buscar por código o nombre" placeholder="Código o nombre"
+          value={search} onChange={event => change(event.target.value)} />
+        <SaveQuery name="búsqueda de clasificadores" draft={copy} fields={{ texto: search, tipo: kind }} />
+      </div>
     </div>
     {!rows.length ? <p role="status">
       {kind === "auxiliar"

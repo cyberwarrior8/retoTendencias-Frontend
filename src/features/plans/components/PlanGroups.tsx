@@ -1,3 +1,4 @@
+import { SaveQuery, useFormDraft } from "../../../shared/ui/FormDraft";
 import { displayQuantity } from "../../../shared/decimal";
 import { departmentLabels, shortKey, titleOf } from "../../../shared/references";
 import { RequestRefs } from "../../../shared/ui/References";
@@ -11,8 +12,16 @@ const fields = ["trimestre", "departamentoId", "codigoUnspsc", "rubro"] as const
 const labels = ["Trimestre", "Departamento", "UNSPSC", "Rubro"];
 const empty = { trimestre: "", departamentoId: "", codigoUnspsc: "", rubro: "" };
 
-export function PlanGroups({ groups, currency }: { groups: Snapshot["grupos"]; currency: string }) {
-  const [filters, set] = useState(empty);
+export function PlanGroups({ groups, currency, version }: { groups: Snapshot["grupos"]; currency: string; version: string }) {
+  const copy = useFormDraft(["consulta", "grupos", version]);
+  const [filters, set] = useState(() => {
+    const selection = { ...empty };
+    for (const field of fields) {
+      const value = copy.saved?.[field];
+      if (value && groups.some(group => String(group[field]) === value)) selection[field] = value;
+    }
+    return selection;
+  });
   const department = departmentLabels(groups);
   const filtered = fields.some(field => filters[field]);
   const visible = groups.filter(group => fields.every(field => !filters[field] ||
@@ -31,6 +40,7 @@ export function PlanGroups({ groups, currency }: { groups: Snapshot["grupos"]; c
         </WrappedSelect>
       </label>)}
       <button disabled={!filtered} onClick={() => set(empty)}>Limpiar filtros de grupos</button>
+      <SaveQuery name="filtros de grupos" draft={copy} fields={filters} />
     </div>
     <p className="plan-subtotal" role="status">{filtered &&
       <>Subtotal de los grupos visibles <strong>{displayAmount(total, currency)}</strong>.

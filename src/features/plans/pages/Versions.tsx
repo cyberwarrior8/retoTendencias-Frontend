@@ -1,4 +1,4 @@
-import { useFormDraft } from "../../../shared/ui/FormDraft";
+import { SaveQuery, useFormDraft, useFormReader } from "../../../shared/ui/FormDraft";
 import { civilInterval } from "../../../shared/references";
 import { References } from "../../../shared/ui/References";
 import { useFiscalRefresh } from "../../periods";
@@ -42,6 +42,9 @@ export function Versions({ refreshAccess, warn }: Props) {
   const latest = view?.history.versiones[0];
   const copy = useFormDraft(["plan", view?.history.period.periodoId, view?.selected.versionId, action],
     JSON.stringify([view?.selected.revision, latest?.versionId, latest?.revision, view?.history.revisionPeriodo]));
+  const read = useFormReader();
+  const calendarCopy = useFormDraft(["consulta", "periodo-versiones"]);
+  const comparisonCopy = useFormDraft(["consulta", "comparar", period?.periodoId, view?.selected.versionId]);
   const proposal = pending?.intent ?? conflict;
 
   useLayoutEffect(() => {
@@ -57,7 +60,9 @@ export function Versions({ refreshAccess, warn }: Props) {
   function update(data?: View) {
     show(data);
     compare(undefined);
-    compareFrom(data?.history.versiones.find(v => v !== data.selected)?.versionId ?? "");
+    const candidates = data?.history.versiones.filter(v => v !== data.selected) ?? [];
+    const saved = data && read(["consulta", "comparar", data.history.period.periodoId, data.selected.versionId]);
+    compareFrom(candidates.find(v => v.versionId === saved?.desde)?.versionId ?? candidates[0]?.versionId ?? "");
   }
 
   async function authorized() {
@@ -80,7 +85,10 @@ export function Versions({ refreshAccess, warn }: Props) {
       if (!await authorized()) { update(); return; }
       const available = await service.periods();
       setPeriods(available);
-      const next = target ? available.find(p => p.periodoId === target.periodoId) : available[0];
+      const saved = calendarCopy.saved;
+      const next = target ? available.find(p => p.periodoId === target.periodoId)
+        : available.find(p => p.periodoId === saved?.periodoId && p.ejercicioId === saved.ejercicioId &&
+          p.moneda === saved.moneda) ?? available[0];
       pick(next);
       const latest = next && await service.load(next, version);
       if (background && latest && latest.history.versiones.some(v => v.versionId === from)) {
@@ -192,6 +200,9 @@ export function Versions({ refreshAccess, warn }: Props) {
             </option>)}
           </WrappedSelect>
         </label>}
+        {period && (periods.length > 1 || calendarCopy.saved) &&
+          <SaveQuery name="periodo del plan" draft={calendarCopy} disabled={disabled}
+            fields={{ periodoId: period.periodoId, ejercicioId: period.ejercicioId, moneda: period.moneda }} />}
         <button disabled={disabled} onClick={() => void load(period, undefined, true)}>Actualizar versiones</button>
       </div>
       {busy && <p role="status">{busy}</p>}
@@ -226,6 +237,8 @@ export function Versions({ refreshAccess, warn }: Props) {
                 value={v.versionId}>Versión {v.versionId} por {v.total} {v.moneda}</option>)}
             </WrappedSelect>
           </label>
+          {(view.history.versiones.length > 2 || comparisonCopy.saved) &&
+            <SaveQuery name="origen de comparación" draft={comparisonCopy} fields={{ desde: from }} disabled={disabled} />}
           <button disabled={disabled} onClick={differences}>Comparar con la versión {view.selected.versionId}</button>
         </div>}
         {diff && <PlanComparison comparison={diff} />}

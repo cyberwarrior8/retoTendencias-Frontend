@@ -1,3 +1,4 @@
+import { SaveQuery, useFormDraft } from "../../../shared/ui/FormDraft";
 import { useEffect, useState } from "react";
 import type { OrgNode } from "../api/organization";
 import { labels, type Directory } from "../model/organization";
@@ -12,7 +13,8 @@ type Props = {
 };
 
 export function Hierarchy({ tree, selected, select, history, toggle, disabled }: Props) {
-  const [query, search] = useState("");
+  const copy = useFormDraft(["consulta", "organigrama"]);
+  const [query, search] = useState(copy.saved?.texto ?? "");
   const [results, show] = useState<OrgNode[]>();
   const missing = results?.length === 0;
   useEffect(() => { show(undefined); }, [selected, tree]);
@@ -47,6 +49,7 @@ export function Hierarchy({ tree, selected, select, history, toggle, disabled }:
         <input id="record" placeholder="Código, nombre o ID" value={query} required aria-invalid={missing}
           onChange={event => { search(event.target.value); show(undefined); }} />
         <button>Buscar</button>
+        <SaveQuery name="búsqueda de niveles" draft={copy} fields={{ texto: query }} />
       </div>
       {missing && <small role="alert" className="error">No se encontró el nivel en esta estructura.</small>}
     </form>

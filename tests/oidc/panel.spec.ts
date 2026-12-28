@@ -70,6 +70,16 @@ test.describe("FE-07-01 · ESC-043", () => {
     await quarter(page).selectOption("");
     await cut(page).fill("2026-02-01T12:00:00");
     await expect(apply(page)).toBeDisabled();
+    await page.getByRole("button", { name: "Guardar filtros del panel para después" }).press("Enter");
+    await page.route("**/api/v1/reportes/opciones", route => route.abort(), { times: 1 });
+    await page.reload();
+    await page.getByRole("button", { name: "Reintentar consulta" }).click();
+    await expect(cut(page)).toHaveValue("2026-02-01T12:00:00");
+    await expect(cut(page)).toHaveAttribute("placeholder", "2026-03-31T23:59:59Z");
+    await expect(apply(page)).toBeDisabled();
+    await expect(results(page)).toHaveCount(0);
+    await page.getByRole("button", { name: "Eliminar la copia de filtros del panel" }).click();
+    await expect(cut(page)).toHaveValue("2026-02-01T12:00:00");
     await cut(page).fill(process.env.PACC_BEFORE_PAY!);
     await apply(page).click();
     await expect(values(page)).toHaveText(["50.06 DOP", "0.00 DOP", "-50.06 DOP", "11.00 DOP", "4", "22.52 DOP",

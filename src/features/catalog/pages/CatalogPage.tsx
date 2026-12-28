@@ -1,4 +1,4 @@
-import { useFormDraft } from "../../../shared/ui/FormDraft";
+import { SaveQuery, useFormDraft } from "../../../shared/ui/FormDraft";
 import { SymbolIcon } from "../../../shared/ui/Symbol";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
@@ -28,7 +28,16 @@ export function CatalogPage() {
   const editable = session.departamentoId === null && session.permisos.includes("catalogo.administrar");
   const [lifetime] = useState(() => new AbortController());
   const service = useMemo(() => catalogService(api, lifetime.signal), [api, lifetime]);
-  const [query, search] = useState(initial);
+  const filters = useFormDraft(["consulta", "catalogo"]);
+  const [query, search] = useState<Query>(() => {
+    const saved = filters.saved;
+    if (!saved || !["vigentes", "historial"].includes(saved.vista) ||
+      !["", "ACTIVO", "INACTIVO"].includes(saved.estado) || saved.texto?.length > 200 ||
+      saved.fecha && !/^\d{4}-\d{2}-\d{2}$/.test(saved.fecha)) return initial;
+    return { pagina: 1, texto: saved.texto ?? "", fecha: saved.fecha ?? "", estado: saved.estado,
+      vista: saved.vista === "historial" ? "historial" : "vigentes" };
+  });
+  const [criteria, fill] = useState(query);
   const [data, populate] = useState<CatalogData>();
   const [manage, administer] = useState<Kind>();
   const [mode, edit] = useState<Mode>();
@@ -61,6 +70,7 @@ export function CatalogPage() {
     fail(false);
     populate(undefined);
     search({ ...next });
+    fill(next);
   }
   async function submit(request: Request, lookup = false) {
     saving(true);
@@ -136,21 +146,25 @@ export function CatalogPage() {
       </section>}
       <form className="catalog-filters" onSubmit={event => {
         event.preventDefault();
-        const fields = new FormData(event.currentTarget);
-        const view = fields.get("vista") === "historial" ? "historial" : "vigentes";
-        refresh({ texto: String(fields.get("texto")).trim(), fecha: String(fields.get("fecha")),
-          estado: String(fields.get("estado")), vista: view, pagina: 1 });
+        refresh({ ...criteria, texto: criteria.texto.trim(), pagina: 1 });
       }}>
-        <label>Buscar por código o nombre<input name="texto" type="search" defaultValue={query.texto} maxLength={200} /></label>
-        <label>Vista<select name="vista" defaultValue={query.vista}>
+        <label>Buscar por código o nombre<input name="texto" type="search" value={criteria.texto} maxLength={200}
+          onChange={event => fill({ ...criteria, texto: event.target.value })} /></label>
+        <label>Vista<select name="vista" value={criteria.vista}
+          onChange={event => fill({ ...criteria, vista: event.target.value === "historial" ? "historial" : "vigentes" })}>
           <option value="vigentes">Vigentes</option><option value="historial">Historial</option>
         </select></label>
-        <label>Fecha de consulta<input name="fecha" type="date" max="9999-12-31" defaultValue={query.fecha} /></label>
-        <label>Filtrar por estado<select name="estado" defaultValue={query.estado}>
+        <label>Fecha de consulta<input name="fecha" type="date" max="9999-12-31" value={criteria.fecha}
+          onChange={event => fill({ ...criteria, fecha: event.target.value })} /></label>
+        <label>Filtrar por estado<select name="estado" value={criteria.estado}
+          onChange={event => fill({ ...criteria, estado: event.target.value })}>
           <option value="">Todos</option><option value="ACTIVO">Activo</option><option value="INACTIVO">Inactivo</option>
         </select></label>
         <div className="actions">
-          <button><SymbolIcon name="search" />Buscar</button><button type="button" className="link" onClick={() => refresh(initial)}>Limpiar filtros</button>
+          <button><SymbolIcon name="search" />Buscar</button>
+          <SaveQuery name="filtros del catálogo" draft={filters}
+            fields={{ texto: criteria.texto, fecha: criteria.fecha, vista: criteria.vista, estado: criteria.estado }} />
+          <button type="button" className="link" onClick={() => refresh(initial)}>Limpiar filtros</button>
         </div>
       </form>
       <p role="status">{page.total} {page.total === "1" ? "resultado" : "resultados"}. Vigencia al {page.fecha}

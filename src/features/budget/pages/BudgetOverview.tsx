@@ -1,3 +1,4 @@
+import { SaveQuery, useFormDraft } from "../../../shared/ui/FormDraft";
 import { Badge } from "../../../shared/ui";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -64,8 +65,11 @@ export function BudgetOverview({ refreshAccess }: { refreshAccess: () => void })
 
 function Scope({ options, service }: { options: Options; service: BudgetService }) {
   const { years, departments } = options;
-  const [yearId, changeYear] = useState(() => (years.find(item => item.vigente) ?? years[0])?.ejercicioId);
-  const [departmentId, changeDepartment] = useState(departments[0]?.departamentoId);
+  const copy = useFormDraft(["consulta", "ambito-presupuestario"]);
+  const [yearId, changeYear] = useState(() => (years.find(item => item.ejercicioId === copy.saved?.ejercicio) ??
+    years.find(item => item.vigente) ?? years[0])?.ejercicioId);
+  const [departmentId, changeDepartment] = useState(() =>
+    (departments.find(item => item.departamentoId === copy.saved?.departamento) ?? departments[0])?.departamentoId);
   const year = years.find(item => item.ejercicioId === yearId);
   const department = departments.find(item => item.departamentoId === departmentId);
   if (!year) return <p role="status">Tu institución aún no tiene ejercicios configurados.</p>;
@@ -85,19 +89,22 @@ function Scope({ options, service }: { options: Options; service: BudgetService 
         </WrappedSelect>
       </label> : <p role="status">No hay departamentos disponibles para consultar saldos.</p>}
     </div>
-    <FiscalYear key={yearId} departments={departments} service={service} year={year} department={department} />
+    <FiscalYear key={yearId} copy={copy} departments={departments} service={service} year={year} department={department} />
   </>;
 }
 
-function FiscalYear({ year, department, departments, service }: {
+function FiscalYear({ copy, year, department, departments, service }: {
+  copy: ReturnType<typeof useFormDraft>;
   year: Year; departments: Department[]; department?: Department; service: BudgetService;
 }) {
   const { session } = usePortal();
   const plan = useQuery(useCallback((signal: AbortSignal) => service.allocation(year, signal), [service, year]));
   const catalog = useQuery(useCallback((signal: AbortSignal) => service.catalog(year, signal), [service, year]));
   const [notice, report] = useState("");
-  const [projectId, changeProject] = useState("");
-  const [sourceId, changeSource] = useState("");
+  const saved = copy.saved?.ejercicio === year.ejercicioId && copy.saved?.departamento === department?.departamentoId
+    ? copy.saved : undefined;
+  const [projectId, changeProject] = useState(saved?.proyecto ?? "");
+  const [sourceId, changeSource] = useState(saved?.fuente ?? "");
   if (!catalog.data) return <Pending {...catalog} resource="los clasificadores" />;
   if (!plan.data) return <Pending {...plan} resource="el reparto presupuestario" />;
   const participating = new Set(plan.data.filter(row =>
@@ -125,6 +132,10 @@ function FiscalYear({ year, department, departments, service }: {
             {project && sources.map(item => <option key={item.id} value={item.id}>{name(item)}</option>)}
           </WrappedSelect>
         </label>
+        <SaveQuery name="ámbito presupuestario" draft={copy} fields={{
+          ejercicio: year.ejercicioId, departamento: department.departamentoId,
+          proyecto: project?.id ?? "", fuente: source?.id ?? "",
+        }} />
       </div>
     </>}
     {session.departamentoId === null && session.permisos.includes("techos.administrar") &&

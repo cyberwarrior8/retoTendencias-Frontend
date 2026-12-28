@@ -24,6 +24,10 @@ En una orden, el primer contrato o la primera recepción directa fija la ruta de
 | Compras | Modalidad por línea publicada y revisión vigente |
 | Ejecución | Orden, contrato, recepción, factura y pago, separados por origen y saldo |
 | Documentos | Vigencia del adjunto o de su nueva versión. Se vuelve a elegir el archivo |
+| Búsquedas | Organigrama, insumos y referencias, clasificadores, techos, borradores, correcciones y aprobaciones |
+| Consultas | Selecciones de consolidación, periodos del plan, origen de comparación, líneas publicadas, expedientes, panel, reporte de compras y auditoría |
+
+En búsquedas y filtros se usa el marcador junto al control. La papelera aparece cuando los criterios coinciden con la copia. Guarda únicamente campos de consulta, sin resultados ni descargas. El panel y el reporte permiten completar un corte parcial antes de aplicar los filtros. Una consulta confirmada del reporte mantiene su propia selección de navegación.
 
 ## Comprobación
 

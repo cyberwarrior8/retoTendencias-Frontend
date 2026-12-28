@@ -1,4 +1,4 @@
-import { DraftDefaults, SaveForLater, textFields, useFormDraft } from "../../../shared/ui/FormDraft";
+import { DraftDefaults, SaveForLater, SaveQuery, textFields, useFormDraft, useFormReader } from "../../../shared/ui/FormDraft";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import type { components } from "../../../shared/api/contract/openapi";
@@ -34,7 +34,9 @@ export function ReferencesEditor({ initialKind, close }: { initialKind: Kind; cl
   const [kind, choose] = useState<Kind>(initialKind);
   const [editing, edit] = useState<Row>();
   const copy = useFormDraft(["referencia", kind, editing?.codigo], editing?.revision);
-  const [query, search] = useState("");
+  const readFilter = useFormReader();
+  const filter = useFormDraft(["consulta", "referencias", kind]);
+  const [query, search] = useState(filter.saved?.texto ?? "");
   const [error, fail] = useState("");
   const [status, report] = useState("");
   const [busy, wait] = useState(false);
@@ -99,11 +101,17 @@ export function ReferencesEditor({ initialKind, close }: { initialKind: Kind; cl
     {status && <p role="status" ref={confirmation} tabIndex={-1}>{status}</p>}
     <div className="catalog-filters">
       <label>Tipo de referencia<WrappedSelect value={kind} disabled={busy || !rows || !!editing} onChange={e => {
-        choose(e.target.value as Kind); search(""); report(""); fail("");
+        choose(e.target.value as Kind);
+        search(readFilter(["consulta", "referencias", e.target.value])?.texto ?? "");
+        report(""); fail("");
       }}>
         {Object.entries(families).map(([key, [name]]) => <option key={key} value={key}>{name}</option>)}
       </WrappedSelect></label>
-      <label>Buscar referencia<input type="search" value={query} onChange={e => search(e.target.value)} /></label>
+      <div className="query-field">
+        <input type="search" aria-label="Buscar referencia" placeholder="Código o nombre"
+          value={query} onChange={e => search(e.target.value)} />
+        <SaveQuery name="búsqueda de referencias" draft={filter} fields={{ texto: query }} disabled={busy} />
+      </div>
       <button disabled={busy} onClick={() => { reset(); report(""); }}>Actualizar referencias</button>
     </div>
     {!rows && !error && <p role="status">Consultando referencias…</p>}

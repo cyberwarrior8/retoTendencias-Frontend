@@ -1,3 +1,5 @@
+import { useFormDraft } from "../../../shared/ui/FormDraft";
+import { savedFilters } from "../model/filterCopy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { reporting, reportError } from "../api/panel";
@@ -10,6 +12,7 @@ export function Panel({ refreshAccess }: { refreshAccess: () => void }) {
   const { api, session } = usePortal();
   const service = useMemo(() => reporting(api, session), [api, session]);
   const [options, setOptions] = useState<Options>();
+  const copy = useFormDraft(["consulta", "panel"]);
   const [filters, setFilters] = useState<Filters>();
   const [data, display] = useState<PanelData>();
   const [lastCut, remember] = useState<string>();
@@ -42,6 +45,12 @@ export function Panel({ refreshAccess }: { refreshAccess: () => void }) {
         return;
       }
       const initial = defaults(latest, session.departamentoId);
+      if (!userAction && copy.saved) {
+        const restored = savedFilters(copy.saved, latest, session.departamentoId);
+        setFilters(restored ?? initial);
+        if (!restored) fail("Los filtros guardados ya no están disponibles. Revisa la selección.");
+        return;
+      }
       const next = request ?? initial;
       if (!latest.periodos.some(p => p.periodoId === next.periodoId) ||
         (next.departamentoId !== null && !latest.departamentos.some(d => d.departamentoId === next.departamentoId))) {
@@ -56,6 +65,7 @@ export function Panel({ refreshAccess }: { refreshAccess: () => void }) {
         return;
       }
       if (!signal.aborted) {
+        if (userAction) copy.forget();
         display(response);
         remember(response.corte);
       }
@@ -81,14 +91,14 @@ export function Panel({ refreshAccess }: { refreshAccess: () => void }) {
     <div>
       <h2>{session.institucion}</h2>
       <small>{session.departamentoId ? "Consulta del departamento " + session.departamentoId : "Consulta institucional"}
-        </small><small>El corte incluye los registros confirmados hasta ese instante.</small>
+        </small>
     </div>
-    {options && filters && <PanelFilters options={options} filters={filters} busy={busy}
+    {options && filters && <PanelFilters copy={copy} options={options} filters={filters} busy={busy}
       scoped={!!session.departamentoId} lastCut={lastCut} apply={() => void load(filters)}
       change={next => { display(undefined); fail(""); setFilters(next); }} />}
     {busy ? <p role="status">Consultando el plan publicado y la ejecución…</p> : error ? <div>
       <p role="alert" tabIndex={-1} ref={notice} className="error">{error}</p>
-      <button onClick={() => void load(filters)}>Reintentar consulta</button>
+      <button onClick={() => void load(filters, !!filters)}>Reintentar consulta</button>
     </div> : !filters ? <div>
       <p role="status">No hay periodos disponibles para esta institución.</p>
       <button onClick={() => void load()}>Actualizar opciones</button>

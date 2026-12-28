@@ -147,6 +147,10 @@ test("RF-004 · responsable, rechazo del traslado, nueva versión e historial", 
 
 test("ESC-007 · el servidor rechaza el vínculo con un nivel cerrado desde una lista antigua", async ({ page }) => {
   const { button, byId, create, save } = await open(page);
+  await page.getByLabel("Buscar nivel").fill("11");
+  await button("Guardar búsqueda de niveles para después").click();
+  await page.reload();
+  await expect(page.getByLabel("Buscar nivel")).toHaveValue("11");
   await byId("11");
   await create("TEMP-" + Date.now(), "Unidad temporal");
   const path = "**/api/v1/organizacion?incluirInactivos=true";

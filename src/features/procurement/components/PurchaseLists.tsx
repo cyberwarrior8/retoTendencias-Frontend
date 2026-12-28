@@ -1,3 +1,4 @@
+import { SaveQuery, useFormDraft } from "../../../shared/ui/FormDraft";
 import { labelKey, titleOf, periodDates } from "../../../shared/references";
 import { References } from "../../../shared/ui/References";
 import { useState } from "react";
@@ -12,7 +13,9 @@ type Props = {
 const size = 8;
 export function PurchaseLists({ data, enabled, disabled, select, start }: Props) {
   const [files, showFiles] = useState(false);
-  const [query, search] = useState("");
+  const linesCopy = useFormDraft(["consulta", "lineas-publicadas"]);
+  const filesCopy = useFormDraft(["consulta", "expedientes"]);
+  const [query, search] = useState(linesCopy.saved?.texto ?? "");
   const [page, go] = useState(1);
   const term = labelKey(query);
   const filter = (values: (string | number | undefined)[]) =>
@@ -29,7 +32,7 @@ export function PurchaseLists({ data, enabled, disabled, select, start }: Props)
   const offset = (current - 1) * size;
   function change(next: boolean) {
     showFiles(next);
-    search("");
+    search((next ? filesCopy : linesCopy).saved?.texto ?? "");
     go(1);
   }
 
@@ -40,9 +43,13 @@ export function PurchaseLists({ data, enabled, disabled, select, start }: Props)
     </div>
     <div className="purchase-heading">
       <h2>{files ? "Expedientes de compra" : "Plan publicado"}</h2>
-      <label>{files ? "Buscar expediente, proceso o solicitud" : "Buscar grupo, rubro, departamento o código"}
-        <input type="search" value={query} disabled={disabled} onChange={e => { search(e.target.value); go(1); }} />
-      </label>
+      <div className="query-field">
+        <input type="search" aria-label={files ? "Buscar expediente, proceso o solicitud" : "Buscar grupo, rubro, departamento o código"}
+          placeholder={files ? "Expediente, proceso o solicitud" : "Grupo, rubro, departamento o código"}
+          value={query} disabled={disabled} onChange={e => { search(e.target.value); go(1); }} />
+        <SaveQuery name={files ? "búsqueda de expedientes" : "búsqueda de líneas publicadas"}
+          draft={files ? filesCopy : linesCopy} fields={{ texto: query }} disabled={disabled} />
+      </div>
     </div>
     {!files && !!data.lines.length && !data.methods.length && <p>No hay modalidades vigentes para crear un expediente.</p>}
     {!rows && <p>{query.trim() ? "Sin coincidencias." : files ? "Aún no hay expedientes." : "Aún no hay líneas publicadas."}</p>}

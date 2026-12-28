@@ -33,6 +33,14 @@ test("catálogo institucional de solo lectura en móvil", async ({ page }, info)
   await expect(button("Importar archivo")).toHaveCount(0);
   await expect(button("Editar INS-0001")).toHaveCount(0);
   await inspect(page, info, "consulta");
+  const query = page.getByLabel("Buscar por código o nombre");
+  await query.fill("INS-0001");
+  await button("Guardar filtros del catálogo para después").click();
+  await page.reload();
+  await expect(query).toHaveValue("INS-0001");
+  await expect(page.getByText("30.00 DOP")).toBeVisible();
+  await button("Eliminar la copia de filtros del catálogo").click();
+  await expect(query).toHaveValue("INS-0001");
 });
 
 test.describe("Cambios de catálogo en base desechable", () => {

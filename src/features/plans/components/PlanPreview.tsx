@@ -1,3 +1,4 @@
+import { SaveQuery, useFormDraft } from "../../../shared/ui/FormDraft";
 import { departmentLabels, shortKey } from "../../../shared/references";
 import { RequestRefs } from "../../../shared/ui/References";
 import { useEffect, useState, type ReactNode } from "react";
@@ -10,8 +11,9 @@ import { cents } from "../api/values";
 type Props = { preview: Preview; year: number; frozen?: boolean; children?: ReactNode };
 
 export function PlanPreview({ preview, year, frozen, children }: Props) {
-  const [department, selectDepartment] = useState("");
-  const [state, selectState] = useState("");
+  const copy = useFormDraft(["consulta", "vista-previa", preview.periodoId], preview.revisionPeriodo);
+  const [department, selectDepartment] = useState(copy.saved?.departamento ?? "");
+  const [state, selectState] = useState(copy.saved?.estado ?? "");
   const { requerimientos: rows, moneda } = preview;
   useEffect(() => {
     if (department && !rows.some(row => row.departamentoId === department)) selectDepartment("");
@@ -53,6 +55,7 @@ export function PlanPreview({ preview, year, frozen, children }: Props) {
           </WrappedSelect>
         </label>
         <button disabled={!filtered} onClick={() => { selectDepartment(""); selectState(""); }}>Limpiar filtros</button>
+        <SaveQuery name="filtros de consolidación" draft={copy} fields={{ departamento: department, estado: state }} />
       </div>
       <p className="plan-subtotal" role="status">{filtered &&
         <>Subtotal elegible del filtro <strong>{displayAmount(subtotal.amount, moneda)}</strong>.

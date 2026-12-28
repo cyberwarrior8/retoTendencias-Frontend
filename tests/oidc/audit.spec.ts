@@ -48,6 +48,11 @@ test.describe("Auditoría institucional en una base desechable", () => {
     await open(page);
     await field(page, "Actor").fill(process.env.AUDIT_ACTOR!);
     await field(page, "Acción").fill("AprobarArea");
+    await page.getByRole("button", { name: "Guardar filtros de auditoría para después" }).click();
+    await page.reload();
+    await expect(field(page, "Actor")).toHaveValue(process.env.AUDIT_ACTOR!);
+    await expect(field(page, "Acción")).toHaveValue("AprobarArea");
+    await expect(page.locator("#audit-time")).toBeHidden();
     await submit(page);
     await expect(records(page)).toHaveCount(1);
     await expect(records(page)).toContainText(process.env.AUDIT_TARGET!);

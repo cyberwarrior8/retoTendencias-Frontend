@@ -1,3 +1,4 @@
+import { SaveQuery, useFormDraft } from "../../../shared/ui/FormDraft";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { audit, problem, type Entry, type Page } from "../api/audit";
@@ -15,7 +16,11 @@ export function AuditPage({ refreshAccess }: { refreshAccess: () => void }) {
   const { api, session } = usePortal();
   const [lifetime] = useState(() => new AbortController());
   const service = useMemo(() => audit(api, session, lifetime.signal), [api, session, lifetime]);
-  const [draft, edit] = useState(initial);
+  const copy = useFormDraft(["consulta", "auditoria"]);
+  const [draft, edit] = useState(() => ({
+    actor: copy.saved?.actor ?? "", accion: copy.saved?.accion ?? "",
+    desde: copy.saved?.desde ?? "", hasta: copy.saved?.hasta ?? "", limite: copy.saved?.limite ?? initial.limite,
+  }));
   const [results, show] = useState<Results>();
   const [selected, select] = useState<Entry>();
   const [job, schedule] = useState<Job>({ filters: initial });
@@ -117,13 +122,14 @@ export function AuditPage({ refreshAccess }: { refreshAccess: () => void }) {
         {field("desde", "2026-03-01T00:00:00-04:00")}
         {field("hasta", "2026-04-01T04:00:00Z")}
       </fieldset>
-      <small id="audit-time">Fecha y hora ISO 8601 con zona. Se admiten hasta seis decimales en los segundos.
+      <small hidden id="audit-time">Fecha y hora ISO 8601 con zona. Se admiten hasta seis decimales en los segundos.
         Usa Z para UTC o un desplazamiento como -04:00.</small>
       <div className="audit-controls">
         <fieldset disabled={running}>{field("limite")}</fieldset>
         <div className="actions">
           {dirty && <button type="button" disabled={running} onClick={() => replace(results.filters)}>Deshacer cambios</button>}
           <button type="button" disabled={running} onClick={() => { replace(initial); search(initial); }}>Restablecer</button>
+          <SaveQuery name="filtros de auditoría" draft={copy} fields={draft} disabled={running} />
           <button className="primary" disabled={running}>Aplicar filtros</button>
         </div>
       </div>

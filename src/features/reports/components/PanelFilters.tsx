@@ -1,9 +1,12 @@
+import { SaveQuery, type FormDraft } from "../../../shared/ui/FormDraft";
+import { filterFields } from "../model/filterCopy";
 import { civilInterval } from "../../../shared/references";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { departmentTitles, instant, type Filters, type Options } from "../model/panel";
 import type { ReactNode } from "react";
 
 type Props = {
+  copy: FormDraft;
   options: Options;
   filters: Filters;
   change: (next: Filters) => void;
@@ -14,7 +17,7 @@ type Props = {
   dimensions?: ReactNode;
 };
 
-export function PanelFilters({ options, filters, change, apply, busy, scoped, lastCut, dimensions }: Props) {
+export function PanelFilters({ copy, options, filters, change, apply, busy, scoped, lastCut, dimensions }: Props) {
   const label = departmentTitles(options);
   const invalid = !!filters.corte && instant(filters.corte) === undefined;
   return <form className="surface panel-filters" aria-label={dimensions ? "Filtros de compras" : "Filtros del panel"} onSubmit={e => {
@@ -49,11 +52,10 @@ export function PanelFilters({ options, filters, change, apply, busy, scoped, la
     <div className="panel-cut">
       <label htmlFor="panel-cut">Corte con zona horaria (opcional)</label>
       <input id="panel-cut" value={filters.corte} disabled={busy} aria-describedby="cut-help"
-        aria-invalid={invalid} autoComplete="off" spellCheck={false} placeholder="Último corte disponible"
+        aria-invalid={invalid} autoComplete="off" spellCheck={false} placeholder="2026-03-31T23:59:59Z"
         onChange={e => change({ ...filters, corte: e.target.value })} />
-      <small id="cut-help" className={invalid ? "error" : ""}>
+      <small hidden={!invalid} id="cut-help" className={invalid ? "error" : ""}>
         {invalid ? "Revisa la fecha, la hora y la zona." : "Déjalo vacío para consultar hasta ahora."}
-        <br />Ejemplo 2026-03-31T23:59:59-04:00
       </small>
     </div>
     <div className="actions">
@@ -61,6 +63,8 @@ export function PanelFilters({ options, filters, change, apply, busy, scoped, la
         onClick={() => change({ ...filters, corte: "" })}>Quitar corte</button>}
       {lastCut && filters.corte !== lastCut && <button type="button" disabled={busy}
         onClick={() => change({ ...filters, corte: lastCut })}>Fijar último corte consultado</button>}
+      <SaveQuery draft={copy} fields={filterFields(filters, options)} disabled={busy}
+        name={dimensions ? "filtros del reporte de compras" : "filtros del panel"} />
       <button className="primary" disabled={busy || invalid}>{dimensions ? "Consultar compras" : "Consultar panel"}</button>
     </div>
   </form>;

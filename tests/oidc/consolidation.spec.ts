@@ -238,7 +238,12 @@ test("el periodo coincide con el calendario y la elegibilidad prevalece al cambi
   await period.selectOption("72");
   const text = "01/02/" + fiscal + " – 27/02/" + fiscal;
   await expect(period.locator("option:checked")).toHaveText(text + " (Suspendido)");
+  await page.getByRole("button", { name: "Guardar periodo de consolidación para después" }).click();
+  await page.reload();
+  await expect(period.locator("option:checked")).toHaveText(text + " (Suspendido)");
   await expect(generate).toBeDisabled();
+  await page.getByRole("button", { name: "Eliminar la copia de periodo de consolidación" }).click();
+  await expect(period).toHaveValue("72");
   await page.setViewportSize({ width: 320, height: 720 });
   const shown = page.locator(".wrapped-select").filter({ has: period }).locator("span[aria-hidden=true]");
   await expect(shown).toHaveText(text + " (Suspendido)");

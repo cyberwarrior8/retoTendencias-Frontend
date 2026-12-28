@@ -32,7 +32,7 @@ export function PlanSnapshot({ plan, period, estimate }: {
     <small>Ejercicio fiscal {period.anio}, {civilInterval(period)}</small>
     <small>Los nombres de las unidades, proyectos y fuentes corresponden al directorio actual.</small>
     <small>{plan.criterios}</small>
-    <PlanGroups key={plan.versionId} groups={plan.grupos} currency={plan.moneda} />
+    <PlanGroups key={plan.versionId} version={plan.versionId} groups={plan.grupos} currency={plan.moneda} />
     <References values={{ Periodo: plan.periodoId, Operación: plan.referenciaOperacion }} />
     <h3>Duplicados técnicos</h3>
     {!plan.duplicados.length ? <p>Sin repeticiones.</p> : <>
