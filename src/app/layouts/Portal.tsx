@@ -162,7 +162,7 @@ export function Portal({ session, api, refresh, logout, changeAccount, renamed }
               <a href="#inicio">Volver al inicio</a>
             </section>
           ) : current.id === "configuracion" ? (
-            <Settings theme={<ThemePicker preference={preference} />} logout={logout} back={back} changeAccount={() => {
+            <Settings theme={<ThemePicker preference={preference} />} logout={logout} back={back} changeAccount={platform ? undefined : () => {
               history.replaceState(null, "", previous() ?? "#inicio");
               changeAccount();
             }} />
