@@ -1,3 +1,4 @@
+import { completeAmount, displayQuantity } from "../../src/shared/decimal";
 import { afterEach, expect, test, vi } from "vitest";
 import { ApiError, createClient } from "../../src/shared/api/client";
 import { parseExact } from "../../src/shared/api/contract/numbers";
@@ -135,4 +136,23 @@ test("la consulta requiere el ámbito de compras y el registro requiere compras.
     ["ORIGEN_INCOMPATIBLE", "origen"], ["CANTIDAD_EXCEDIDA", "cantidad"], ["MONEDA_INCOMPATIBLE", "moneda"]])
     expect(rejection(new ApiError(409, { code }))).toContain(message);
   expect(rejection(new ApiError(503, null))).toBeUndefined();
+});
+
+test("completa los centavos del formulario antes de validar y construir la operación", () => {
+  for (const raw of ["3", "3.", "3.0", "3.00"]) {
+    expect(command(current, target, { ...form, importe: raw }).importe).toBe("3.00");
+  }
+  expect(completeAmount("15.1")).toBe("15.10");
+  expect(completeAmount("9999999999999999.9")).toBe("9999999999999999.90");
+  for (const raw of ["", ".", "0.", "03", "3.000", "1,0", "3.5.1", "1e0", "1 ", "-1", "4."]) {
+    expect(validate(current, target, { ...form, importe: raw })?.field).toBe("importe");
+  }
+  expect(() => readExecution({ ...header, registros: [{ ...raw, importe: "3." }] }, record)).toThrow();
+});
+
+test("la cantidad visible conserva precisión y no oculta formatos inválidos", () => {
+  for (const [value, expected] of [["0.0000", "0"], ["3.0000", "3"], ["15.0010", "15.001"],
+    ["0.0001", "0.0001"], ["12.00000", "12.00000"], ["12.", "12."], ["200", "200"]]) {
+    expect(displayQuantity(value)).toBe(expected);
+  }
 });

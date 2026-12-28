@@ -1,3 +1,4 @@
+import { displayQuantity } from "../../../shared/decimal";
 import { departmentLabels, shortKey, titleOf } from "../../../shared/references";
 import { References, RequestRefs } from "../../../shared/ui/References";
 import type { Differences } from "../model/differences";
@@ -7,7 +8,7 @@ function Origin({ label, line }: { label: string; line: Differences["sources"][n
   return <div>
     <strong>{label} Grupo {line.grupoId}</strong>
     <RequestRefs row={line} extra={{ Línea: line.lineaId, Proyecto: line.proyectoId, Fuente: line.fuenteId }} />
-    <p>{line.cantidad} × {line.precioUnitario} <strong>Importe {line.importe}</strong></p>
+    <p>{displayQuantity(line.cantidad)} × {line.precioUnitario} <strong>Importe {line.importe}</strong></p>
     <small>Revisión {line.revision}. Insumo {line.codigoInsumo}, revisión de insumo {line.revisionInsumo}</small>
     <small>{line.proyectoId ? titleOf(line.proyecto, "Proyecto " + line.proyectoId) : "Sin proyecto"}</small>
     <small>{line.fuenteId ? titleOf(line.fuente, "Fuente " + line.fuenteId) : "Sin fuente"}</small>

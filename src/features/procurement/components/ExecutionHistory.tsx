@@ -1,3 +1,4 @@
+import { displayQuantity } from "../../../shared/decimal";
 import { Badge } from "../../../shared/ui";
 import { available, display, quantified, remaining, stages, type Execution, type Stage, type Target } from "../model/execution";
 
@@ -13,11 +14,11 @@ export function BalanceView({ data, origin }: { data: Execution; origin: string 
   return <>
     <small className="inline-facts">
       <span>Aplicado {display(b.usedAmount)} {data.moneda}</span>{" "}
-      {units && <span>{display(b.usedUnits, 4)} {data.unit}</span>}
+      {units && <span>{displayQuantity(display(b.usedUnits, 4))} {data.unit}</span>}
     </small>
     <strong className="inline-facts">
       <span>Disponible {display(available(b))} {data.moneda}</span>{" "}
-      {units && <span>{display(remaining(b), 4)} {data.unit}</span>}
+      {units && <span>{displayQuantity(display(remaining(b), 4))} {data.unit}</span>}
     </strong>
   </>;
 }
@@ -66,7 +67,7 @@ export function ExecutionHistory({ data, select, disabled }: Props) {
         <div><strong>Solicitud SC-{data.solicitudId}</strong>
           <small className="inline-facts">
             <span>{display(data.balances.get(null)!.amount)} {data.moneda}</span>{" "}
-            <span>{data.quantity} {data.unit}</span>
+            <span>{displayQuantity(data.quantity)} {data.unit}</span>
           </small></div>
         {actions(null)}
       </div>
@@ -82,7 +83,7 @@ export function ExecutionHistory({ data, select, disabled }: Props) {
               <h4>{name}</h4>
               <strong className="inline-facts">
                 <span>{doc.importe} {data.moneda}</span>{" "}
-                {doc.cantidad && <span>{doc.cantidad} {data.unit}</span>}
+                {doc.cantidad && <span>{displayQuantity(doc.cantidad)} {data.unit}</span>}
               </strong>
               {doc.tipo === "orden" && <><small>Proveedor {doc.proveedor ?? "sin indicar"}</small> <small>Partida {
                 data.partidas.find(p => p.partidaId === doc.partidaId)?.codigo ?? doc.partidaId ?? "sin indicar"

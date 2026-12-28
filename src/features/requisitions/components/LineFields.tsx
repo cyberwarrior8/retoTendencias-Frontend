@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { displayQuantity } from "../../../shared/decimal";
 import { amount, calculate, quarters, type Field, type Issue, type Line } from "../model/lines";
 
 type Props = {
@@ -6,6 +8,7 @@ type Props = {
 };
 
 export function LineFields({ line, currency, editable, dirty, issue, previewIssue, update }: Props) {
+  const [typing, setTyping] = useState<Field>();
   const result = dirty ? calculate(line) : null;
   const annual = !result ? line.importeAnual : result.field ? "—" : amount(result.annual);
   function field(name: Field) {
@@ -13,10 +16,16 @@ export function LineFields({ line, currency, editable, dirty, issue, previewIssu
       : previewIssue?.field === name ? "line-preview-error" : undefined;
     const hint = "line-hint-" + (name.startsWith("cantidad") ? "quantity" : name);
     const description = [error, editable && hint].filter(Boolean).join(" ");
+    const quantity = name.startsWith("cantidad");
+    const value = line[name] ?? "";
     return {
-      name, value: line[name] ?? "", readOnly: !editable, "aria-invalid": !!error,
+      name, value: quantity && typing !== name ? displayQuantity(value) : value, readOnly: !editable, "aria-invalid": !!error,
       "aria-describedby": description || undefined,
-      onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => update(name, e.target.value),
+      onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        if (quantity) setTyping(name);
+        update(name, e.target.value);
+      },
+      onBlur: () => setTyping(undefined),
     };
   }
 

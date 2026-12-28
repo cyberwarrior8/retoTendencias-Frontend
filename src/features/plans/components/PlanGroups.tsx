@@ -1,3 +1,4 @@
+import { displayQuantity } from "../../../shared/decimal";
 import { departmentLabels, shortKey, titleOf } from "../../../shared/references";
 import { RequestRefs } from "../../../shared/ui/References";
 import { useState } from "react";
@@ -45,7 +46,7 @@ export function PlanGroups({ groups, currency }: { groups: Snapshot["grupos"]; c
       </summary>
       <ol>{group.origenes.map(row => <li key={row.requerimientoId + "/" + row.lineaId}>
         <b>{row.codigoInsumo}, revisión de insumo {row.revisionInsumo}</b>
-        <p>{row.cantidad} {group.codigoUnidad} × {row.precioUnitario}</p>
+        <p>{displayQuantity(row.cantidad)} {group.codigoUnidad} × {row.precioUnitario}</p>
         <p>Importe {displayAmount(cents(row.importe), currency)}</p>
         <small>Solicitud {shortKey(row.requerimientoId)}, revisión {row.revision}, T{row.trimestre}</small>
         <small>{row.proyectoId ? titleOf(row.proyecto, "Proyecto " + row.proyectoId) : "Sin proyecto"}</small>
