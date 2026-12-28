@@ -10,15 +10,15 @@ const clock = new Intl.DateTimeFormat("es-DO", {
 });
 
 export function ReviewAuthor({ event }: { event: ReviewEvent }) {
-  return <small>Autor {event.autor} · <time dateTime={event.instante}>{clock.format(new Date(event.instante))}</time>
-    {" "}· Santo Domingo</small>;
+  return <><small>Autor {event.autor}</small><small><time dateTime={event.instante}>{clock.format(new Date(event.instante))}</time>
+    {" "}en Santo Domingo</small></>;
 }
 
 export function ReviewHistory({ events }: { events: ReviewEvent[] }) {
   return <section className="review-history">
     <h3>Historial de revisiones</h3>
     <ol reversed>{events.slice().reverse().map(event => <li key={event.revision}>
-      <strong>Revisión {event.revision} · {reviewActions[event.accion]}</strong>
+      <strong>Revisión {event.revision}. {reviewActions[event.accion]}</strong>
       <small>{event.estadoAnterior && event.estadoAnterior !== event.estado &&
         reviewStates[event.estadoAnterior] + " → "}{reviewStates[event.estado]}</small>
       {event.ubicacion && <span>{event.ubicacion}</span>}
@@ -38,21 +38,21 @@ export function ReviewLines({ lines, currency }: { lines: Line[]; currency: stri
     <label>Línea consultada
       <WrappedSelect value={index} onChange={e => select(Number(e.target.value))}>
         {lines.map((line, i) => <option key={line.lineaId} value={i}>
-          {i + 1} · {line.codigoInsumo} · {line.nombreInsumo}
+          Línea {i + 1}. {line.codigoInsumo} - {line.nombreInsumo}
         </option>)}
       </WrappedSelect>
     </label>
-    <strong>{row.codigoInsumo} · {row.nombreInsumo}</strong>
-    <small>Rubro {row.rubro ?? "pendiente"} · Insumo en revisión {row.revisionInsumo} · Unidad {row.codigoUnidad}</small>
-    <small>UNSPSC {row.codigoUnspsc} · Auxiliar {row.codigoAuxiliar}</small>
+    <strong>{row.codigoInsumo} - {row.nombreInsumo}</strong>
+    <small>Rubro {row.rubro ?? "pendiente"}, insumo en revisión {row.revisionInsumo}, unidad {row.codigoUnidad}</small>
+    <small>UNSPSC {row.codigoUnspsc}, auxiliar {row.codigoAuxiliar}</small>
     {row.descripcionTecnica && <p>{row.descripcionTecnica}</p>}
     <dl className="line-codes">
       {quarters.map(q => <div key={q}>
-        <dt>T{q} · Cantidad {row[`cantidadT${q}`]}</dt>
+        <dt>Cantidad T{q} {row[`cantidadT${q}`]}</dt>
         <dd>{row[`importeT${q}`]} {currency}</dd>
       </div>)}
     </dl>
     <small>Precio unitario {row.precioUnitario} {currency}</small>
-    <strong>Anual de la línea · {row.importeAnual} {currency}</strong>
+    <strong>Anual de la línea {row.importeAnual} {currency}</strong>
   </section>;
 }

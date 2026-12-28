@@ -107,7 +107,7 @@ export function Orders({ refreshAccess }: { refreshAccess: () => void }) {
     <div>
       <h2>{session.institucion}</h2>
       <small>{session.departamentoId ? "Departamento " + session.departamentoId : "Consulta institucional"}
-        {" · "}El trimestre corresponde a la fecha del documento. Los proyectos provienen del plan y pueden compartir documentos.</small>
+        </small><small>El trimestre corresponde a la fecha del documento. Los proyectos provienen del plan y pueden compartir documentos.</small>
       <small>El corte se fija al consultar. Quítalo para incluir movimientos nuevos.
         {remembered && " Al recargar se recupera la última consulta."}</small>
       {!remembered && <p role="alert">Falta espacio para recordar la selección al recargar esta pestaña.</p>}

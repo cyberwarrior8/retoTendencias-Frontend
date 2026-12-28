@@ -57,7 +57,7 @@ test("paso 1 · repetir el marco, comparar y recuperar el primer corte publicado
   await expect(diff).toContainText("Sin diferencias en grupos ni orígenes.");
   await from.selectOption(first);
   await compare.click();
-  await expect(diff).toContainText("2 grupos con diferencias · 2 aportes con diferencias");
+  await expect(diff).toContainText("2 grupos con diferencias 2 aportes con diferencias");
   await expect(diff).toContainText("7.51 → 12.52 DOP");
   await expect(diff).toContainText("15.02 → 30.04 DOP");
   await expect(diff.locator("summary").filter({ hasText: late })).toHaveCount(2);
@@ -76,14 +76,14 @@ test("paso 2 · aprobar y publicar la recuperación, conciliar el recibo tras re
   await page.goto("/#versiones");
   await access(page, "otro-director-a", "CU040_AUTHORITY");
   const version = process.env.CU040_RECOVERED!;
-  await expect(selected(page)).toContainText("Versión " + version + " · Consolidada · Revisión 1");
+  await expect(selected(page)).toContainText("Versión " + version + ". Consolidada. Revisión 1");
   await expect(current(page)).toContainText(previous);
   await recovered(page);
   await expect(button(page, "Publicar internamente")).toHaveCount(0);
   await button(page, "Aprobar versión").click();
   await page.getByRole("textbox", { name: "Comentario opcional" }).fill("Procedencia verificada");
   await button(page, "Confirmar aprobación").click();
-  await expect(selected(page)).toContainText("Aprobada por autoridad · Revisión 2");
+  await expect(selected(page)).toContainText("Aprobada por autoridad. Revisión 2");
   await expect(current(page)).toContainText(previous);
   await button(page, "Publicar internamente").click();
   await page.getByRole("textbox", { name: "Comentario opcional" }).fill("Publicación de ensayo");
@@ -96,7 +96,7 @@ test("paso 2 · aprobar y publicar la recuperación, conciliar el recibo tras re
   await expect(current(page)).toContainText(reference);
   await page.reload();
   await expect(current(page)).toContainText(reference);
-  await expect(selected(page)).toContainText("Versión " + version + " · Publicada · Revisión 3");
+  await expect(selected(page)).toContainText("Versión " + version + ". Publicada. Revisión 3");
   await expect(button(page, "Publicar internamente")).toHaveCount(0);
   await expect(page.locator(".version-event")).toHaveCount(2);
   await recovered(page);

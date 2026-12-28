@@ -1,12 +1,13 @@
 import type { Differences } from "../model/differences";
 
 function Origin({ label, line }: { label: string; line: Differences["sources"][number]["before"] }) {
-  if (!line) return <p>{label} · Ausente</p>;
+  if (!line) return <p>{label} (ausente)</p>;
   return <div>
-    <strong>{label} · Grupo {line.grupoId}</strong>
-    <p>{line.cantidad} × {line.precioUnitario} · Importe {line.importe}</p>
-    <small>Revisión {line.revision} · Insumo {line.codigoInsumo} · Revisión de insumo {line.revisionInsumo}</small>
-    <small>Proyecto {line.proyectoId ?? "Sin proyecto"} · Fuente {line.fuenteId ?? "Sin fuente"}</small>
+    <strong>{label} Grupo {line.grupoId}</strong>
+    <p>{line.cantidad} × {line.precioUnitario} <strong>Importe {line.importe}</strong></p>
+    <small>Revisión {line.revision}. Insumo {line.codigoInsumo}, revisión de insumo {line.revisionInsumo}</small>
+    <small>{line.proyectoId ? "Proyecto " + line.proyectoId : "Sin proyecto"}</small>
+    <small>{line.fuenteId ? "Fuente " + line.fuenteId : "Sin fuente"}</small>
   </div>;
 }
 
@@ -16,26 +17,29 @@ export function PlanComparison({ comparison }: { comparison: Differences }) {
     <h3>Versión {from.versionId} → Versión {to.versionId}</h3>
     <div className="version-pair">
       {[from, to].map(v => <div key={v.versionId}>
-        <strong>Versión {v.versionId} · {v.total} {v.moneda}</strong>
+        <strong>Versión {v.versionId} por {v.total} {v.moneda}</strong>
         <small>Corte {v.corte}</small>
         <small>{v.criterios}</small>
       </div>)}
     </div>
     {criteria && <p>Se modificaron los criterios de agrupación.</p>}
-    <p>{groups.length} grupos con diferencias · {sources.length} aportes con diferencias</p>
+    <p className="inline-facts">
+      <span>{groups.length} {groups.length === 1 ? "grupo con diferencias" : "grupos con diferencias"}</span>{" "}
+      <span>{sources.length} {sources.length === 1 ? "aporte con diferencias" : "aportes con diferencias"}</span>
+    </p>
     {!groups.length && !sources.length && <p>Sin diferencias en grupos ni orígenes.</p>}
     {groups.map(row => <article key={row.left + "/" + row.right}>
-      <b>Grupo · {row.tipo} · {row.importeAnterior ?? "Ausente"} → {row.importePosterior ?? "Ausente"} {from.moneda}</b>
-      <p>{row.clave.rubro} · Departamento {row.clave.departamentoId} · T{row.clave.trimestre}
-        {" · "}{row.clave.codigoUnidad} · Auxiliar {row.clave.codigoAuxiliar} · UNSPSC {row.clave.codigoUnspsc}</p>
-      <small>Grupo anterior {row.left ?? "ausente"} · Grupo nuevo {row.right ?? "ausente"}
-        {row.cambioProcedencia && " · Cambió la procedencia"}</small>
+      <b>Grupo {row.tipo}</b> <b>{row.importeAnterior ?? "Ausente"} → {row.importePosterior ?? "Ausente"} {from.moneda}</b>
+      <p>{row.clave.rubro}, departamento {row.clave.departamentoId} en T{row.clave.trimestre}
+        <small>Unidad {row.clave.codigoUnidad}, auxiliar {row.clave.codigoAuxiliar}, UNSPSC {row.clave.codigoUnspsc}</small></p>
+      <small>Grupo anterior {row.left ?? "ausente"}, grupo nuevo {row.right ?? "ausente"}
+        {row.cambioProcedencia && ". Cambió la procedencia"}</small>
     </article>)}
     {sources.map(row => {
       const line = (row.before ?? row.after)!;
       return <details key={row.item}>
-        <summary>Origen · {row.tipo} · {line.requerimientoId} · T{line.trimestre}
-          <small>Línea {line.lineaId}{row.moved && " · Cambió de grupo"}</small>
+        <summary>Origen {row.tipo} de {line.requerimientoId} en T{line.trimestre}
+          <small>Línea {line.lineaId}{row.moved && ". Cambió de grupo"}</small>
         </summary>
         <div className="version-pair">
           <Origin label="Antes" line={row.before} />

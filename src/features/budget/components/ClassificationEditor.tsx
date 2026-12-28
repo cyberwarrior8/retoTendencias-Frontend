@@ -40,7 +40,7 @@ export function ClassificationEditor({ service, catalog, year, done }: Props) {
     try {
       await service.save(year, combo ? "clasificaciones" : "clasificadores/" + kind, target, body);
       show(false);
-      done(title + " · Cambio guardado para " + year.anio);
+      done(title + ". Cambio guardado para " + year.anio);
     } catch (e) {
       fail(e instanceof ApiError && e.status === 409 ? "Código duplicado, versión sustituida o vínculo activo. Revisa el ejercicio."
         : e instanceof ApiError && e.status === 422 ? "Revisa los datos y las referencias del ejercicio."
@@ -61,7 +61,7 @@ export function ClassificationEditor({ service, catalog, year, done }: Props) {
       <button onClick={() => { select(""); fail(""); show(true); }}>Gestionar clasificadores</button>
     </div>
     <small>Las ediciones crean una versión nueva y conservan la anterior.</small>
-    {open && <Dialog title={"Clasificadores · " + year.anio} close={() => { if (!busy) show(false); }}>
+    {open && <Dialog title={"Clasificadores " + year.anio} close={() => { if (!busy) show(false); }}>
       <form onSubmit={event => { event.preventDefault(); void save(event.currentTarget); }}>
         <fieldset disabled={busy} className="budget-editor">
           <label>Dimensión<WrappedSelect value={kind} onChange={e => {
@@ -73,10 +73,10 @@ export function ClassificationEditor({ service, catalog, year, done }: Props) {
           <label>Registro<WrappedSelect value={target} onChange={e => { select(e.target.value); fail(""); }}>
             <option value="">Crear registro</option>
             {combo ? catalog.links.map(c => <option key={c.clasificacionId} value={c.clasificacionId}>
-              {c.codigoAuxiliar} · {parts.map(type => {
+              Auxiliar {c.codigoAuxiliar} con {parts.map(type => {
                 const item = items(type).find(i => i.id === c[`${type}Id`]);
                 return item ? hierarchy(catalog.items, item, true) : "—";
-              }).join(" / ")}
+              }).join(", ")}
             </option>) : items(kind).map(row => <option key={row.id} value={row.id}>{hierarchy(catalog.items, row)}</option>)}
           </WrappedSelect></label>
           <div key={kind + "/" + target} className="budget-filters">

@@ -53,11 +53,11 @@ export function ItemPicker({ service, verify, close, choose }: Props) {
     </form>
     {problem ? null : error ? <p role="alert" className="error">No se pudo consultar el catálogo. Vuelve a buscar.</p> :
       !data ? <p role="status">Consultando…</p> : <>
-        <p role="status">{data.total === "1" ? "1 resultado" : data.total + " resultados"} · Página {query.page} · {data.fecha}</p>
+        <p role="status">{data.total === "1" ? "1 resultado" : data.total + " resultados"}. Página {query.page} al {data.fecha}</p>
         {data.items.map(item => <button className="line-choice" type="button" key={item.codigo}
           onClick={() => choose(item)}>
-          <strong>{item.codigo} · {item.nombre}</strong>
-          <small>Revisión {item.revision} · {item.codigoUnidad} · {item.precioReferencia} {data.moneda}</small>
+          <strong>{item.codigo} - {item.nombre}</strong>
+          <small>Revisión {item.revision}</small><small>{item.precioReferencia} {data.moneda} por {item.codigoUnidad}</small>
         </button>)}
         {(query.page > 1 || BigInt(data.total) > 20n) && <div className="actions">
           <button disabled={query.page === 1} onClick={() => find(query.page - 1)}>Anterior</button>

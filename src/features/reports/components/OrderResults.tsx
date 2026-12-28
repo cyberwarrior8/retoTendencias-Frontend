@@ -18,7 +18,7 @@ export function DimensionFilters({ value, choices, change, busy }: {
         onChange={e => change({ ...value, proveedor: e.target.value || null })}>
         <option value="">Todos los proveedores</option>
         {value.proveedor && choices && !choices.suppliers.includes(value.proveedor) &&
-          <option value={value.proveedor}>{value.proveedor} · Sin órdenes al corte</option>}
+          <option value={value.proveedor}>{value.proveedor} (sin órdenes al corte)</option>}
         {choices?.suppliers.map(s => <option key={s} value={s}>{s}</option>)}
       </WrappedSelect>
     </label>
@@ -41,10 +41,11 @@ export function Totals({ data }: { data: Report }) {
   ].filter(Boolean);
   return <>
     <div className="panel-context">
-      <strong>{data.count} documentos · {data.period.anio} · {data.period.moneda}</strong>
-      <small>Periodo {data.period.periodoId} · {data.version ? "Versión publicada " + data.version : "Sin publicación al corte"}
-        {" · "}Corte <time dateTime={data.criteria.corte}>{data.criteria.corte}</time></small>
-      {!!labels.length && <small>{labels.join(" / ")}</small>}
+      <strong>{data.count} {data.count === 1 ? "documento" : "documentos"}</strong>
+      <strong>{data.period.anio} {data.period.moneda}</strong>
+      <small>Periodo {data.period.periodoId}. {data.version ? "Versión publicada " + data.version : "Sin publicación al corte"}
+        </small><small>Corte <time dateTime={data.criteria.corte}>{data.criteria.corte}</time></small>
+      {labels.map((label, index) => <small key={index}>{label}</small>)}
     </div>
     <dl className="order-totals" aria-label="Totales del reporte">
       {(Object.keys(stages) as Stage[]).map(k => <div key={k}><dt>{stages[k]}</dt>
@@ -68,13 +69,13 @@ export function Documents({ data, go }: { data: Report; go: (page: number) => vo
     <ol className="order-rows" start={(data.page - 1) * pageSize + 1}>
       {data.rows.map(r => <li key={r.id}>
         <div>
-          <small>{r.date} · T{r.quarter}</small>
+          <small>{r.date} T{r.quarter}</small>
           <strong>{kinds[r.stage]} {r.number}</strong>
           <details>
             <summary>Origen del registro {r.id}</summary>
-            <small>Solicitud SC-{r.request} · Expediente {r.file}{r.origin && " · Registro anterior " + r.origin}</small>
-            <small>Versión {r.version} · Grupo {r.group} · Departamento {r.departmentId}</small>
-            <small>Rubro {r.category} · Auxiliar {r.code}</small>
+            <small>Solicitud SC-{r.request} del expediente {r.file}{r.origin && ". Registro anterior " + r.origin}</small>
+            <small>Versión {r.version}, grupo {r.group}, departamento {r.departmentId}</small>
+            <small>Rubro {r.category}, auxiliar {r.code}</small>
             {r.projects.length ? r.projects.map(p => <small key={p.id}>Proyecto {p.label}</small>) : <small>Sin proyecto</small>}
           </details>
         </div>

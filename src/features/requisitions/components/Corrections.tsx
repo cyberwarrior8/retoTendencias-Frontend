@@ -56,7 +56,7 @@ export function Corrections({ returnToQueue, lifetime, verify, warn, close }: Pr
       <h2 tabIndex={-1} ref={heading}>Correcciones</h2>
       <button onClick={close}>Volver a borradores</button>
     </div>
-    <p>Departamento {session.departamentoId} · Consulta las observaciones, las respuestas y los rechazos.</p>
+    <p>Departamento {session.departamentoId}. Consulta las observaciones, las respuestas y los rechazos.</p>
     <div className="toolbar">
       <label>Estado de la solicitud
         <WrappedSelect value={filter} onChange={e => choose(e.target.value)}>
@@ -70,12 +70,12 @@ export function Corrections({ returnToQueue, lifetime, verify, warn, close }: Pr
     </div>
     {failure ? <p role="alert" ref={alert} tabIndex={-1} className="error">No se pudieron consultar las correcciones. Vuelve a intentarlo.</p>
       : <p role="status">{!filtered ? "Consultando correcciones…" : filtered.length ?
-        "Resultados · " + filtered.length : "No hay solicitudes en este ámbito y estado."}</p>}
+        "Resultados " + filtered.length : "No hay solicitudes en este ámbito y estado."}</p>}
     {filtered?.map(row => <article key={row.requerimientoId}>
       <div>
-        <strong>{reviewStates[row.estado]} · Revisión {row.revisionActual}</strong>
+        <strong>{reviewStates[row.estado]}. Revisión {row.revisionActual}</strong>
         {row.estadoPeriodo !== "abierto" && <small>Periodo {row.estadoPeriodo}. Solo consulta.</small>}
-        <small>{row.anio} · Periodo {row.periodoId} · {lineCount(Number(row.numeroLineas))} · {row.montoAnual} {row.moneda}</small>
+        <small>{row.anio}, periodo {row.periodoId}</small><small>{lineCount(Number(row.numeroLineas))} por {row.montoAnual} {row.moneda}</small>
         <small>ID {row.requerimientoId}</small>
       </div>
       <button onClick={() => open(row)}>Ver expediente</button>

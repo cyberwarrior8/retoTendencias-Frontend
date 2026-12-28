@@ -170,6 +170,14 @@ caption {
   color: var(--secondary);
 }
 label,
+.inline-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-variant-numeric: tabular-nums;
+}
+.inline-facts > span { min-width: 0; overflow-wrap: anywhere; }
+
 small {
   display: block;
   font-weight: 500;

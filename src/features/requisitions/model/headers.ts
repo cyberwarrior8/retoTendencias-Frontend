@@ -32,7 +32,7 @@ export function values(row: Header): Values {
 
 export function choices(options: Options, data: Values): Record<Field, Choice[]> {
   const years = new Map<string, Choice>();
-  for (const p of options.periodos) years.set(p.parent, { id: p.parent, label: p.anio + " · " + p.moneda });
+  for (const p of options.periodos) years.set(p.parent, { id: p.parent, label: p.anio + " " + p.moneda });
   const fiscal = (row: Choice) => row.parent === data.ejercicioId;
   const unit = (row: Choice) => row.parent === data.departamentoId;
   return {

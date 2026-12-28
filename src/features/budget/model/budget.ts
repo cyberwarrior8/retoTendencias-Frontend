@@ -11,7 +11,7 @@ export const states: Record<Balance["condicion"], string> = {
 };
 
 export function name(item: { codigo: string; nombre: string }) {
-  return item.codigo + " · " + item.nombre;
+  return item.codigo + " - " + item.nombre;
 }
 
 export function caption(row: Balance, context: Filters, institution: string) {
@@ -20,8 +20,8 @@ export function caption(row: Balance, context: Filters, institution: string) {
   if (row.nivel === "PARTICIPACION") return ["Participación del departamento",
     name(context.department) + " en " + name(context.project!)];
   return row.fuenteId
-    ? ["Proyecto por fuente", name(context.project!) + " · " + name(context.source!)]
-    : ["Proyecto", name(context.project!) + (context.source ? " · General" : "")];
+    ? ["Proyecto por fuente", name(context.project!) + " con fuente " + name(context.source!)]
+    : ["Proyecto", name(context.project!) + (context.source ? " (general)" : "")];
 }
 
 export function money(amount: string) {

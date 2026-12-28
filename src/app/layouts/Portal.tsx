@@ -82,7 +82,8 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
         <Brand />
         <div className="portal-context">
           <b>{session.institucion}</b>
-          <small>{session.rol}{period?.tenantId === session.tenantId && " · Ejercicio seleccionado " + period.anio}</small>
+          <small>{session.rol}</small>
+          {period?.tenantId === session.tenantId && <small>Ejercicio seleccionado {period.anio}</small>}
         </div>
         <ThemePicker session={session} />
         <div className="session-tools">

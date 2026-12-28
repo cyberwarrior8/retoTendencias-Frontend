@@ -23,7 +23,7 @@ export function PanelFilters({ options, filters, change, apply, busy, scoped, la
       <WrappedSelect value={filters.periodoId} disabled={busy}
         onChange={e => change({ ...filters, periodoId: e.target.value })}>
         {options.periodos.map(p => <option key={p.periodoId} value={p.periodoId}>
-          {p.anio} · {p.moneda} · Periodo {p.periodoId}
+          {p.anio} {p.moneda}, periodo {p.periodoId}
         </option>)}
       </WrappedSelect>
     </label>
@@ -32,7 +32,7 @@ export function PanelFilters({ options, filters, change, apply, busy, scoped, la
         onChange={e => change({ ...filters, departamentoId: e.target.value || null })}>
         {!scoped && <option value="">Toda la institución</option>}
         {options.departamentos.map(d => <option value={d.departamentoId} key={d.departamentoId}>
-          {d.nombre} · {d.departamentoId}
+          {d.nombre} (ID {d.departamentoId})
         </option>)}
       </WrappedSelect>
     </label>

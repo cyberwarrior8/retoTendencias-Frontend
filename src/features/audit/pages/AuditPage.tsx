@@ -109,7 +109,7 @@ export function AuditPage({ refreshAccess }: { refreshAccess: () => void }) {
   return <div className="audit">
     <form className="surface" ref={form} onSubmit={e => { e.preventDefault(); search(draft); }}>
       <div className="toolbar">
-        <h2>Filtros</h2><span>{session.institucion} · Ámbito institucional</span>
+        <h2>Filtros</h2><span>Ámbito institucional de {session.institucion}</span>
       </div>
       <fieldset disabled={running}>
         {field("actor", "Identificador exacto")}
@@ -135,17 +135,17 @@ export function AuditPage({ refreshAccess }: { refreshAccess: () => void }) {
     <section className="surface">
       <div className="toolbar">
         <h2 ref={heading} tabIndex={-1}>Eventos confirmados</h2>
-        <span>Del más reciente al más antiguo · UTC</span>
+        <span>Del más reciente al más antiguo en UTC</span>
       </div>
       <p role="status">{running ? "Consultando la bitácora…" : !page || !results ? "Sin consulta disponible." :
         dirty ? "Los filtros cambiaron. Aplica o deshaz los cambios para continuar." :
         !page.rows.length ? "No hay eventos con estos filtros." :
-        "Página " + (results.position + 1) + " · " + page.rows.length + (page.rows.length === 1 ? " evento" : " eventos")}</p>
+        "Página " + (results.position + 1) + " con " + page.rows.length + (page.rows.length === 1 ? " evento" : " eventos")}</p>
       {results && page && !dirty && <>
         {page.rows.map(row => <article key={row.eventoId}>
           <div>
             <strong>{row.accion}</strong>
-            <small>{row.entidad} · {row.clave} · Revisión {row.revision}</small>
+            <small>{row.entidad} {row.clave}</small><small>Revisión {row.revision}</small>
             <small>Actor {row.actor}</small>
           </div>
           <div><time dateTime={row.instante}>{row.utc}</time><small>Evento {row.eventoId}</small></div>

@@ -15,8 +15,8 @@ export function PlanDialog({ view, action, close, send }: {
   const latest = history.versiones[0];
   const restore = action === "Recuperar";
   return <Dialog title={title(action)} close={close}>
-    <p>{session.institucion} · Periodo {history.period.periodoId}</p>
-    <p><strong>Versión {selected.versionId} · Revisión {selected.revision} · {selected.total} {selected.moneda}</strong></p>
+    <p>{session.institucion}</p><p>Periodo {history.period.periodoId}</p>
+    <p><strong>Versión {selected.versionId}. Revisión {selected.revision} por {selected.total} {selected.moneda}</strong></p>
     <small>Corte {selected.corte}</small>
     {restore ? <p>Se creará una candidata a partir de este corte. La última versión es la {latest.versionId},
       revisión {latest.revision}. La publicación vigente y sus compras se conservan.</p>

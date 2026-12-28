@@ -7,9 +7,9 @@ test("GAP-05 · saldar FAC-25 conserva pendiente el hito formal", async ({ page 
   const invoice = page.getByRole("listitem", { name: "Factura FAC-25", exact: true });
   const totals = page.getByRole("region", { name: "Acumulados confirmados" });
   async function check(paid: string, pending: string) {
-    await expect(totals).toContainText("Pendiente de pago · " + pending + " DOP");
+    await expect(totals).toContainText("Pendiente de pago " + pending + " DOP");
     await expect(totals.locator("div").filter({ has: page.getByText("Pagado", { exact: true }) }).locator("dd")).toHaveText(paid);
-    await expect(invoice).toContainText("Disponible · " + pending + " DOP");
+    await expect(invoice).toContainText("Disponible " + pending + " DOP");
     await expect(totals).toContainText("El hito «Ejecutado» del plan está pendiente de definición.");
   }
   await page.goto("/#compras");

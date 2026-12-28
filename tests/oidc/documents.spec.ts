@@ -6,8 +6,8 @@ import { access } from "./support";
 test.skip(!process.env.DOCUMENT_STEP, "Ejecutar tests/fixtures/documentos.py con un almacén temporal");
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const item = (page: Page, name: string) => page.getByRole("article", { name, exact: true });
-const first = "Acta 1.txt · Versión 1";
-const second = "Acta 2.pdf · Versión 2";
+const first = "Acta 1.txt Versión 1";
+const second = "Acta 2.pdf Versión 2";
 const original = Buffer.from("Primera version\n");
 const updated = Buffer.from("%PDF-1.7\n% Ensayo\n%%EOF\n");
 const path = "**/api/v1/expedientes/*/cargas/*/contenido";
@@ -26,7 +26,7 @@ async function download(page: Page, name: string, bytes: Buffer) {
   const result = page.waitForEvent("download");
   await item(page, name).getByRole("button", { name: /Descargar versión/ }).click();
   const file = await result;
-  expect(file.suggestedFilename()).toBe(name.split(" · ")[0]);
+  expect(file.suggestedFilename()).toBe(name.replace(/ Versión \d+$/, ""));
   expect(await readFile(await file.path())).toEqual(bytes);
 }
 async function capture(page: Page, info: TestInfo, name: string) {
@@ -49,12 +49,12 @@ test("paso 1 · confirmar sin repetir el PUT y recuperar dos versiones", async (
     }
     return route.continue();
   });
-  const pending = item(page, "Recibo.txt · Sin confirmar");
+  const pending = item(page, "Recibo.txt Sin confirmar");
   await expect(pending).toContainText("Falta confirmar");
   await expect(pending.getByRole("button", { name: /Descargar/ })).toHaveCount(0);
   await button(page, "Confirmar versión").click();
   await button(page, "Confirmar versión").click();
-  await expect(item(page, "Recibo.txt · Versión 1")).toContainText("Disponible");
+  await expect(item(page, "Recibo.txt Versión 1")).toContainText("Disponible");
   expect(transfers).toHaveLength(0);
 
   await button(page, "Adjuntar documento").click();
@@ -76,7 +76,7 @@ test("paso 1 · confirmar sin repetir el PUT y recuperar dos versiones", async (
   await expect(page).toHaveURL(/#compras$/);
   await capture(page, info, "pendiente");
   await button(page, "Reintentar transferencia").click();
-  await expect(item(page, first)).toContainText("Vencida · Desde 2001-01-01");
+  await expect(item(page, first)).toContainText("Vencida desde 2001-01-01");
   expect(transfers).toEqual([transfers[0], transfers[0]]);
   await download(page, first, original);
 
@@ -124,7 +124,7 @@ test("paso 3 · caída del almacén, paginación y selección conservada", async
   await login(page);
   await button(page, "Siguiente").click();
   await expect(page.getByText("Página 2")).toBeVisible();
-  await expect(item(page, "Recibo.txt · Versión 1")).toContainText("Almacén no disponible");
+  await expect(item(page, "Recibo.txt Versión 1")).toContainText("Almacén no disponible");
   await expect(page.getByRole("button", { name: /Descargar/ })).toHaveCount(0);
   await button(page, "Anterior").click();
   await expect(page.getByText("Página 1")).toBeVisible();
@@ -137,7 +137,7 @@ test("paso 3 · caída del almacén, paginación y selección conservada", async
   await capture(page, info, "fallida");
   page.once("dialog", dialog => dialog.accept());
   await button(page, "Volver al historial").click();
-  const failed = item(page, "Sin recibo.txt · Sin confirmar");
+  const failed = item(page, "Sin recibo.txt Sin confirmar");
   await expect(failed).toContainText("Transferencia fallida");
   await expect(failed.getByRole("button", { name: /Descargar/ })).toHaveCount(0);
 });

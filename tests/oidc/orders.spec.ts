@@ -192,7 +192,7 @@ test.describe("FE-07-02 · ESC-044", () => {
       await access(admin, "admin-a", "ADMIN_A");
       await admin.getByRole("article", { name: "Z auditor-reportes" }).getByRole("button").click();
       await action(admin, "Asignar rol y permisos").click();
-      await admin.getByRole("checkbox", { name: "Reportes · consultar" }).uncheck();
+      await admin.getByRole("checkbox", { name: "Consultar reportes" }).uncheck();
       await page.route(files, async route => {
         const response = await route.fetch();
         expect(response.status()).toBe(200);
@@ -233,7 +233,7 @@ test.describe("FE-07-02 · ESC-044", () => {
       return route.abort();
     });
     await action(page, "Confirmar registro").click();
-    await expect(page.getByRole("listitem", { name: "Orden OC-5" })).toContainText("Proveedor Norte & Este · Partida PT-11");
+    await expect(page.getByRole("listitem", { name: "Orden OC-5" })).toContainText("Proveedor Norte & Este Partida PT-11");
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 });

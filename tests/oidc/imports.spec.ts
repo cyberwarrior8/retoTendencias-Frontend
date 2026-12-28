@@ -59,11 +59,11 @@ test.describe("Importación de detalle en una base desechable", () => {
     await file(page).setInputFiles(csv(heading + paper + paper.replace("PAPEL", "DESCONOCIDO") + paper.replace("1.5", '"1,5"')));
     await preview(page).click();
     await expect(error).toContainText("Filas con errores");
-    await expect(page.getByText("Filas validadas · 1 · Aplicadas · 0 · Errores · 2")).toBeVisible();
+    await expect(page.locator(".import-editor .inline-facts")).toHaveText("Filas validadas 1 Aplicadas 0 Errores 2");
     await page.getByText("Filas válidas sin aplicar").click();
     await expect(page.getByText("2", { exact: true })).toBeVisible();
-    await expect(page.getByRole("article").first()).toContainText("Fila 3 · codigo_insumo");
-    await expect(page.getByRole("article").last()).toContainText("Fila 4 · cantidad_t2");
+    await expect(page.getByRole("article").first()).toContainText("Fila 3 codigo_insumo");
+    await expect(page.getByRole("article").last()).toContainText("Fila 4 cantidad_t2");
     await expect(button(page, "Revisar reemplazo")).toHaveCount(0);
     await inspect(page, info, "mixta");
     await page.getByRole("combobox", { name: "Formato", exact: true }).selectOption("xlsx");
@@ -75,7 +75,7 @@ test.describe("Importación de detalle en una base desechable", () => {
     for (const [sample, field] of [["exponente", "precio_unitario"], ["cantidad", "cantidad_t1"]]) {
       await file(page).setInputFiles("tests/fixtures/" + sample + ".xlsx");
       await preview(page).click();
-      await expect(page.getByRole("article")).toContainText("Fila 2 · " + field);
+      await expect(page.getByRole("article")).toContainText("Fila 2 " + field);
       await expect(page.locator(".import-row code")).toHaveText("1e-400");
     }
     page.once("dialog", prompt => prompt.accept());
@@ -118,9 +118,9 @@ test.describe("Importación de detalle en una base desechable", () => {
       await route.abort();
     });
     await submit(page);
-    await expect(page.getByRole("status")).toContainText("Lote confirmado · Revisión 2");
+    await expect(page.getByRole("status")).toContainText("Lote confirmado. Revisión 2");
     expect(sent).toHaveLength(1);
-    await expect(page.locator(".line-total")).toContainText("Filas validadas · 2 · Aplicadas · 2");
+    await expect(page.locator(".line-total")).toContainText("Filas validadas 2 Aplicadas 2");
     await button(page, "Ver detalle actual").click();
     await expect(page.getByLabel("Línea seleccionada").locator("option")).toHaveCount(2);
     await expect(page.locator(".line-total")).toContainText("40.06 DOP");
@@ -135,7 +135,7 @@ test.describe("Importación de detalle en una base desechable", () => {
     await page.getByText("Consultar un lote anterior").click();
     await page.getByLabel("Referencia de operación").fill(sent[0]);
     await button(page, "Consultar por referencia").click();
-    await expect(page.getByRole("status")).toContainText("Hay una revisión posterior · 3");
+    await expect(page.getByRole("status")).toContainText("Hay una revisión posterior, la número 3");
     await button(page, "Ver detalle actual").click();
     await expect(page.getByLabel("Rubro")).toHaveValue("Otro rubro");
   });
@@ -192,8 +192,8 @@ test.describe("Importación de detalle en una base desechable", () => {
         await expect(file(page)).toHaveCount(0);
         await button(page, "Reintentar el mismo envío").click();
       }
-      await expect(page.getByRole("status")).toContainText("Lote confirmado · Revisión " + (index + 2));
-      await expect(page.getByText("1 línea · Total anual " + amount + " DOP", { exact: true })).toBeVisible();
+      await expect(page.getByRole("status")).toContainText("Lote confirmado. Revisión " + (index + 2));
+      await expect(page.getByText("1 línea. Total anual " + amount + " DOP", { exact: true })).toBeVisible();
       if (index === 3) {
         await page.setViewportSize({ width: 320, height: 760 });
         await inspect(page, info, "precision");
@@ -241,7 +241,7 @@ test.describe("Importación de detalle en una base desechable", () => {
       await admin.getByLabel("Precio de referencia").fill("14.70");
       await admin.getByLabel("Vigente desde").fill("2000-01-02");
       await button(admin, "Guardar insumo").click();
-      await expect(admin.getByText(/Revisión 2 · ACTIVO/)).toBeVisible();
+      await expect(admin.getByText(/Revisión 2 ACTIVO/)).toBeVisible();
       await submit(page);
       await expect(page.getByRole("alert")).toContainText("Cambió el catálogo");
       await expect(file(page)).toHaveValue(/prueba.csv/);
@@ -249,7 +249,7 @@ test.describe("Importación de detalle en una base desechable", () => {
       await preview(page).click();
       await expect(page.getByRole("article").first()).toContainText("Revisión 2");
       await submit(page);
-      await expect(page.getByRole("status").first()).toContainText("Lote confirmado · Revisión 3");
+      await expect(page.getByRole("status").first()).toContainText("Lote confirmado. Revisión 3");
       await button(page, "Ver detalle actual").click();
       await expect(page.getByLabel("Línea seleccionada").locator("option")).toHaveCount(21);
       await expect(page.locator(".line-total")).toContainText("420.63 DOP");

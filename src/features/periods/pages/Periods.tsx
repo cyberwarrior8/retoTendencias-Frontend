@@ -60,11 +60,11 @@ export function Periods({ selection, update, refreshAccess }: Props) {
       if (saved) {
         const actual = rows.find(row => row.periodoId === saved.periodoId);
         if (!actual || BigInt(actual.revision) < BigInt(saved.revision)) throw new Error("Consulta desactualizada");
-        report(difference(saved, actual) || "Cambio confirmado · " + interval(actual) + " · " + stateNames[actual.estado] + ".");
+        report(difference(saved, actual) || "Cambio confirmado. " + interval(actual) + ". " + stateNames[actual.estado] + ".");
       } else if (request.previous) {
         const before = new Map(request.previous.map(row => [row.periodoId, row]));
         const changed = rows.find(row => before.has(row.periodoId) && difference(before.get(row.periodoId)!, row));
-        if (changed) report(interval(changed) + " · " + difference(before.get(changed.periodoId)!, changed));
+        if (changed) report(interval(changed) + ". " + difference(before.get(changed.periodoId)!, changed));
       }
       const context = rows.find(row => row.periodoId === selection?.periodoId);
       if (context) update(context);
@@ -142,11 +142,11 @@ export function Periods({ selection, update, refreshAccess }: Props) {
         <label>Ejercicio fiscal
           <WrappedSelect disabled={busy} value={year.ejercicioId} onChange={event => refresh({ id: event.target.value })}>
             {schedule.years.map(item => <option value={item.ejercicioId} key={item.ejercicioId}>
-              {item.anio} · {item.moneda}
+              {item.anio} {item.moneda}
             </option>)}
           </WrappedSelect>
         </label>
-        <small>Zona fiscal · America/Santo_Domingo</small>
+        <small>Zona fiscal America/Santo_Domingo</small>
       </div>
       {admin ? <PeriodForm year={year} dates={dates} busy={busy} issue={issue} change={change} create={submit} />
         : <p>Solo consulta. La administración de periodos requiere permiso institucional.</p>}
@@ -158,7 +158,7 @@ export function Periods({ selection, update, refreshAccess }: Props) {
         <article className="period-row" key={row.periodoId} aria-label={interval(row)}>
           <div>
             <h3>{interval(row)}</h3>
-            <small>ID {row.periodoId} · Revisión {row.revision}</small>
+            <small>ID {row.periodoId}. Revisión {row.revision}</small>
           </div>
           <div>
             <Badge>{stateNames[row.estado]}</Badge>
@@ -175,7 +175,7 @@ export function Periods({ selection, update, refreshAccess }: Props) {
       ))}
     </>}
     {pending && <Dialog title={labels[pending.action] + " periodo"} close={() => { if (!busy) confirm(undefined); }}>
-      <p><strong>{interval(pending.period)}</strong> · Revisión {pending.period.revision}</p>
+      <p><strong>{interval(pending.period)}</strong>. Revisión {pending.period.revision}</p>
       <p>{effects[pending.action]}</p>
       {unavailable ? <>
         <p role="alert">No se pudo comprobar el estado. Se conserva el motivo.</p>

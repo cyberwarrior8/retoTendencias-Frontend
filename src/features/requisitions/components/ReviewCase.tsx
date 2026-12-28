@@ -100,7 +100,7 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
     show(current);
     block(false);
     if (stale) fail({ message: "Otra sesión cambió la solicitud. Revisa el historial actualizado antes de continuar." });
-    else report("Expediente actualizado · Revisión " + current.revision + ".");
+    else report("Expediente actualizado. Revisión " + current.revision + ".");
   }
 
   async function openHeader() {
@@ -126,7 +126,7 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
       track(undefined);
       show(latest);
       write(previous => ({ ...previous, [decision.accion]: "" }));
-      report((decision.accion === "Corregir" ? "Corrección guardada" : "Reenvío confirmado") + " · Revisión " +
+      report((decision.accion === "Corregir" ? "Corrección guardada" : "Reenvío confirmado") + ". Revisión " +
         revision + (latest.revision === revision ? "." : ". Ya existe una revisión posterior. Consulta el historial."));
     } catch {
       fail({ message: "Operación confirmada en la revisión " + revision +
@@ -181,15 +181,15 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
       <h2 ref={heading} tabIndex={-1}>Expediente de revisión</h2>
       <button disabled={busy} onClick={() => { if (!warning || window.confirm(warning)) close(); }}>{back}</button>
     </div>
-    <strong>{ticket.anio} · Departamento {ticket.departamentoId} · Periodo {ticket.periodoId}</strong>
+    <strong>{ticket.anio}, departamento {ticket.departamentoId}, periodo {ticket.periodoId}</strong>
     <small>ID {ticket.requerimientoId}</small>
     {file && <>
       <div className="metric">
-        <strong>{reviewStates[file.state]} · Revisión {file.revision}</strong>
-        <strong>{lineCount(file.lines.length)} · Total anual {file.annual} {file.currency}</strong>
+        <strong>{reviewStates[file.state]}. Revisión {file.revision}</strong>
+        <strong>{lineCount(file.lines.length)}. Total anual {file.annual} {file.currency}</strong>
       </div>
       {decision && <section className="review-note">
-        <h3>{decision.accion === "Observar" ? "Última observación" : "Motivo del rechazo"} · Revisión {decision.revision}</h3>
+        <h3>{decision.accion === "Observar" ? "Última observación" : "Motivo del rechazo"}. Revisión {decision.revision}</h3>
         {decision.ubicacion && <strong>{decision.ubicacion}</strong>}
         <p>{decision.motivo}</p>
         <ReviewAuthor event={decision} />
@@ -220,7 +220,7 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
         <button disabled={locked} onClick={() => edit("lines")}>Editar líneas</button>
       </>}
     </div>}
-    {previous && <p className="review-preserved">Comentario anterior sin enviar · {previous[1]}</p>}
+    {previous && <p className="review-preserved">Comentario anterior sin enviar<small>{previous[1]}</small></p>}
     {action && <div className="review-action">
       <label>{action === "Corregir" ? "Respuesta a la observación" : "Comentario de reenvío"}
         <textarea ref={input} aria-invalid={!!issue?.field} aria-describedby={issue?.field ? "review-feedback" : "review-hint"}

@@ -18,9 +18,9 @@ export function PurchaseFile({ record, methods, children }: Props) {
     <div className="purchase-pair">
       <div>
         <strong>Proceso {p.numero}</strong>
-        <small>Iniciado · Revisión {p.revision} · Modalidad {p.modalidad}{method && ` · ${method.nombre}`}</small>
-        <small>Ejercicio {p.anio} · Periodo {p.periodoId}</small>
-        <small>Versión de origen {p.versionId} · Grupo {p.grupoId}</small>
+        <small>Iniciado. Revisión {p.revision}</small><small>Modalidad {p.modalidad}{method && ` - ${method.nombre}`}</small>
+        <small>Ejercicio {p.anio}, periodo {p.periodoId}</small>
+        <small>Versión de origen {p.versionId} Grupo {p.grupoId}</small>
       </div>
       <div>
         <strong>{p.importe} {p.moneda}</strong>

@@ -151,7 +151,7 @@ export function DocumentPanel({ file, warn, refreshAccess, back }: Props) {
       return;
     }
     edit(undefined);
-    report(result.nombre + " · Versión " + result.version + " confirmada. " + description(result) + ".");
+    report(result.nombre + ". Versión " + result.version + " confirmada. " + description(result) + ".");
     await load([]);
     heading.current?.focus();
   }
@@ -166,7 +166,7 @@ export function DocumentPanel({ file, warn, refreshAccess, back }: Props) {
         link.download = row.nombre;
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-        report("Descarga verificada · " + row.nombre + " · Versión " + row.version);
+        report("Descarga verificada de " + row.nombre + ", versión " + row.version);
       } catch (e) {
         if (lifetime.signal.aborted) return;
         const message = documentError(e) ?? "No se pudo verificar la descarga. Vuelve a consultar el historial.";

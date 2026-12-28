@@ -60,9 +60,9 @@ export function LimitEditor({ row, year, level, scope, refresh, label }: {
   }
   return <>
     <button onClick={() => { fail(""); show(true); }}>{label ?? action}</button>
-    {open && <Dialog title={action + " · " + level} close={close}>
-      <p>{scope} · Ejercicio {year.anio}</p>
-      {row.monto && row.disponible && <p>Techo actual {money(row.monto)} · Disponible {money(row.disponible)} {row.moneda}</p>}
+    {open && <Dialog title={action + " " + level} close={close}>
+      <p>{scope}<small>Ejercicio {year.anio}</small></p>
+      {row.monto && row.disponible && <><p>Techo actual {money(row.monto)} {row.moneda}</p><p>Disponible {money(row.disponible)} {row.moneda}</p></>}
       {row.nivel === "PARTICIPACION" && <p>El importe se descuenta del reparto del departamento y del proyecto.
         Para retirar la participación sin reservas, guarda 0.00.</p>}
       <form onSubmit={e => { e.preventDefault(); void save(e.currentTarget); }}>

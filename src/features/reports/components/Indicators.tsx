@@ -36,7 +36,7 @@ function Comparison({ rows, currency }: { rows: Breakdown[]; currency: string })
     return amount > n ? amount : n;
   }, peak), 0n);
   return <section className="surface panel-comparison">
-    <h3>Plan y pagos por trimestre · {currency}</h3>
+    <h3>Plan y pagos por trimestre en {currency}</h3>
     <small>Las barras comparten escala. El desglose incluye todos los valores.</small>
     <div aria-hidden="true">
       {rows.map(r => <div key={r.label} className="panel-pair">
@@ -61,8 +61,8 @@ function Detail({ rows, currency, name }: { rows: Breakdown[]; currency: string;
   const title = "Desglose por " + name.toLowerCase();
   return <>
     <section className="surface compact" aria-label={title}>
-      <h3>{title} · {currency}</h3>
-      {rows.map(row => row.total.estado === "sin_datos" ? <p key={row.label}>{row.label} · Sin datos</p> :
+      <h3>{title} en {currency}</h3>
+      {rows.map(row => row.total.estado === "sin_datos" ? <p key={row.label}>{row.label} sin datos</p> :
         <details key={row.label}>
           <summary>{row.label}</summary>
           <dl>{definitions.map(d => <div key={d.key}>
@@ -72,7 +72,7 @@ function Detail({ rows, currency, name }: { rows: Breakdown[]; currency: string;
     </section>
     <div className="surface panel-detail" role="region" aria-label={title} tabIndex={0}>
     <table>
-      <caption>{title} · Importes en {currency}</caption>
+      <caption>{title}. Importes en {currency}</caption>
       <thead><tr><th scope="col">{name}</th>
         {definitions.map(d => <th key={d.key} scope="col">{d.label}</th>)}
       </tr></thead>
@@ -92,10 +92,10 @@ export function Results({ data }: { data: PanelData }) {
   const { total, period, trimestres, departamentos } = data;
   return <>
     <div className="panel-context">
-      <strong>{data.scope} · {data.quarter}</strong>
-      <small>Ejercicio {period.anio} · Periodo {period.periodoId} · {period.desde} a {period.hasta} · {period.moneda}</small>
+      <strong>{data.scope}</strong> <strong>{data.quarter}</strong>
+      <small>Ejercicio {period.anio} {period.moneda}. Periodo {period.periodoId} del {period.desde} al {period.hasta}</small>
       <small>{data.version ? "Versión publicada " + data.version : "Sin publicación al corte"}
-        {" · "}Corte inclusivo <time dateTime={data.corte}>{data.corte}</time></small>
+        </small><small>Corte inclusivo <time dateTime={data.corte}>{data.corte}</time></small>
     </div>
     {total.estado === "sin_datos" && <p className="surface" role="status">
       Sin datos para esta selección. No hay líneas publicadas ni movimientos que mostrar.

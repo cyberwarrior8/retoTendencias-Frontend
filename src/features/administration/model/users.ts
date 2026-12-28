@@ -46,8 +46,17 @@ export function accountState(user: Account) {
 }
 
 export function display(value: string) {
-  const title = value.replace(/^catalogo\./, "catálogo.").replace("aprobar_area", "aprobar área")
-    .replaceAll("_", " ").replace(".", " · ");
+  const [area, action] = value.split(".");
+  const resource = area === "catalogo" ? "catálogo" : area === "auditoria" ? "auditoría" :
+    area === "organizacion" ? "organización" : area === "sesion" ? "sesión" : area;
+  if (value === "aprobaciones.aprobar_area") return "Aprobar por el área";
+  if (value === "aprobaciones.aprobar_presupuesto") return "Aprobar por Presupuesto";
+  if (value === "aprobaciones.observar") return "Solicitar cambios en requerimientos";
+  if (value === "aprobaciones.rechazar") return "Rechazar requerimientos";
+  if (value === "planes.exportar_dgcp") return "Exportar planes para la DGCP";
+  if (value === "instituciones.plataforma") return "Gestionar instituciones de la plataforma";
+  if (value === "compras.adjuntar") return "Adjuntar documentos de compras";
+  const title = (action ? action + " " + resource : value).replaceAll("_", " ");
   return title.charAt(0).toUpperCase() + title.slice(1);
 }
 

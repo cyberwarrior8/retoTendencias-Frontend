@@ -79,7 +79,7 @@ export function usersService(api: ApiClient, session: Session, lifetime: AbortSi
     if (!session.permisos.includes("organizacion.administrar")) return [];
     const nodes = await api("organizacion", list(readNode), options());
     return nodes.filter(node => node.activa && node.tipo === "departamento")
-      .map(node => ({ id: node.nodoId, label: node.codigo + " · " + node.nombre }));
+      .map(node => ({ id: node.nodoId, label: node.codigo + " - " + node.nombre }));
   }
 
   async function load(changed?: Account): Promise<Snapshot | null> {

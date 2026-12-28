@@ -74,7 +74,7 @@ test.describe("Correcciones en una base desechable", () => {
       return route.continue();
     });
     await button(page, "Guardar corrección").click();
-    await expect(page.getByRole("status")).toContainText("Corrección guardada · Revisión 5");
+    await expect(page.getByRole("status")).toContainText("Corrección guardada. Revisión 5");
     await expect(timeline(page)).toContainText("El lote cubre las necesidades");
     expect(operations).toHaveLength(1);
     await page.getByLabel("Comentario de reenvío").fill("Revisar la respuesta");
@@ -89,7 +89,7 @@ test.describe("Correcciones en una base desechable", () => {
     await button(page, "Confirmar reenvío").click();
     await expect(page.getByRole("alert")).toContainText("aún no aparece");
     await button(page, "Reintentar el mismo envío").click();
-    await expect(page.getByRole("status")).toContainText("Reenvío confirmado · Revisión 6");
+    await expect(page.getByRole("status")).toContainText("Reenvío confirmado. Revisión 6");
     expect(operations).toHaveLength(3);
     expect(operations[1]).not.toBe(operations[0]);
     expect(operations[1]).toBe(operations[2]);
@@ -124,19 +124,19 @@ test.describe("Correcciones en una base desechable", () => {
     await expect(reason(page)).toHaveValue("Se ajustó el precio unitario");
     await expect(page.locator(".metric")).toContainText("16.00 DOP");
     await button(page, "Guardar corrección").click();
-    await expect(page.getByRole("status")).toContainText("Corrección guardada · Revisión 7");
+    await expect(page.getByRole("status")).toContainText("Corrección guardada. Revisión 7");
     await inspect(page, info, "corregido");
     await button(page, "Editar cabecera").click();
     await button(page, "Guardar cabecera").click();
     await expect(page.getByRole("status")).toContainText("Revisión 8");
     await button(page, "Volver al expediente").click();
     await expect(button(page, "Reenviar a revisión")).toHaveCount(0);
-    await expect(page.locator(".metric")).toContainText("Observado · Revisión 8");
+    await expect(page.locator(".metric")).toContainText("Observado. Revisión 8");
     await button(page, "Guardar corrección").click();
-    await expect(page.getByRole("status")).toContainText("Corrección guardada · Revisión 9");
+    await expect(page.getByRole("status")).toContainText("Corrección guardada. Revisión 9");
     await button(page, "Volver a correcciones").click();
     await page.getByLabel("Estado de la solicitud").selectOption("corregido");
-    await expect(card(page, "BUDGET")).toContainText("Corregido · Revisión 9");
+    await expect(card(page, "BUDGET")).toContainText("Corregido. Revisión 9");
   });
 
   test("rechazado solo permite consultar, otra institución no recibe solicitudes", async ({ page, browser, baseURL }) => {
@@ -175,7 +175,7 @@ test.describe("Correcciones en una base desechable", () => {
     await button(page, "Guardar corrección").click();
     await expect(page.getByRole("alert")).toContainText("Operación confirmada");
     await button(page, "Consultar versión actual").click();
-    await expect(page.getByRole("status")).toContainText("Corrección guardada · Revisión 6");
+    await expect(page.getByRole("status")).toContainText("Corrección guardada. Revisión 6");
     await expect(timeline(page)).toContainText("Conservar mi propuesta tras el conflicto");
   });
 

@@ -154,7 +154,7 @@ test.describe("Detalle y envío en base desechable", () => {
       await route.abort();
     }, { times: 1 });
     await send(page);
-    await expect(page.getByRole("status")).toContainText("Envío confirmado · Revisión 5 · 20.03 DOP");
+    await expect(page.getByRole("status")).toContainText("Envío confirmado. Revisión 5 por 20.03 DOP");
     expect([writes, recovered]).toEqual([1, 1]);
     await button(page, "Ver en revisión").click();
     await expect(page.getByRole("article")).toContainText("20.03 DOP");
@@ -264,9 +264,9 @@ test.describe("Detalle y envío en base desechable", () => {
       await admin.getByLabel("Estado").selectOption("INACTIVO");
       await admin.getByLabel("Vigente desde").fill("2000-01-02");
       await button(admin, "Guardar insumo").click();
-      await expect(admin.getByText(/Revisión 2 · INACTIVO/)).toBeVisible();
+      await expect(admin.getByText(/Revisión 2 INACTIVO/)).toBeVisible();
       await button(page, "Guardar detalle").click();
-      await expect(page.getByRole("alert")).toContainText("Línea 1 · El insumo ya no está vigente");
+      await expect(page.getByRole("alert")).toContainText("Línea 1. El insumo ya no está vigente");
       await expect(page.getByLabel("Precio unitario")).toHaveValue("10.01");
       await button(page, "Cambiar insumo").click();
       await expect(page.getByRole("button", { name: /^PAPEL/ })).toBeVisible();

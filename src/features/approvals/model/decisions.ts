@@ -77,7 +77,7 @@ export function failure(error: unknown): Failure | undefined {
   if (!(error instanceof ApiError)) return;
   const problem = error.problem as { code?: string; errors?: { montoAnual?: string[] } } | null;
   const level = problem?.errors?.montoAnual?.[0]?.match(/\b(INSTITUCIONAL|DEPARTAMENTAL|PROYECTO|PARTICIPACION)\b/)?.[1];
-  const suffix = level ? " · " + level : "";
+  const suffix = level ? " en el nivel " + level : "";
   switch (problem?.code) {
     case "PRESUPUESTO_INSUFICIENTE":
       return { reload: true, message: "Saldo insuficiente" + suffix + ". Revisa el disponible antes de volver a decidir." };

@@ -81,7 +81,7 @@ export function Panel({ refreshAccess }: { refreshAccess: () => void }) {
     <div>
       <h2>{session.institucion}</h2>
       <small>{session.departamentoId ? "Consulta del departamento " + session.departamentoId : "Consulta institucional"}
-        {" · "}El corte incluye los registros confirmados hasta ese instante.</small>
+        </small><small>El corte incluye los registros confirmados hasta ese instante.</small>
     </div>
     {options && filters && <PanelFilters options={options} filters={filters} busy={busy}
       scoped={!!session.departamentoId} lastCut={lastCut} apply={() => void load(filters)}

@@ -107,10 +107,10 @@ test("RF-004 · responsable, rechazo del traslado, nueva versión e historial", 
   await expect(button("Editar")).toHaveCount(0);
   await expect(page.getByLabel("Mostrar inactivos")).toBeChecked();
   await inspect(page, info, "historial-movil");
-  await button("Centro de compras · ID " + child + " · Inactivo").click();
+  await button("Centro de compras ID " + child + " Inactivo").click();
   await expect(page.locator("dd").first()).toHaveText(child);
   await byId(original);
-  await button("Unidad trasladada · ID " + moved + " · Vigente").click();
+  await button("Unidad trasladada ID " + moved + " Vigente").click();
   await button("Editar").click();
   await expect(parent).toHaveValue("12");
   await inspect(page, info, "edicion-movil");
@@ -176,8 +176,8 @@ test("alta desde una nueva dirección hasta sus centros de costo y áreas", asyn
   await expect(parent).toHaveValue(unit);
   await save("Área de apoyo");
   await byId(unit);
-  await expect(page.getByRole("button", { name: /Centro de apoyo · ID/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Área de apoyo · ID/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Centro de apoyo ID/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Área de apoyo ID/ })).toBeVisible();
   await inspect(page, info, "organigrama-oscuro");
 });
 

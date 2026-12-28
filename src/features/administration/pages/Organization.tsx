@@ -62,7 +62,7 @@ export function Organization() {
     reset();
     if (saved) {
       setSelection(saved.nodoId);
-      setNotice(saved.nombre + (saved.activa ? " · Cambios guardados." : " · Nivel inactivado."));
+      setNotice(saved.nombre + (saved.activa ? ". Cambios guardados." : ". Nivel inactivado."));
     }
     edit(undefined);
     moveFocus(true);
@@ -119,7 +119,7 @@ export function Organization() {
           save={async data => refresh(await service.save(editor.node, data))} />
         : selected ? <>
           <div className="toolbar">
-            <small>{labels[selected.tipo]} · {selected.codigo}</small>
+            <small>{labels[selected.tipo]} {selected.codigo}</small>
             <Badge>{selected.activa ? "Vigente" : "Inactivo"}</Badge>
           </div>
           <h2 tabIndex={-1} ref={detail}>{selected.nombre}</h2>
@@ -146,7 +146,7 @@ export function Organization() {
       </section>
     </div>}
     {closing && selected && <Dialog title="¿Inactivar este nivel?" close={() => { if (!busy) confirm(false); }}>
-      <p>{selected.nombre} · ID {selected.nodoId}</p>
+      <p>{selected.nombre} <small>ID {selected.nodoId}</small></p>
       <p>El cierre es definitivo. El registro permanecerá disponible en el historial.</p>
       <div className="actions">
         <button disabled={busy} onClick={() => confirm(false)}>Cancelar</button>
@@ -165,7 +165,7 @@ function Related({ tree, selected, select }: {
     return nodes.length > 0 && <div className="org-links">
       <h3>{title}</h3>
       {nodes.map(node => <button key={node.nodoId} className="link" onClick={() => select(node)}>
-        {node.nombre} · ID {node.nodoId} · {node.activa ? "Vigente" : "Inactivo"}
+        {node.nombre} <small>ID {node.nodoId} {node.activa ? "Vigente" : "Inactivo"}</small>
       </button>)}
     </div>;
   }

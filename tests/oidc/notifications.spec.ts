@@ -18,10 +18,12 @@ test("persiste la lectura, abre una revisión anterior y vuelve a la misma pági
   await expect(page.getByText("Avisos sin leer en total 11")).toBeVisible();
   const first = rows.first();
   await expect(first).toContainText("Sin leer");
+  await expect(first.getByText(/^Correo pendiente$/)).toBeVisible();
+  await expect(first.getByText("0 intentos", { exact: true })).toBeVisible();
   const latest = await first.locator("span").innerText();
   await first.getByRole("button", { name: /Abrir requerimiento/ }).click();
   await expect(page.getByText("El requerimiento cambió después del aviso.")).toBeVisible();
-  await expect(page.getByText(/Estado actual · Aprobado por el área · Revisión 4/)).toBeVisible();
+  await expect(page.getByText(/Estado actual Aprobado por el área. Revisión 4/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Historial de revisiones" })).toBeVisible();
   await page.getByText("Volver a los avisos").click();
   await expect(page.getByText("Avisos sin leer en total 10")).toBeVisible();
@@ -35,7 +37,7 @@ test("persiste la lectura, abre una revisión anterior y vuelve a la misma pági
   await expect(first).toContainText("Lectura confirmada");
   await expect(page.getByText("Avisos sin leer en total 9")).toBeVisible();
   await first.getByRole("button", { name: /Abrir requerimiento/ }).click();
-  await expect(page.getByText(/Estado actual · En revisión · Revisión 3/)).toBeVisible();
+  await expect(page.getByText(/Estado actual En revisión. Revisión 3/)).toBeVisible();
   await page.getByText("Volver a los avisos").click();
   await expect(rows).toHaveCount(1);
   await expect(first).toContainText(last);

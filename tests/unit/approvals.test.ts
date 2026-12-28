@@ -94,8 +94,8 @@ it("exige motivo solo al observar o rechazar y cuenta caracteres Unicode", () =>
 
 it("separa la falta de techo, el consumo de saldo, el conflicto y la respuesta incierta", () => {
   const problem = (code: string) => failure(new ApiError(409, { code, errors: { montoAnual: ["Techo PROYECTO."] } }));
-  expect(problem("TECHO_NO_CONFIGURADO")?.message).toContain("Falta configurar un techo · PROYECTO");
-  expect(problem("PRESUPUESTO_INSUFICIENTE")?.message).toContain("Saldo insuficiente · PROYECTO");
+  expect(problem("TECHO_NO_CONFIGURADO")?.message).toContain("Falta configurar un techo en el nivel PROYECTO");
+  expect(problem("PRESUPUESTO_INSUFICIENTE")?.message).toContain("Saldo insuficiente en el nivel PROYECTO");
   expect(problem("REVISION_OBSOLETA")).toMatchObject({ locked: true, reload: true });
   expect(problem("PERIODO_NO_DISPONIBLE")?.message).toContain("periodo");
   expect(failure(new ApiError(503, { code: "AUDITORIA_NO_DISPONIBLE" }))?.message).toContain("revirtió");

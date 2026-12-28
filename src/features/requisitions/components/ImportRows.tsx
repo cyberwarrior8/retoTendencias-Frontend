@@ -37,14 +37,18 @@ export function ImportRows({ report, problem }: { report?: Report; problem?: Rej
   const total = Math.ceil((report?.rows.length ?? problem?.errors?.length ?? 0) / size);
   return <>
     {problem?.errors && <>
-      <p>Filas validadas · {problem.valid?.length ?? 0} · Aplicadas · 0 · Errores · {problem.errors.length}</p>
+      <p className="inline-facts">
+        <span>Filas validadas {problem.valid?.length ?? 0}</span>{" "}
+        <span>Aplicadas 0</span>{" "}
+        <span>Errores {problem.errors.length}</span>
+      </p>
       {!!problem.valid?.length && <details>
         <summary>Filas válidas sin aplicar</summary>
         <p>{problem.valid.join(", ")}</p>
       </details>}
       {problem.errors.slice(first, first + size).map((error, i) =>
         <article className="import-row" key={first + i}>
-          <strong>{Number(error.fila) ? "Fila " + error.fila : "General"} · {error.campo}</strong>
+          <strong>{Number(error.fila) ? "Fila " + error.fila : "General"} {error.campo}</strong>
           <div>{reason(error.codigo, error.campo)}<small>{error.codigo}</small></div>
           <div><small>Valor recibido</small><code>{error.valor || "Vacío"}</code></div>
         </article>)}
@@ -52,9 +56,9 @@ export function ImportRows({ report, problem }: { report?: Report; problem?: Rej
     {report?.rows.slice(first, first + size).map(row => <article className="import-row" key={row.fila}>
       <div><strong>Fila {row.fila}</strong><small>{row.lineaId ? "Aplicada" : "Validada"}</small></div>
       <div>
-        <strong>{row.codigoInsumo} · {row.nombreInsumo}</strong>
-        <small>Revisión {row.revisionInsumo} · Unidad {row.codigoUnidad}</small>
-        <small>UNSPSC {row.codigoUnspsc} · Auxiliar {row.codigoAuxiliar}</small>
+        <strong>{row.codigoInsumo} - {row.nombreInsumo}</strong>
+        <small>Revisión {row.revisionInsumo}, unidad {row.codigoUnidad}</small>
+        <small>UNSPSC {row.codigoUnspsc}, auxiliar {row.codigoAuxiliar}</small>
         {row.lineaId && <small>ID de línea {row.lineaId}</small>}
       </div>
       <div><small>Importe anual</small><strong>{row.importeAnual}</strong></div>

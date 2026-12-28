@@ -78,7 +78,7 @@ test.describe("FE-05-02 · bandejas sobre un corte sintético", () => {
     await action(page).selectOption("AprobarArea");
     await expect(action(page).locator("option")).toHaveText(["Selecciona una acción", "Aprobar", "Solicitar cambios", "Rechazar"]);
     await expect(page.locator(".review-lines dd")).toHaveText(["5.01 DOP", "15.02 DOP", "0.00 DOP", "0.00 DOP"]);
-    await expect(page.locator(".approval-overview")).toContainText("En revisión · Revisión 3");
+    await expect(page.locator(".approval-overview")).toContainText("En revisión. Revisión 3");
     await inspect(page, info, "area");
     let posts = 0;
     let lookups = 0;
@@ -89,7 +89,7 @@ test.describe("FE-05-02 · bandejas sobre un corte sintético", () => {
       await route.abort();
     }, { times: 1 });
     await submit(page);
-    await confirmed(page, 0, "Aprobado por el área · Revisión 4 · 20.03 DOP");
+    await confirmed(page, 0, "Aprobado por el área. Revisión 4 por 20.03 DOP");
     expect([posts, lookups]).toEqual([1, 1]);
 
     for (const i of [1, 2]) {
@@ -137,12 +137,12 @@ test.describe("FE-05-02 · bandejas sobre un corte sintético", () => {
       await choose(other, 0, "Rechazar", "Propuesta de otro revisor");
       await choose(page, 0, "AprobarPresupuesto", "Monto conforme");
       await expect(action(page).locator("option")).toHaveText(["Selecciona una acción", "Aprobar", "Solicitar cambios", "Rechazar"]);
-      await expect(page.locator(".approval-overview")).toContainText("Aprobado por el área · Revisión 4");
+      await expect(page.locator(".approval-overview")).toContainText("Aprobado por el área. Revisión 4");
       await submit(page);
       await confirmed(page, 0, "Reserva confirmada");
       await submit(other);
       await expect(other.getByRole("alert")).toContainText("Tu propuesta no se aplicó");
-      await expect(other.locator(".approval-overview")).toContainText("Aprobado por Presupuesto · Revisión 5");
+      await expect(other.locator(".approval-overview")).toContainText("Aprobado por Presupuesto. Revisión 5");
       await expect(other.locator(".approval-previous")).toContainText("Propuesta de otro revisor");
       await expect(other.locator(".review-history")).toContainText("Monto conforme");
       await expect(action(other)).toHaveCount(0);
@@ -153,7 +153,7 @@ test.describe("FE-05-02 · bandejas sobre un corte sintético", () => {
     await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
     await choose(page, 1, "AprobarPresupuesto", "Sujeto a saldo");
     await submit(page);
-    await expect(page.getByRole("alert")).toContainText("Saldo insuficiente · PROYECTO");
+    await expect(page.getByRole("alert")).toContainText("Saldo insuficiente en el nivel PROYECTO");
     await expect(reason(page)).toHaveValue("Sujeto a saldo");
     await expect(page.locator(".approval-overview")).toContainText("Revisión 4");
     await inspect(page, info, "saldo");

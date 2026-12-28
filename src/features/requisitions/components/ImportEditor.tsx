@@ -134,9 +134,9 @@ export function ImportEditor({ blocked, source, service, verify, warn, detailWar
 
   const choosing = state.step === "select" || state.step === "preview";
   const status = state.step === "preview" ? "Prevalidación completa. Aún no se aplicaron líneas."
-    : state.step === "receipt" && state.latest ? "Lote confirmado · Revisión " + state.report.revision +
+    : state.step === "receipt" && state.latest ? "Lote confirmado. Revisión " + state.report.revision +
       (state.latest.header.revision === state.report.revision ? ". El detalle coincide con el lote."
-        : ". Hay una revisión posterior · " + state.latest.header.revision + ".") : "";
+        : ". Hay una revisión posterior, la número " + state.latest.header.revision + ".") : "";
 
   return <section className="surface draft-editor import-editor">
     <div className="toolbar">
@@ -149,10 +149,10 @@ export function ImportEditor({ blocked, source, service, verify, warn, detailWar
     {state.step === "receipt" ? state.latest ? <>
       <small>Borrador actual</small>
       <Summary row={state.latest.header} />
-    </> : <small>Ejercicio {header.anio} · Periodo {header.periodoId} · ID {header.requerimientoId}</small>
+    </> : <small>Ejercicio {header.anio}, periodo {header.periodoId}, ID {header.requerimientoId}</small>
       : <Summary row={header} />}
     {choosing && <>
-      <p>Plantilla académica {template} · Hasta 5 000 filas y 5 000 000 bytes. Se conserva el ejercicio {header.anio} del borrador.</p>
+      <p>Plantilla académica {template}. Hasta 5 000 filas y 5 000 000 bytes. Se conserva el ejercicio {header.anio} del borrador.</p>
       <details>
         <summary>Descargar ejemplos y revisar el formato</summary>
         <p>Adapta la fila de ejemplo al catálogo vigente. No incluyas importes calculados ni el año del libro de origen.</p>
@@ -172,8 +172,8 @@ export function ImportEditor({ blocked, source, service, verify, warn, detailWar
         <div className="draft-fields">
           <label>Formato
             <WrappedSelect value={format} onChange={e => { choose(e.target.value as Format); select(); }}>
-              <option value="csv">CSV · UTF-8</option>
-              <option value="xlsx">XLSX · Lineas</option>
+              <option value="csv">CSV UTF-8</option>
+              <option value="xlsx">XLSX con hoja Lineas</option>
             </WrappedSelect>
           </label>
           <label>Archivo
@@ -193,7 +193,7 @@ export function ImportEditor({ blocked, source, service, verify, warn, detailWar
         </button>
       </details>}
     </>}
-    {upload && <small>Archivo · {upload.file.name} · {upload.file.size} bytes</small>}
+    {upload && <small>Archivo {upload.file.name} ({upload.file.size} bytes)</small>}
     {reference && <small>Referencia {reference}</small>}
     {busy && <p role="status">{busy}</p>}
     {!busy && (issue || status) && <p ref={feedback} role={issue ? "alert" : "status"}
@@ -211,20 +211,23 @@ export function ImportEditor({ blocked, source, service, verify, warn, detailWar
     </div>}
     {blocked && state.step !== "receipt" && <p role="status">El periodo no admite importaciones. Conservamos el archivo.</p>}
     {report && <div className="line-total">
-      <div className="metric"><strong>{template} · {report.format.toUpperCase()}</strong>
-        <strong>Total anual · {report.annual} {header.moneda}</strong></div>
-      <p>Filas validadas · {report.rows.length} · Aplicadas · {report.revision ? report.rows.length : busy ? "Por confirmar" : 0}</p>
+      <div className="metric"><strong>{template} {report.format.toUpperCase()}</strong>
+        <strong>Total anual {report.annual} {header.moneda}</strong></div>
+      <p className="inline-facts">
+        <span>Filas validadas {report.rows.length}</span>{" "}
+        <span>Aplicadas {report.revision ? report.rows.length : busy ? "por confirmar" : 0}</span>
+      </p>
       {state.step === "preview" ? <>
         <p>Esta carga reemplazará {lineCount(report.previous)} del borrador. Se asignarán identificadores nuevos a todas las filas.</p>
         <button disabled={blocked || !!busy} className="primary" onClick={() => confirm(true)}>Revisar reemplazo</button>
-      </> : <p>Revisión confirmada {report.revision} · Reemplazo de {lineCount(report.previous)} de la revisión {report.expected}.</p>}
+      </> : <p>Revisión confirmada {report.revision}. Reemplazo de {lineCount(report.previous)} de la revisión {report.expected}.</p>}
     </div>}
     {state.step === "receipt" && !state.latest && !busy &&
       <button onClick={() => run("Consultando el detalle…", () => reload(state.request, state.report))}>Consultar versión actual</button>}
     {report && <ImportRows key={reference + "-" + state.step} report={report} />}
     {issue?.errors && <ImportRows problem={issue} />}
     {dialog && state.step === "preview" && <Dialog title="Reemplazar todas las líneas" close={() => confirm(false)}>
-      <p>Ejercicio {header.anio} · Periodo {header.periodoId} · Revisión {header.revision}</p>
+      <p>Ejercicio {header.anio}, periodo {header.periodoId}. Revisión {header.revision}</p>
       <p>Se sustituirá el detalle completo de {lineCount(header.numeroLineas)} por {lineCount(state.report.rows.length)}.
         El nuevo total será {state.report.annual} {header.moneda}.</p>
       <div className="actions">

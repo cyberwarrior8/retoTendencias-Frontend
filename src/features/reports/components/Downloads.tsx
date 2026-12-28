@@ -12,7 +12,7 @@ function describe(data: Report) {
     c.departamentoId ? "departamento " + c.departamentoId : "toda la institución",
     c.trimestre ? "T" + c.trimestre : "todos los trimestres",
     c.proyectoId ? "proyecto " + c.proyectoId : "todos los proyectos", c.proveedor ?? "todos los proveedores",
-    c.partidaId ? "partida " + c.partidaId : "todas las partidas"].join(" · ");
+    c.partidaId ? "partida " + c.partidaId : "todas las partidas"].join(", ");
 }
 
 function save(blob: Blob, name: string) {
@@ -76,17 +76,17 @@ export function Downloads({ service, data, refreshAccess }: Props) {
             onClick={() => void start(data, format)}>Descargar {labels[format]}</button>)}
         </div>
       </div>
-      {import.meta.env.DEV && <small>{template} · Muestra académica local, sin envío a terceros.</small>}
+      {import.meta.env.DEV && <small>{template}. Muestra académica local, sin envío a terceros.</small>}
     </>}
     <div role="status" aria-atomic="true" className="order-status">
       {job && job.state !== "failed" && <p className="panel-context">
-        {job.state === "working" ? "Preparando " + labels[job.format] : "Descarga iniciada · " + job.name}
-        <small>Selección original · {describe(job.snapshot)}</small>
+        {job.state === "working" ? "Preparando " + labels[job.format] : "Descarga iniciada de " + job.name}
+        <small>Selección original {describe(job.snapshot)}</small>
       </p>}
     </div>
     {job?.state === "failed" && <div className="panel-context">
       <p className="error" role="alert">No se pudo descargar {labels[job.format]}. Revisa la conexión y el acceso.
-        {" "}Selección original · {describe(job.snapshot)}</p>
+        {" "}Selección original {describe(job.snapshot)}</p>
       <button onClick={() => void start(job.snapshot, job.format)}>Reintentar descarga original</button>
     </div>}
   </section>;

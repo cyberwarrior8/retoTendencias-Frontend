@@ -80,7 +80,7 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
   return <form className="user-editor surface" noValidate onSubmit={submit} ref={form}>
     <h2 tabIndex={-1} ref={title}>{edit.kind === "grant" ? grantLabel(edit.user)
       : user ? "Editar perfil" : "Crear usuario"}</h2>
-    {user && <p>{user.nombre} · {user.correo}</p>}
+    {user && <p><strong>{user.nombre}</strong><small>{user.correo}</small></p>}
     {failure && <p className="error" role="alert" id="user-error" tabIndex={-1}>{failure.message}</p>}
     <fieldset disabled={busy} className={inviting ? "invitation-fields" : undefined}>
       {edit.kind === "profile" && <>

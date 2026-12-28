@@ -22,9 +22,9 @@ export function Hierarchy({ tree, selected, select, history, toggle, disabled }:
       <li key={node.nodoId}>
         <button aria-current={node === selected ? "location" : undefined}
           onClick={() => select(node)}>
-          <small>{labels[node.tipo]} · {node.codigo}</small>
+          <small>{labels[node.tipo]} {node.codigo}</small>
           <strong>{node.nombre}</strong>
-          {!node.activa && <small>Inactivo · ID {node.nodoId}</small>}
+          {!node.activa && <small>Inactivo. ID {node.nodoId}</small>}
         </button>
         {branch(node.nodoId)}
       </li>

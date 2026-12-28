@@ -42,9 +42,9 @@ export function Queue({ service, verify, close, history }: Nav & { history?: (ro
       : !rows ? <p role="status">Consultando envíos…</p> : !rows.length && <p>No hay envíos en revisión en tu ámbito.</p>}
     {rows?.map(row => <article key={row.requerimientoId}>
       <div>
-        <strong>{row.anio} · Departamento {row.departamentoId} · Periodo {row.periodoId}</strong>
-        <small>ID {row.requerimientoId} · Revisión {row.revisionActual}</small>
-        <small>{lineCount(Number(row.numeroLineas))} · Total anual {row.montoAnual} {row.moneda}</small>
+        <strong>{row.anio}, departamento {row.departamentoId}, periodo {row.periodoId}</strong>
+        <small>ID {row.requerimientoId}. Revisión {row.revisionActual}</small>
+        <small>{lineCount(Number(row.numeroLineas))}. Total anual {row.montoAnual} {row.moneda}</small>
       </div>
       <strong>En revisión</strong>
       {history && <button onClick={() => history(row)}>Ver historial</button>}
@@ -110,7 +110,7 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
 
   if (receipt) return <section className="surface draft-editor">
     <h2 ref={title} tabIndex={-1}>Requerimiento en revisión</h2>
-    <p role="status">Envío confirmado · Revisión {receipt.revisionActual} · {receipt.montoAnual} {receipt.moneda}</p>
+    <p role="status">Envío confirmado. Revisión {receipt.revisionActual} por {receipt.montoAnual} {receipt.moneda}</p>
     <small>ID {receipt.requerimientoId}</small>
     <small>Referencia {receipt.referenciaOperacion}</small>
     <div className="actions">
@@ -137,7 +137,7 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
     {busy && <p role="status">Consultando al servidor…</p>}
     {!busy && !!(issue || notice) && <p id="line-feedback" tabIndex={-1} ref={feedback}
       role={issue ? "alert" : "status"} className={issue ? "error" : ""}>
-      {issue?.row !== undefined && "Línea " + (issue.row + 1) + " · "}{issue?.message ?? notice}
+      {issue?.row !== undefined && "Línea " + (issue.row + 1) + ". "}{issue?.message ?? notice}
     </p>}
     {!source && !busy && <button onClick={editor.retry}>Reintentar consulta</button>}
     {pending && !busy && <>
@@ -155,7 +155,7 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
         <p>Versión actual en el servidor</p>
         <Summary row={stale.header} />
         {editable.filter(field => source.header[field] !== stale.header[field]).map(field =>
-          <small key={field}>{labels[field]} · ID anterior {source.header[field] ?? "—"} → actual {stale.header[field] ?? "—"}</small>)}
+          <small key={field}>{labels[field]}. ID anterior {source.header[field] ?? "—"} → actual {stale.header[field] ?? "—"}</small>)}
         <div className="actions">
           <button className="danger" onClick={() => editor.resolve(false)}>Descartar propuesta y usar versión actual</button>
           {dirty && sameLines(source.lines, stale.lines) &&
@@ -173,7 +173,7 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
         {lines.length > 0 ? <label>Línea seleccionada
           <WrappedSelect disabled={busy} value={row} onChange={e => editor.select(Number(e.target.value))}>
             {lines.map((item, index) => <option key={index} value={index}>
-              {index + 1} · {item.codigoInsumo} · {item.nombreInsumo}
+              Línea {index + 1}. {item.codigoInsumo} - {item.nombreInsumo}
             </option>)}
           </WrappedSelect>
         </label> : <p>El detalle está vacío.</p>}
@@ -195,10 +195,10 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
       </>}
       <div className="line-total">
         <div className="metric">
-          <strong>{dirty ? "Vista previa · Cambios sin guardar" : "Importes confirmados"}</strong>
-          <strong aria-live="polite">Total anual · {dirty ? totals.annual ?? "—" : source.header.montoAnual} {currency}</strong>
+          <strong>{dirty ? "Vista previa con cambios sin guardar" : "Importes confirmados"}</strong>
+          <strong aria-live="polite">Total anual {dirty ? totals.annual ?? "—" : source.header.montoAnual} {currency}</strong>
         </div>
-        {totals.issue ? <small id="line-preview-error" className="error">Línea {totals.issue.row + 1} · {totals.issue.message}</small> :
+        {totals.issue ? <small id="line-preview-error" className="error">Línea {totals.issue.row + 1}. {totals.issue.message}</small> :
           <dl className="line-codes">{quarters.map(q => <div key={q}>
             <dt>Total T{q}</dt><dd>{totals.parts[q - 1]}</dd>
           </div>)}</dl>}
@@ -218,14 +218,14 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
       cancel();
     }} />}
     {modal === "delete" && <Dialog title="Eliminar línea" close={cancel}>
-      <p>Se quitará la línea {row + 1} · {line.codigoInsumo}. Guarda el detalle para aplicar el cambio.</p>
+      <p>Se quitará la línea {row + 1} del insumo {line.codigoInsumo}. Guarda el detalle para aplicar el cambio.</p>
       <div className="actions">
         <button onClick={cancel}>Cancelar</button>
         <button className="danger" onClick={() => { change(lines.filter((_, i) => i !== row), row); cancel(); }}>Quitar línea</button>
       </div>
     </Dialog>}
     {modal === "send" && source && <Dialog title="Enviar a revisión" close={cancel}>
-      <p>{lineCount(lines.length)} · {source.header.montoAnual} {currency} · Revisión {source.header.revision}</p>
+      <p>{lineCount(lines.length)} por {source.header.montoAnual} {currency}. Revisión {source.header.revision}</p>
       <p>Si el periodo y los techos permiten el envío, el requerimiento saldrá de tus borradores.</p>
       <label>Motivo opcional<textarea value={reason} maxLength={1000} onChange={e => explain(e.target.value)} /></label>
       <div className="actions">

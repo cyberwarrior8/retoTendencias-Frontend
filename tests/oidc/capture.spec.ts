@@ -94,7 +94,7 @@ async function send(page: Page, accepted: boolean) {
   const response = await result;
   expect(response.status()).toBe(accepted ? 200 : 409);
   if (accepted) {
-    await expect(page.getByRole("status")).toContainText("Envío confirmado · Revisión 3 · 20.03 DOP");
+    await expect(page.getByRole("status")).toContainText("Envío confirmado. Revisión 3 por 20.03 DOP");
     await button(page, "Ver en revisión").click();
     await expect(page.getByRole("article")).toContainText("20.03 DOP");
     await capture(page, "bandeja");
@@ -114,9 +114,9 @@ async function batch(page: Page, name: "csv" | "xlsx" | "doble") {
   if (name === "csv") {
     await input.setInputFiles(join(folder, "mixta.csv"));
     await preview.click();
-    await expect(page.getByText("Filas validadas · 1 · Aplicadas · 0 · Errores · 2")).toBeVisible();
-    await expect(rows.first()).toContainText("Fila 3 · codigo_insumo");
-    await expect(rows.last()).toContainText("Fila 4 · cantidad_t2");
+    await expect(page.locator(".import-editor .inline-facts")).toHaveText("Filas validadas 1 Aplicadas 0 Errores 2");
+    await expect(rows.first()).toContainText("Fila 3 codigo_insumo");
+    await expect(rows.last()).toContainText("Fila 4 cantidad_t2");
     await expect(button(page, "Revisar reemplazo")).toHaveCount(0);
     await capture(page, "mixta");
   } else if (name === "xlsx") {
@@ -131,8 +131,8 @@ async function batch(page: Page, name: "csv" | "xlsx" | "doble") {
       await preview.click();
       const response = await pending;
       expect(response.status()).toBe(422);
-      await expect(page.getByText("Filas validadas · 0 · Aplicadas · 0 · Errores · 1")).toBeVisible();
-      await expect(rows).toContainText("Fila 2 · " + field);
+      await expect(page.locator(".import-editor .inline-facts")).toHaveText("Filas validadas 0 Aplicadas 0 Errores 1");
+      await expect(rows).toContainText("Fila 2 " + field);
       await expect(rows).toContainText(code);
       await expect(page.locator(".import-row code")).toHaveText(value);
       await expect(button(page, "Revisar reemplazo")).toHaveCount(0);
@@ -174,10 +174,10 @@ async function batch(page: Page, name: "csv" | "xlsx" | "doble") {
     await expect(retry).toBeEnabled();
     await retry.click();
   }
-  await expect(page.getByRole("status")).toContainText("Lote confirmado · Revisión 2");
+  await expect(page.getByRole("status")).toContainText("Lote confirmado. Revisión 2");
   if (lookup) expect((await lookup).status()).toBe(200);
   const count = name === "doble" ? 2 : 1;
-  await expect(page.locator(".line-total")).toContainText("Filas validadas · " + count + " · Aplicadas · " + count);
+  await expect(page.locator(".line-total")).toContainText("Filas validadas " + count + " Aplicadas " + count);
   await capture(page, "lote-" + name);
   await button(page, "Ver detalle actual").click();
   await expect(page.getByLabel("Línea seleccionada").locator("option")).toHaveCount(count);
@@ -192,9 +192,9 @@ async function concurrent(page: Page, admin: Page) {
   await admin.getByLabel("Estado").selectOption("INACTIVO");
   await admin.getByLabel("Vigente desde").fill("2000-01-02");
   await button(admin, "Guardar insumo").click();
-  await expect(admin.getByText(/Revisión 2 · INACTIVO/)).toBeVisible();
+  await expect(admin.getByText(/Revisión 2 INACTIVO/)).toBeVisible();
   await button(page, "Guardar detalle").click();
-  await expect(page.getByRole("alert")).toContainText("Línea 1 · El insumo ya no está vigente");
+  await expect(page.getByRole("alert")).toContainText("Línea 1. El insumo ya no está vigente");
   await expect(page.getByLabel("Cantidad T2")).toHaveValue(/^1\.50*$/);
   await capture(page, "vigencia");
   await button(page, "Cambiar insumo").click();

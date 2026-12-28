@@ -54,8 +54,8 @@ export function MovementDialog({ data, target, pending, busy, error, close, subm
   }
 
   return <Dialog title={"Registrar " + stages[target.tipo].toLowerCase()} close={cancel}>
-    <p>Origen · <strong>{parent ? stages[parent.tipo] + " " + parent.numero : "SC-" + data.solicitudId}</strong>
-      {" · "}Expediente {data.expedienteId}</p>
+    <p>Origen <strong>{parent ? stages[parent.tipo] + " " + parent.numero : "SC-" + data.solicitudId}</strong>
+      <small>Expediente {data.expedienteId}</small></p>
     <BalanceView data={data} origin={target.origenId} />
     {parent?.tipo === "orden" && <p>La primera vinculación fija la vía para toda la orden, por contrato o recepción directa.</p>}
     {target.tipo === "pago" && <p>El registro documenta un pago. No se transfieren fondos desde el portal.</p>}
@@ -85,7 +85,7 @@ export function MovementDialog({ data, target, pending, busy, error, close, subm
               <option value="">Sin partida</option>
               {fields.partidaId && !data.partidas.some(p => p.partidaId === fields.partidaId) &&
                 <option value={fields.partidaId} disabled>Partida {fields.partidaId} no disponible</option>}
-              {data.partidas.map(p => <option value={p.partidaId} key={p.partidaId}>{p.codigo} · {p.nombre}</option>)}
+              {data.partidas.map(p => <option value={p.partidaId} key={p.partidaId}>{p.codigo} - {p.nombre}</option>)}
             </WrappedSelect>
             <small id="hint-partida" className={issue?.field === "partidaId" ? "error" : ""}>
               {issue?.field === "partidaId" ? issue.message : "Partida presupuestaria del ejercicio " + data.year}
