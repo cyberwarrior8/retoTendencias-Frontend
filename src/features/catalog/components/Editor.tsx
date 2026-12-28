@@ -68,7 +68,7 @@ export function Editor({ mode, loadReferences, date, locked, cancel, send }: Pro
       </> : <div className="catalog-fields">
         <label>Código del insumo<input name="codigo" defaultValue={item?.codigo} required readOnly={!!item}
           pattern="[A-Z0-9_\-]{2,32}" title="De 2 a 32 letras mayúsculas, dígitos, guion o guion bajo" /></label>
-        <label>Nombre del insumo<textarea rows={2} name="nombre" defaultValue={item?.nombre} required /></label>
+        <label>Nombre del insumo<textarea className="catalog-name" rows={1} name="nombre" defaultValue={item?.nombre} required /></label>
         <Options ready={ready} label="UNSPSC" field="unspsc" code={item?.codigoUnspsc} list={refs?.unspsc} />
         <Options ready={ready} label="Auxiliar presupuestario" field="auxiliar" code={item?.codigoAuxiliar} list={refs?.auxiliares} />
         <Options ready={ready} label="Unidad de medida" field="unidad" code={item?.codigoUnidad} list={refs?.unidades} />

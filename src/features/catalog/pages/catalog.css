@@ -17,6 +17,13 @@
 }
 .catalog-filters .actions { grid-column: 1 / -1; margin: 0; justify-content: end; }
 .catalog input, .catalog textarea { display: block; width: 100%; margin-top: 4px; }
+.catalog textarea.catalog-name {
+  min-height: 44px;
+  field-sizing: content;
+  resize: vertical;
+  overflow-wrap: anywhere;
+  max-height: 16rem;
+}
 .catalog fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .catalog legend { padding: 0 0 16px; font-size: var(--title); font-weight: 600; }
 .catalog .catalog-wide { grid-column: 1 / -1; }
