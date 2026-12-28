@@ -16,6 +16,14 @@ async function save(page: Page, value: string) {
   await button(page, "Guardar techo").click();
 }
 
+test("GAP-01 · orientación para un planificador sin techos", async ({ page }) => {
+  test.skip(phase !== "crear");
+  await open(page, false);
+  await expect(row(page, "Institución")).toContainText("Solicita el alta a la administración institucional");
+  await expect(row(page, "Departamento")).toContainText("responsable de Presupuesto");
+  await expect(button(page, "Crear techo")).toHaveCount(0);
+});
+
 test("GAP-01 · alta de los cinco ámbitos por el portal", async ({ page }) => {
   test.skip(phase !== "crear");
   await open(page);
@@ -52,8 +60,16 @@ test("GAP-01 · reserva, reducción rechazada, ajuste y revisión obsoleta", asy
     await expect(page.getByLabel("Monto del techo")).toHaveValue("1234567890123456.789");
     await expect(page.getByRole("alert")).toContainText("dos decimales");
     expect(writes).toEqual([]);
+    const refusal = page.waitForResponse(r => r.request().method() === "PUT" && r.url().includes("/techos/"));
     await save(page, "50");
+    const response = await refusal;
+    expect(response.status()).toBe(409);
+    expect((await response.json()).code).toBe("MONTO_RESERVADO");
     await expect(page.getByRole("alert")).toContainText("importe reservado");
+    await expect(page.getByRole("dialog")).toContainText("Disponible 40.00 DOP");
+    await page.reload();
+    await expect(row(page, "Institución")).toContainText("40.00");
+    await row(page, "Institución").getByRole("button", { name: "Ajustar techo" }).click();
     await save(page, "120");
     await expect(row(page, "Institución")).toContainText("60.00");
     await save(other, "150");
