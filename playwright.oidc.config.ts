@@ -11,7 +11,7 @@ const port = process.env.PACC_CONSOLIDACION_DEMO === "1" ? 5217 :
 const baseURL = "http://localhost:" + port;
 export default defineConfig({
   testDir: "tests/oidc",
-  ...(process.env.PACC_ENTRADAS === "1" ? { testMatch: ["**/entries.spec.ts", "**/portal.spec.ts", "**/session.spec.ts"] } : {}),
+  ...(process.env.PACC_ENTRADAS === "1" ? { testMatch: ["**/continuity.spec.ts", "**/entries.spec.ts", "**/portal.spec.ts", "**/session.spec.ts"] } : {}),
   workers: 1,
   timeout: 60_000,
   outputDir: process.env.PACC_CONSOLIDACION_DEMO === "1" ? "test-results/consolidacion" :

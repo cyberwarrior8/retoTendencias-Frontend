@@ -1,8 +1,20 @@
-import { UserManager, WebStorageStateStore } from "oidc-client-ts";
+import { InMemoryWebStorage, type User, UserManager, WebStorageStateStore } from "oidc-client-ts";
 
 // Mantener solo lo necesario para recuperar esta pestaña hasta el vencimiento.
 class TabSession extends WebStorageStateStore {
+  private transient?: Pick<User, "access_token" | "refresh_token" | "id_token">;
+
+  override async get(key: string) {
+    const stored = await super.get(key);
+    if (!stored || !this.transient) return stored;
+    const data = JSON.parse(stored);
+    return this.transient.access_token === data.access_token
+      ? JSON.stringify({ ...data, ...this.transient })
+      : stored;
+  }
+
   override async remove(key: string) {
+    this.transient = undefined;
     try {
       return await super.remove(key);
     } catch (error) {
@@ -13,15 +25,16 @@ class TabSession extends WebStorageStateStore {
   }
 
   override set(key: string, value: string) {
-    const { access_token, expires_at, token_type, profile } = JSON.parse(value);
+    const { access_token, expires_at, token_type, profile, id_token, refresh_token } = JSON.parse(value);
+    this.transient = { access_token, id_token, refresh_token };
     return super.set(key, JSON.stringify({
       access_token, expires_at, token_type, profile: { sub: profile.sub, sid: profile.sid },
     }));
   }
 }
 
-export function identity(authority: string, clientId: string) {
-  return new UserManager({
+function settings(authority: string, clientId: string) {
+  return {
     authority,
     client_id: clientId,
     redirect_uri: location.origin + "/callback",
@@ -32,7 +45,32 @@ export function identity(authority: string, clientId: string) {
     automaticSilentRenew: false,
     loadUserInfo: false,
     requestTimeoutInSeconds: 15,
+    silent_redirect_uri: location.origin + "/callback/renovar",
+    silentRequestTimeoutInSeconds: 12,
+    validateSubOnSilentRenew: true,
+  } as const;
+}
+
+export function identity(authority: string, clientId: string) {
+  return new UserManager({
+    ...settings(authority, clientId),
     stateStore: new WebStorageStateStore({ store: sessionStorage, prefix: "pacc.oidc.state." }),
     userStore: new TabSession({ store: sessionStorage }),
   });
+}
+
+// La operación aislada no puede restaurar las credenciales de una pestaña cerrada.
+// Tras una recarga solo se puede intentar prompt=none con la sesión del proveedor.
+export async function candidate(manager: UserManager, current: User) {
+  const isolated = new UserManager({
+    ...settings(manager.settings.authority, manager.settings.client_id),
+    userStore: new WebStorageStateStore({ store: new InMemoryWebStorage() }),
+    stateStore: new WebStorageStateStore({ store: new InMemoryWebStorage() }),
+  });
+  await isolated.storeUser(current);
+  try {
+    return await isolated.signinSilent();
+  } finally {
+    await isolated.removeUser();
+  }
 }
