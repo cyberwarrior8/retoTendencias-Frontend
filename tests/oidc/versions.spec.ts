@@ -33,7 +33,7 @@ test.describe("FE-05-04 · vigencia del plan", () => {
     await expect(page.locator(".plan-preview dd").filter({ hasText: /^3 de 3$/ })).toBeVisible();
     await page.getByRole("link", { name: "Versiones del plan" }).click();
     await expect(publication(page)).toContainText(process.env.PACC_PUBLICATION!);
-    await expect(record(page)).toContainText("Versión " + v2 + " · Consolidada · Revisión 1");
+    await expect(record(page)).toContainText("Versión " + v2 + ". Consolidada. Revisión 1");
     await expect(button(page, "Aprobar versión")).toHaveCount(0);
     const result = page.getByRole("region", { name: "Versión consolidada" });
     await result.getByLabel("Trimestre").selectOption("1");
@@ -50,12 +50,12 @@ test.describe("FE-05-04 · vigencia del plan", () => {
     await expect(result.locator("details[open]")).toHaveCount(1);
     await button(page, "Comparar con la versión " + v2).click();
     const diff = page.getByRole("region", { name: "Diferencias del plan" });
-    await expect(diff).toContainText("2 grupos con diferencias · 2 aportes con diferencias");
+    await expect(diff).toContainText("2 grupos con diferencias 2 aportes con diferencias");
     await expect(diff).toContainText("50.06 DOP");
     await expect(diff).toContainText("70.09 DOP");
     await expect(diff).toContainText(process.env.PACC_CONTRIBUTION!);
     await diff.locator("summary").first().click();
-    await expect(diff).toContainText("Revisión 5 · Insumo PAPEL");
+    await expect(diff).toContainText("Revisión 5. Insumo PAPEL");
     await expect(diff).toContainText("Cambió la procedencia");
     await check(page, info, "comparacion");
     await button(page, "Ver versión " + v1).click();
@@ -86,7 +86,7 @@ test.describe("FE-05-04 · vigencia del plan", () => {
     await expect(page.getByRole("alert")).toContainText("No se pudo verificar el historial");
     await expect(confirmed(page)).toContainText(receipt);
     await button(page, "Actualizar versiones").click();
-    await expect(record(page)).toContainText("Consolidada · Revisión 1");
+    await expect(record(page)).toContainText("Consolidada. Revisión 1");
     await expect(publication(page)).toContainText(process.env.PACC_PUBLICATION!);
     await expect(page.locator(".versions-list > div")).toHaveCount(3);
     await page.getByRole("combobox", { name: "Comparar desde" }).selectOption(v1);
@@ -132,7 +132,7 @@ test.describe("FE-05-04 · vigencia del plan", () => {
       expect((await conflict).status()).toBe(409);
       await expect(other.getByRole("alert")).toContainText("cambiaron");
       await expect(other.locator(".version-workspace")).toContainText("Otra propuesta");
-      await expect(record(other)).toContainText("Aprobada por autoridad · Revisión 2");
+      await expect(record(other)).toContainText("Aprobada por autoridad. Revisión 2");
       await expect(button(other, "Aprobar versión")).toHaveCount(0);
       await page.setViewportSize({ width: 320, height: 760 });
       await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
@@ -149,7 +149,7 @@ test.describe("FE-05-04 · vigencia del plan", () => {
       await expect(publication(page)).toContainText(reference);
       await page.reload();
       await expect(publication(page)).toContainText(reference);
-      await expect(record(page)).toContainText("Publicada · Revisión 3");
+      await expect(record(page)).toContainText("Publicada. Revisión 3");
       await expect(page.locator(".version-event")).toHaveCount(2);
       await expect(page.locator(".version-workspace")).toContainText("Corte conciliado");
       await expect(button(page, "Publicar internamente")).toHaveCount(0);
@@ -159,9 +159,9 @@ test.describe("FE-05-04 · vigencia del plan", () => {
 
   test("auditor sin acciones y otra institución sin versiones", async ({ page }) => {
     await login(page, "director-a", "READER");
-    await expect(record(page)).toContainText("Publicada · Revisión 3");
+    await expect(record(page)).toContainText("Publicada. Revisión 3");
     await button(page, "Ver versión " + v2).click();
-    await expect(record(page)).toContainText("Consolidada · Revisión 1");
+    await expect(record(page)).toContainText("Consolidada. Revisión 1");
     await expect(page.locator(".version-workspace button.primary")).toHaveCount(0);
     await access(page, "planificador-b", "USER_B", "Cambiar cuenta");
     await expect(page.getByText("Aún no hay versiones consolidadas.")).toBeVisible();

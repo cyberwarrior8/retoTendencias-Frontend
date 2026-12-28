@@ -45,20 +45,20 @@ export function PurchaseLists({ data, enabled, disabled, select, start }: Props)
     {files ? records.slice(offset, offset + size).map(r =>
       <article key={r.proceso.procesoId} className="purchase-row">
         <div>
-          <strong>Expediente {r.proceso.expedienteId} · {r.proceso.numero}</strong>
-          <small>Ejercicio {r.proceso.anio} · Versión {r.proceso.versionId} · Grupo {r.proceso.grupoId} · Modalidad {r.proceso.modalidad}</small>
+          <strong>Expediente {r.proceso.expedienteId} del proceso {r.proceso.numero}</strong>
+          <small>Ejercicio {r.proceso.anio}, versión {r.proceso.versionId} Grupo {r.proceso.grupoId}</small><small>Modalidad {r.proceso.modalidad}</small>
           <small>{r.solicitud ? "Solicitud " + r.solicitud.numero : "Pendiente de solicitud"}</small>
         </div>
         <strong>{r.proceso.importe} {r.proceso.moneda}</strong>
         <button disabled={disabled} onClick={() => select(r)}>Ver expediente {r.proceso.expedienteId}</button>
       </article>
     ) : groups.slice(offset, offset + size).map(l =>
-      <article key={lineId(l)} className="purchase-row" aria-label={"Versión " + l.versionId + " · Grupo " + l.grupoId}>
+      <article key={lineId(l)} className="purchase-row" aria-label={"Versión " + l.versionId + " Grupo " + l.grupoId}>
         <div>
-          <strong>{l.rubro} · Departamento {l.departamentoId} · T{l.trimestre}</strong>
-          <small>Ejercicio {l.anio} · Periodo {l.periodoId} · Versión {l.versionId} · Grupo {l.grupoId}</small>
-          <small>UNSPSC {l.codigoUnspsc} · Unidad {l.codigoUnidad} · Auxiliar {l.codigoAuxiliar}</small>
-          <small>Corte {l.corte} · {l.origenes} {l.origenes === 1 ? "origen" : "orígenes"}</small>
+          <strong>{l.rubro}, departamento {l.departamentoId} en T{l.trimestre}</strong>
+          <small>Ejercicio {l.anio}, periodo {l.periodoId}, versión {l.versionId} Grupo {l.grupoId}</small>
+          <small>UNSPSC {l.codigoUnspsc}, unidad {l.codigoUnidad}, auxiliar {l.codigoAuxiliar}</small>
+          <small>Corte {l.corte} con {l.origenes} {l.origenes === 1 ? "origen" : "orígenes"}</small>
         </div>
         <div><strong>{l.importe} {l.moneda}</strong>
           <small>{l.elegible ? "Disponible" : l.procesosActivos.length ? "Proceso activo" : "Origen sin conciliar"}</small>
@@ -71,7 +71,7 @@ export function PurchaseLists({ data, enabled, disabled, select, start }: Props)
             const record = index.get(id)!;
             return <div key={id}>
               <button disabled={disabled} onClick={() => select(record)}>Ver expediente {record.proceso.expedienteId}</button>
-              <small>{record.proceso.numero} · {record.solicitud?.numero ?? "Sin solicitud"}</small>
+              <small>{record.proceso.numero}</small><small>{record.solicitud?.numero ?? "Sin solicitud"}</small>
               {record.proceso.versionId !== l.versionId && <small>Origen compartido con la versión&nbsp;{record.proceso.versionId}</small>}
             </div>;
           })}

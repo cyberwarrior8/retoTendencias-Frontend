@@ -17,7 +17,7 @@ async function login(page: Page, account: string, key: string) {
 async function history(page: Page, revision: number, action: string, actor: string, note?: string) {
   const item = events(page).first();
   await expect(events(page)).toHaveCount(revision);
-  await expect(item.locator("strong")).toHaveText("Revisión " + revision + " · " + action);
+  await expect(item.locator("strong")).toHaveText("Revisión " + revision + ". " + action);
   await expect(item).toContainText("Autor " + actor);
   if (note) await expect(item.locator("p")).toHaveText(note);
 }
@@ -116,19 +116,19 @@ test.describe("CU-030 · cadena de revisión", () => {
     await login(page, "director-a", "CU030_AREA");
     await review(page).click();
     await history(page, 3, "Envío a revisión", process.env.CU030_PLANNER_ID!);
-    await expect(page.locator(".approval-overview")).toContainText("En revisión · Revisión 3");
+    await expect(page.locator(".approval-overview")).toContainText("En revisión. Revisión 3");
     await choose(page, "Observar", " ");
     await button(page, "Revisar decisión").click();
     await expect(page.getByRole("textbox", { name: "Indica el cambio necesario" })).toBeFocused();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await choose(page, "Observar", "Revisar precio unitario");
     await confirm(page);
-    await result(page, rid, "Observado · Revisión 4 · 20.03 DOP");
+    await result(page, rid, "Observado. Revisión 4 por 20.03 DOP");
 
     await review(page, rejected).click();
     await choose(page, "Rechazar", "Fuera del programa");
     await confirm(page);
-    await result(page, rejected, "Rechazado · Revisión 4");
+    await result(page, rejected, "Rechazado. Revisión 4");
   });
 
   test("paso 2 · edición, respuesta, reenvío y aprobación del área", async ({ page, browser, baseURL }) => {
@@ -139,7 +139,7 @@ test.describe("CU-030 · cadena de revisión", () => {
     await expect(page.locator(".review-note")).toContainText("Línea 1");
     await expect(page.locator(".review-note p")).toHaveText("Revisar precio unitario");
     await page.getByRole("link", { name: "Correcciones", exact: true }).click();
-    await expect(caseCard(page, rejected)).toContainText("Rechazado · Revisión 4");
+    await expect(caseCard(page, rejected)).toContainText("Rechazado. Revisión 4");
     await caseCard(page, rid).getByRole("button", { name: "Ver expediente" }).click();
     await history(page, 4, "Observación", process.env.CU030_AREA_ID!, "Revisar precio unitario");
     await expect(page.locator(".review-note")).toContainText("Línea 1");
@@ -154,15 +154,15 @@ test.describe("CU-030 · cadena de revisión", () => {
     await expect(page.getByRole("status")).toContainText("Revisión 5");
     await button(page, "Volver al expediente").click();
     await history(page, 5, "Detalle guardado", planner);
-    await expect(page.locator(".metric")).toContainText("Observado · Revisión 5");
+    await expect(page.locator(".metric")).toContainText("Observado. Revisión 5");
     await expect(page.locator(".metric")).toContainText("16.00 DOP");
     await button(page, "Guardar corrección").click();
     await history(page, 6, "Corrección", planner, "Precio ajustado a 8.00");
-    await expect(page.locator(".metric")).toContainText("Corregido · Revisión 6");
+    await expect(page.locator(".metric")).toContainText("Corregido. Revisión 6");
     await page.getByLabel("Comentario de reenvío").fill("Solicito nueva revisión");
     await button(page, "Reenviar a revisión").click();
     await button(page, "Confirmar reenvío").click();
-    await expect(page.getByRole("status")).toContainText("Reenvío confirmado · Revisión 7");
+    await expect(page.getByRole("status")).toContainText("Reenvío confirmado. Revisión 7");
     await history(page, 7, "Envío a revisión", planner, "Solicito nueva revisión");
     await page.getByRole("link", { name: "Mis requerimientos" }).click();
     await button(page, "En revisión").click();
@@ -176,7 +176,7 @@ test.describe("CU-030 · cadena de revisión", () => {
       await expect(area.locator(".review-lines dd")).toHaveText(["4.00 DOP", "12.00 DOP", "0.00 DOP", "0.00 DOP"]);
       await choose(area, "AprobarArea", "Conforme al ajuste");
       await confirm(area);
-      await result(area, rid, "Aprobado por el área · Revisión 8 · 16.00 DOP");
+      await result(area, rid, "Aprobado por el área. Revisión 8 por 16.00 DOP");
     } finally { await area.close(); }
   });
 
@@ -215,7 +215,7 @@ test.describe("CU-030 · cadena de revisión", () => {
       expect(response.status()).toBe(409);
       expect(await response.json()).toMatchObject({ code: "REVISION_OBSOLETA" });
       await expect(other.getByRole("alert")).toContainText("Tu propuesta no se aplicó");
-      await expect(other.locator(".approval-overview")).toContainText("Aprobado por Presupuesto · Revisión 9");
+      await expect(other.locator(".approval-overview")).toContainText("Aprobado por Presupuesto. Revisión 9");
       await expect(other.locator(".approval-previous")).toContainText("Propuesta desfasada");
       await history(other, 9, "Aprobación de Presupuesto", process.env.CU030_BUDGET_ID!, "Reserva de 16.00");
       await expect(other.getByRole("combobox", { name: "Acción" })).toHaveCount(0);

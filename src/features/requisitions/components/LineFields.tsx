@@ -21,7 +21,7 @@ export function LineFields({ line, currency, editable, dirty, issue, previewIssu
   }
 
   return <>
-    <h3>{line.codigoInsumo} · {line.nombreInsumo}</h3>
+    <h3>{line.codigoInsumo} - {line.nombreInsumo}</h3>
     <dl className="line-codes">
       <div><dt>Revisión del insumo</dt><dd>{line.revisionInsumo}</dd></div>
       <div><dt>UNSPSC</dt><dd>{line.codigoUnspsc}</dd></div>

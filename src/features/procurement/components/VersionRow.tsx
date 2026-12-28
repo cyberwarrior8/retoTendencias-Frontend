@@ -13,13 +13,13 @@ export function VersionRow({ item, disabled, writable, upload, download }: Props
   const stale = obsolete(item);
   const action = replacement ? "Nueva versión" : item.estadoCarga === "pendiente" ? "Completar carga"
     : item.estadoCarga === "incompleta" ? "Reiniciar carga" : item.estadoCarga === "por_confirmar" ? "Confirmar versión" : "";
-  return <article className="document-row" aria-label={item.nombre + " · " + version}>
+  return <article className="document-row" aria-label={item.nombre + " " + version}>
     <div className="document-info">
       <strong>{item.nombre}</strong>
-      <small>{version}{item.version && !replacement && " · Histórica"} · {item.longitud.toLocaleString("es-DO")} bytes</small>
+      <small>{version}{item.version && !replacement && ". Histórica"}</small><small>{item.longitud.toLocaleString("es-DO")} bytes</small>
       <small>Registro <time dateTime={item.registrada}>{registered.format(new Date(item.registrada))}</time></small>
       {item.version && <small>{item.vigencia === "vigente" ? "Vigente" : item.vigencia === "vencida" ? "Vencida" : "Vigencia futura"}
-        {item.vigenteDesde && " · Desde " + item.vigenteDesde}{item.vigenteHasta && " · Hasta " + item.vigenteHasta}</small>}
+        {item.vigenteDesde && " desde " + item.vigenteDesde}{item.vigenteHasta && " hasta " + item.vigenteHasta}</small>}
       <details>
         <summary>Datos de la carga</summary>
         <small>Documento {item.documentoId}</small>
@@ -27,7 +27,7 @@ export function VersionRow({ item, disabled, writable, upload, download }: Props
         <small>Referencia {item.referenciaOperacion}</small>
         <small>SHA-256 {item.sha256}</small>
         {item.confirmada && <small>Confirmación {item.confirmada}</small>}
-        {!item.version && <small>Versión de partida {item.revisionEsperada} · Actual {item.revisionActual}</small>}
+        {!item.version && <small>Versión de partida {item.revisionEsperada}, actual {item.revisionActual}</small>}
       </details>
     </div>
     <div>

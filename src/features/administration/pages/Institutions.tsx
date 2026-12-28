@@ -66,7 +66,7 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
     }
     const next = (rows ?? []).filter(row => row.tenantId !== saved.tenantId);
     setRows([...next, saved].sort((a, b) => a.codigo.localeCompare(b.codigo, "es")));
-    setNotice(saved.nombre + " · " + (saved.activa ? "Activa" : "Inactiva") + ". Cambios guardados.");
+    setNotice(saved.nombre + ". " + (saved.activa ? "Activa" : "Inactiva") + ". Cambios guardados.");
     focusList.current = true;
     edit(undefined);
   }
@@ -134,9 +134,9 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
               {row.logoPng
                 ? <img alt="" src={"data:image/png;base64," + row.logoPng} />
                 : <span className="initials" aria-hidden="true">{row.codigo.slice(0, 2)}</span>}
-              <div><h3>{row.nombre}</h3><small>{row.codigo} · {row.dominio}</small></div>
+              <div><h3>{row.nombre}</h3><small>{row.codigo}</small><small>{row.dominio}</small></div>
             </div>
-            <div><Badge>{row.activa ? "Activa" : "Inactiva"}</Badge><small>{row.anio} · {row.moneda}</small></div>
+            <div><Badge>{row.activa ? "Activa" : "Inactiva"}</Badge><small>{row.anio} {row.moneda}</small></div>
             {admin && <div className="institution-admin">
               <small>Administrador institucional</small>
               <strong>{status[admin.estado]}</strong>
@@ -162,7 +162,7 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
       })}
       {target && <Dialog title={target.activa ? "¿Desactivar la institución?" : "¿Activar la institución?"}
         close={() => { if (!busy) confirm(undefined); }}>
-        <p><strong>{target.nombre}</strong> · {target.dominio}</p>
+        <p><strong>{target.nombre}</strong><small>{target.dominio}</small></p>
         <p>{target.activa ? "Su personal perderá el acceso desde la siguiente consulta."
           : "Su personal podrá volver a acceder según sus permisos."}</p>
         {target.tenantId === session.tenantId && <p>También perderás el acceso. Solo la plataforma podrá reactivarla.</p>}

@@ -92,8 +92,8 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
       <button disabled={busy} onClick={() => reload(receipt)}>{error ? "Reintentar consulta" : "Actualizar bandeja"}</button>
     </div>
     {receipt && <div className="decision-result" role="status">
-      <strong>{reviewStates[receipt.estado]} · Revisión {receipt.revisionActual} · {receipt.montoAnual} {receipt.moneda}</strong>
-      <small>ID {receipt.requerimientoId} · Referencia {receipt.referenciaOperacion}</small>
+      <strong>{reviewStates[receipt.estado]}. Revisión {receipt.revisionActual} por {receipt.montoAnual} {receipt.moneda}</strong>
+      <small>ID {receipt.requerimientoId}</small><small>Referencia {receipt.referenciaOperacion}</small>
       {receipt.accion === "AprobarPresupuesto" && <span>Reserva confirmada en los techos aplicables.</span>}
     </div>}
     <div className="approval-filters">
@@ -114,9 +114,9 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
     {matching?.slice((visiblePage - 1) * size, visiblePage * size).map(row =>
       <article key={row.requerimientoId} className="approval-entry">
         <div>
-          <strong>{row.anio} · Departamento {row.departamentoId} · Periodo {row.periodoId}</strong>
+          <strong>{row.anio}, departamento {row.departamentoId}, periodo {row.periodoId}</strong>
           {row.estadoPeriodo !== "abierto" && <small>Periodo {row.estadoPeriodo}. Solo consulta.</small>}
-          <small>{reviewStates[row.estado]} · Revisión {row.revisionActual} · ID {row.requerimientoId}</small>
+          <small>{reviewStates[row.estado]}. Revisión {row.revisionActual}, ID {row.requerimientoId}</small>
         </div>
         <div className="approval-amount">
           <strong>{row.montoAnual} {row.moneda}</strong>

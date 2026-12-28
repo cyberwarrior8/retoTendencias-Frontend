@@ -43,7 +43,7 @@ export function readOptions(value: unknown, session: Session): Options {
   if (!canWrite(session) || ![refs?.periodos, refs?.departamentos, refs?.proyectos,
     refs?.fuentes, refs?.areas, refs?.responsables].every(Array.isArray)) invalid();
   const department = (value: unknown) => key(value) === session.departamentoId ? session.departamentoId : invalid();
-  const name = (row: { codigo: string; nombre: string }) => text(row.codigo) + " · " + text(row.nombre);
+  const name = (row: { codigo: string; nombre: string }) => text(row.codigo) + " - " + text(row.nombre);
   return {
     periodos: refs.periodos.map(row => {
       const fiscal = year(row);

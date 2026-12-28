@@ -221,7 +221,7 @@ test.describe("Cabeceras en una base desechable", () => {
       await admin.getByRole("article", { name: "Planificador A" }).getByRole("button").click();
       await admin.getByRole("button", { name: "Asignar rol y permisos" }).click();
       await admin.getByRole("combobox", { name: "Rol", exact: true }).selectOption("consultor");
-      await admin.getByRole("checkbox", { name: "Requerimientos · consultar" }).check();
+      await admin.getByRole("checkbox", { name: "Consultar requerimientos" }).check();
       await admin.getByRole("button", { name: "Guardar permisos" }).click();
       await expect(admin.locator("dl")).toContainText("Consultor");
       await ui.button("Actualizar lista").click();

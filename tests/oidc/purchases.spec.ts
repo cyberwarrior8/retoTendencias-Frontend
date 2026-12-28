@@ -8,7 +8,7 @@ const open = "**/api/v1/compras/procesos";
 const submit = open + "/*/solicitud";
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const line = (page: Page, group = process.env.PACC_FREE) => page.getByRole("article", {
-  name: "Versión " + process.env.PACC_VERSION + " · Grupo " + group, exact: true,
+  name: "Versión " + process.env.PACC_VERSION + " Grupo " + group, exact: true,
 });
 const file = (page: Page) => page.getByRole("region", { name: /^Expediente / });
 
@@ -28,13 +28,13 @@ async function choose(page: Page, method: string) {
   await expect(selector).toHaveAccessibleDescription("Selecciona una modalidad vigente.");
   await expect(selector.locator("option")).toHaveText([
     "Selecciona una modalidad",
-    "CD · Contratación Directa",
-    "CM · Compra Menor",
-    "CP · Comparación de Precios",
-    "EX · Procesos por Excepción",
-    "LPI · Licitación Pública Internacional",
-    "LPN · Licitación Pública Nacional",
-    "SO · Sorteo de Obras",
+    "CD - Contratación Directa",
+    "CM - Compra Menor",
+    "CP - Comparación de Precios",
+    "EX - Procesos por Excepción",
+    "LPI - Licitación Pública Internacional",
+    "LPN - Licitación Pública Nacional",
+    "SO - Sorteo de Obras",
   ]);
   await selector.selectOption(method);
 }
@@ -90,7 +90,7 @@ test.describe("FE-06-01 · CU-050", () => {
       });
       await button(page, "Confirmar creación").click();
       await expect(page.getByRole("alert")).toContainText("Aún no consta");
-      await expect(page.getByRole("heading", { name: "Por verificar · Creación de expediente" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Creación de expediente por verificar" })).toBeVisible();
       await expect(button(page, "Actualizar compras")).toBeDisabled();
       page.once("dialog", async dialog => { expect(dialog.message()).toContain("sin verificar"); await dialog.dismiss(); });
       await page.getByRole("link", { name: "Mi acceso" }).click();
@@ -105,7 +105,7 @@ test.describe("FE-06-01 · CU-050", () => {
       await button(other, "Confirmar creación").click();
       expect((await conflict).status()).toBe(409);
       await expect(other.getByRole("alert")).toContainText("Otro proceso");
-      await expect(file(other)).toContainText("Modalidad CM · Compra Menor");
+      await expect(file(other)).toContainText("Modalidad CM - Compra Menor");
       await expect(file(other)).toContainText(JSON.parse(bodies[0]).referenciaOperacion);
       await check(other, info, "conflicto");
 
@@ -130,7 +130,7 @@ test.describe("FE-06-01 · CU-050", () => {
       await expect(button(other, "Generar solicitud")).toHaveCount(0);
       await page.reload();
       await line(page).getByRole("button", { name: /^Ver expediente/ }).click();
-      await expect(file(page)).toContainText("Modalidad CM · Compra Menor");
+      await expect(file(page)).toContainText("Modalidad CM - Compra Menor");
       await button(page, number).click();
       await expect(page.getByRole("status")).toContainText("verificada en el expediente");
       await expect(file(page)).toContainText("12.52 DOP");
@@ -185,8 +185,8 @@ test.describe("FE-06-01 · CU-050", () => {
     await page.getByRole("article", { name: "Z compras-a", exact: true }).getByRole("button").click();
     await button(page, "Asignar rol y permisos").click();
     await expect(page.getByRole("combobox", { name: "Rol", exact: true })).toHaveValue("compras");
-    const read = page.getByRole("checkbox", { name: "Compras · consultar" });
-    const write = page.getByRole("checkbox", { name: "Compras · iniciar" });
+    const read = page.getByRole("checkbox", { name: "Consultar compras" });
+    const write = page.getByRole("checkbox", { name: "Iniciar compras" });
     await expect(write).toBeChecked();
     await read.uncheck();
     await expect(write).not.toBeChecked();

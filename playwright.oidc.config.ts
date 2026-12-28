@@ -24,7 +24,8 @@ export default defineConfig({
     process.env.PACC_ENTRADAS === "1" ? "test-results/entradas" :
     process.env.PACC_UI_REPORTES === "1" ? "test-results/interfaz" :
     process.env.PACC_CU050 === "registro" ? "test-results/cu050-registro" :
-    process.env.PACC_CU050 === "lectura" ? "test-results/cu050-lectura" : "test-results/oidc",
+    process.env.PACC_CU050 === "lectura" ? "test-results/cu050-lectura" :
+    port === 5173 ? "test-results/oidc" : "test-results/oidc-" + port,
   use: { baseURL, trace: "off", video: "off" },
   webServer: {
     command: "npm run dev -- --bypass-lock --host localhost --strictPort --port " + port,

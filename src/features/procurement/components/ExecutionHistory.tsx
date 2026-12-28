@@ -10,8 +10,14 @@ export function BalanceView({ data, origin }: { data: Execution; origin: string 
   const b = data.balances.get(origin)!;
   const units = b.children.length > 0 && quantified(b.children[0]);
   return <>
-    <small>Aplicado · {display(b.usedAmount)} {data.moneda}{units && " · " + display(b.usedUnits, 4) + " " + data.unit}</small>
-    <strong>Disponible · {display(available(b))} {data.moneda}{units && " · " + display(remaining(b), 4) + " " + data.unit}</strong>
+    <small className="inline-facts">
+      <span>Aplicado {display(b.usedAmount)} {data.moneda}</span>{" "}
+      {units && <span>{display(b.usedUnits, 4)} {data.unit}</span>}
+    </small>
+    <strong className="inline-facts">
+      <span>Disponible {display(available(b))} {data.moneda}</span>{" "}
+      {units && <span>{display(remaining(b), 4)} {data.unit}</span>}
+    </strong>
   </>;
 }
 
@@ -37,8 +43,8 @@ export function ExecutionHistory({ data, select, disabled }: Props) {
   return <>
     <section className="surface" aria-label="Acumulados confirmados">
       <div className="purchase-heading">
-        <h3>Acumulados confirmados · {data.moneda}</h3>
-        <strong className="badge">Pendiente de pago · {display(data.totals.factura - data.totals.pago)} {data.moneda}</strong>
+        <h3>Acumulados confirmados en {data.moneda}</h3>
+        <strong className="badge">Pendiente de pago {display(data.totals.factura - data.totals.pago)} {data.moneda}</strong>
       </div>
       <dl className="execution-totals">
         {(Object.keys(stages) as Stage[]).map(key =>
@@ -50,11 +56,14 @@ export function ExecutionHistory({ data, select, disabled }: Props) {
     <section className="surface" aria-label="Historial confirmado">
       <div className="purchase-heading">
         <h3>Historial confirmado ({data.movements.length})</h3>
-        <small>Por orden de registro · Ejercicio {data.year}</small>
+        <small>Por orden de registro. Ejercicio {data.year}</small>
       </div>
       <div id="execution-root" className="purchase-pair" tabIndex={-1}>
         <div><strong>Solicitud SC-{data.solicitudId}</strong>
-          <small>{display(data.balances.get(null)!.amount)} {data.moneda} · {data.quantity} {data.unit}</small></div>
+          <small className="inline-facts">
+            <span>{display(data.balances.get(null)!.amount)} {data.moneda}</span>{" "}
+            <span>{data.quantity} {data.unit}</span>
+          </small></div>
         {actions(null)}
       </div>
       {!data.movements.length && <p>Todavía no hay documentos de ejecución.</p>}
@@ -65,17 +74,20 @@ export function ExecutionHistory({ data, select, disabled }: Props) {
           return <li key={doc.registroId} id={"execution-" + doc.registroId} tabIndex={-1}
             aria-label={name} className="purchase-pair">
             <div>
-              <small>Registro {doc.registroId} · {doc.fecha}</small>
+              <small>Registro {doc.registroId} del {doc.fecha}</small>
               <h4>{name}</h4>
-              <strong>{doc.importe} {data.moneda}{doc.cantidad && " · " + doc.cantidad + " " + data.unit}</strong>
-              {doc.tipo === "orden" && <small>Proveedor {doc.proveedor ?? "sin indicar"} · Partida {
+              <strong className="inline-facts">
+                <span>{doc.importe} {data.moneda}</span>{" "}
+                {doc.cantidad && <span>{doc.cantidad} {data.unit}</span>}
+              </strong>
+              {doc.tipo === "orden" && <><small>Proveedor {doc.proveedor ?? "sin indicar"}</small> <small>Partida {
                 data.partidas.find(p => p.partidaId === doc.partidaId)?.codigo ?? doc.partidaId ?? "sin indicar"
-              }</small>}
+              }</small></>}
               <div><button className="link" onClick={() => focusOrigin(doc.origenId)}>
-                Origen · {parent ? stages[parent.tipo] + " " + parent.numero : "SC-" + data.solicitudId}
+                Origen {parent ? stages[parent.tipo] + " " + parent.numero : "SC-" + data.solicitudId}
               </button></div>
               <details><summary>Datos de registro</summary>
-                <small>Usuario {doc.usuarioId} · {doc.creado}</small>
+                <small>Usuario {doc.usuarioId} el {doc.creado}</small>
                 <small>Referencia {doc.referenciaOperacion}</small>
               </details>
             </div>

@@ -181,7 +181,7 @@ export function Versions({ refreshAccess, warn }: Props) {
             onChange={e => void load(periods.find(p => p.periodoId === e.target.value))}>
             {!period && <option value="">Selecciona un periodo</option>}
             {periods.map(p => <option key={p.periodoId} value={p.periodoId}>
-              Periodo {p.periodoId} · {p.desde} – {p.hasta}
+              Periodo {p.periodoId} ({p.desde} – {p.hasta})
             </option>)}
           </WrappedSelect>
         </label>}
@@ -191,13 +191,13 @@ export function Versions({ refreshAccess, warn }: Props) {
       {!busy && !error && !periods.length && <p>Aún no hay versiones consolidadas.</p>}
       {error && <p ref={notice} tabIndex={-1} role="alert">{error}</p>}
       {confirmed && <div ref={result} tabIndex={-1} role="status" className="version-confirmed">
-        <strong>Operación confirmada · Versión {confirmed.versionId} · Revisión {confirmed.revision}</strong>
-        <p>{states[confirmed.estado]} · {confirmed.total} {confirmed.moneda}</p>
+        <strong>Operación confirmada. Versión {confirmed.versionId}. Revisión {confirmed.revision}</strong>
+        <p>{states[confirmed.estado]} por {confirmed.total} {confirmed.moneda}</p>
         <small>Referencia {confirmed.referenciaOperacion}</small>
       </div>}
       {proposal && <div className="version-event">
-        <strong>{pending ? "Por verificar" : "Propuesta sin confirmar"} · {title(proposal.action)}</strong>
-        <p>Versión {proposal.selected.versionId} · Revisión {proposal.selected.revision}</p>
+        <strong>{pending ? "Por verificar" : "Propuesta sin confirmar"}</strong><small>{title(proposal.action)}</small>
+        <p>Versión {proposal.selected.versionId}. Revisión {proposal.selected.revision}</p>
         {proposal.data.motivo && <p className="plan-motive">{proposal.data.motivo}</p>}
         <small>Referencia {proposal.data.referenciaOperacion}</small>
         {pending && <div className="plan-buttons">
@@ -208,15 +208,15 @@ export function Versions({ refreshAccess, warn }: Props) {
         </div>}
       </div>}
       {view && <>
-        <p>Ejercicio {view.history.period.anio} · Periodo {view.history.period.periodoId} {view.history.estadoPeriodo} ·
-          {" "}{view.history.period.desde} – {view.history.period.hasta} · Revisión {view.history.revisionPeriodo} · Instantes en UTC</p>
+        <p>Ejercicio {view.history.period.anio} con periodo {view.history.period.periodoId} {view.history.estadoPeriodo}
+          {" "}{view.history.period.desde} – {view.history.period.hasta}. Revisión {view.history.revisionPeriodo}. Instantes en UTC</p>
         <VersionSummary view={view} disabled={disabled} open={id => void load(period, id)} />
         {action && <button className="primary" disabled={disabled} onClick={() => ask(action)}>{title(action)}</button>}
         {from && <div className="plan-filters">
           <label>Comparar desde
             <WrappedSelect disabled={disabled} value={from} onChange={e => { compareFrom(e.target.value); compare(undefined); }}>
               {view.history.versiones.filter(v => v !== view.selected).map(v => <option key={v.versionId}
-                value={v.versionId}>Versión {v.versionId} · {v.total} {v.moneda}</option>)}
+                value={v.versionId}>Versión {v.versionId} por {v.total} {v.moneda}</option>)}
             </WrappedSelect>
           </label>
           <button disabled={disabled} onClick={differences}>Comparar con la versión {view.selected.versionId}</button>

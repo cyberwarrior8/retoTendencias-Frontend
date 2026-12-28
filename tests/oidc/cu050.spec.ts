@@ -5,13 +5,13 @@ import { access } from "./support";
 const { PACC_CU050: step, PACC_VERSION: version, PACC_GROUP: group } = process.env;
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const article = (page: Page, name: string) => page.getByRole("article", { name, exact: true });
-const line = (page: Page) => article(page, "Versión " + version + " · Grupo " + group);
+const line = (page: Page) => article(page, "Versión " + version + " Grupo " + group);
 const entry = (page: Page, name: string) => page.getByRole("listitem", { name, exact: true });
 const folder = (page: Page) => page.getByRole("region", { name: /^Expediente / });
 const post = (page: Page, end: string) => page.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith(end));
 const fiscalYear = "Ejercicio " + process.env.PACC_YEAR;
-const first = "Constancia 1.txt · Versión 1";
-const second = "Constancia 2.txt · Versión 2";
+const first = "Constancia 1.txt Versión 1";
+const second = "Constancia 2.txt Versión 2";
 const contents = (sc: string, detail: string) => Buffer.from(sc + " / OC-1 / FAC-1 / " + detail + "\n");
 
 async function choose(page: Page, secondBuyer: boolean) {
@@ -77,12 +77,12 @@ async function execute(page: Page, concurrent: Page) {
   await save(page, "Contrato CT-1");
   await draft(page, "Contrato CT-1", "recepción", "REC-1", "4.00", "0.75");
   await save(page, "Recepción REC-1");
-  await expect(entry(page, "Contrato CT-1")).toContainText("Disponible · 3.51 DOP · 0.7500 RES");
+  await expect(entry(page, "Contrato CT-1")).toContainText("Disponible 3.51 DOP 0.7500 RES");
   await draft(page, "Recepción REC-1", "factura", "FAC-1", "3.00");
   await save(page, "Factura FAC-1");
   await draft(page, "Recepción REC-1", "factura", "fac-1", "1.00");
   await rejected(page, "NUMERO_DUPLICADO");
-  await expect(page.getByRole("dialog")).toContainText("Disponible · 1.00 DOP");
+  await expect(page.getByRole("dialog")).toContainText("Disponible 1.00 DOP");
   await page.getByLabel("Número del documento").fill("FAC-2");
   await save(page, "Factura FAC-2");
   await button(concurrent, "Actualizar compras").click();
@@ -91,20 +91,20 @@ async function execute(page: Page, concurrent: Page) {
   await draft(page, "Factura FAC-1", "pago", "P-1", "2.00");
   await save(page, "Pago P-1");
   await rejected(concurrent, "IMPORTE_EXCEDIDO");
-  await expect(concurrent.getByRole("dialog")).toContainText("Disponible · 1.00 DOP");
+  await expect(concurrent.getByRole("dialog")).toContainText("Disponible 1.00 DOP");
   await expect(concurrent.getByLabel("Importe en DOP")).toHaveValue("2.00");
   await concurrent.getByLabel("Importe en DOP").fill("1.00");
   await save(concurrent, "Pago P-2");
   await button(page, "Actualizar historial").click();
   await expect(page.getByText("Historial confirmado (7)")).toBeVisible();
-  await expect(page.getByText("Pendiente de pago · 1.00 DOP")).toBeVisible();
+  await expect(page.getByText("Pendiente de pago 1.00 DOP")).toBeVisible();
 }
 
 async function download(page: Page, version: string, expected: Buffer) {
   const transfer = page.waitForEvent("download");
   await article(page, version).getByRole("button", { name: /Descargar versión/ }).click();
   const file = await transfer;
-  expect(file.suggestedFilename()).toBe(version.split(" · ")[0]);
+  expect(file.suggestedFilename()).toBe(version.replace(/ Versión \d+$/, ""));
   expect(await readFile(await file.path())).toEqual(expected);
 }
 
@@ -198,7 +198,7 @@ test("CU-050 · lectura histórica tras recuperar el plan y separación entre in
   await expect(folder(page)).toContainText("Solicitud " + sc);
   await button(page, "Ver ejecución").click();
   await expect(page.getByRole("region", { name: "Historial confirmado" })).toContainText(fiscalYear);
-  await expect(page.getByText("Pendiente de pago · 1.00 DOP")).toBeVisible();
+  await expect(page.getByText("Pendiente de pago 1.00 DOP")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Registrar / })).toHaveCount(0);
   await button(page, "Volver a compras").click();
   await button(page, "Ver documentos").click();

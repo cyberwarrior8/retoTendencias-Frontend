@@ -99,20 +99,20 @@ export function Notifications() {
         {detail ? "Volver a los avisos" : "Actualizar bandeja"}
       </button>
     </div>
-    <p className="inbox-scope">{session.institucion} · Hora de Santo Domingo</p>
+    <p className="inbox-scope">{session.institucion}<small>Hora de Santo Domingo</small></p>
     {inbox && !detail && !busy && <p aria-live="polite">Avisos sin leer en total <strong>{inbox.noLeidos}</strong></p>}
     <div role="status">{busy ? "Consultando…" : status}</div>
     {error && <p role="alert">{error}</p>}
     {detail && latest ? <>
       <p>{detail.item.requerimientoId}</p>
-      <p>Aviso de la revisión {detail.item.revision} · {reviewActions[detail.item.accion]}</p>
+      <p>Aviso de la revisión {detail.item.revision}. {reviewActions[detail.item.accion]}</p>
       {detail.events.filter(event => event.revision === detail.item.revision && event.accion === "Observar")
         .map(event => <div key={event.revision} className="review-note">
           {event.ubicacion && <strong>{event.ubicacion}</strong>}
           <p>{event.motivo}</p>
         </div>)}
       {detail.item.revision !== latest.revision && <p>El requerimiento cambió después del aviso.</p>}
-      <p><strong>Estado actual · {reviewStates[latest.estado]} · Revisión {latest.revision}</strong></p>
+      <p><strong>Estado actual {reviewStates[latest.estado]}. Revisión {latest.revision}</strong></p>
       <ReviewHistory events={detail.events} />
     </> : <>
       {inbox?.avisos.length === 0 && <p>{trail.length ? "No hay más avisos disponibles." : "No tienes avisos."}</p>}
@@ -120,11 +120,12 @@ export function Notifications() {
         {inbox.avisos.map(item => <li key={item.id}>
           <div>
             <strong className={item.leido ? "" : "unread"}>{item.leido ? "Leído" : "Sin leer"}</strong>
-            {" · "}{when(item.creado)}
-            <h3>{reviewActions[item.accion]} · Revisión {item.revision}</h3>
+            <small>{when(item.creado)}</small>
+            <h3>{reviewActions[item.accion]}. Revisión {item.revision}</h3>
             <span>{item.requerimientoId}</span>
-            <small>Correo · {emailStatus[item.estadoCorreo]} Intentos · {item.intentos}</small>
-            {item.leido && <small>Lectura confirmada · {when(item.leido)}</small>}
+            <small>{emailStatus[item.estadoCorreo]}</small>
+            <small>{item.intentos} {item.intentos === 1 ? "intento" : "intentos"}</small>
+            {item.leido && <small>Lectura confirmada el {when(item.leido)}</small>}
           </div>
           <div className="inbox-buttons">
             <button disabled={busy} onClick={() => void act(item, true)}

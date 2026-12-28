@@ -74,7 +74,7 @@ export function Requests({ rows, year, drafts, edit }: Props) {
             aria-label="Requerimientos por trimestre"
           >
             <table>
-              <caption>Distribución trimestral · {year} · DOP</caption>
+              <caption>Distribución trimestral de {year} en DOP</caption>
               <thead>
                 <tr>
                   <th scope="col" rowSpan={2}>
@@ -107,7 +107,7 @@ export function Requests({ rows, year, drafts, edit }: Props) {
                       </button>
                       <small>
                         {row.id}
-                        {drafts[row.id] ? " · En edición" : ""}
+                        {drafts[row.id] ? " (en edición)" : ""}
                       </small>
                     </th>
                     <td>
@@ -125,7 +125,7 @@ export function Requests({ rows, year, drafts, edit }: Props) {
             </table>
           </div>
           <div className="compact">
-            <small>Ejercicio {year} · DOP</small>
+            <small>Ejercicio {year} DOP</small>
             {visible.map((row) => (
               <article key={row.id}>
                 <button className="link" onClick={() => select(row)}>
@@ -133,12 +133,12 @@ export function Requests({ rows, year, drafts, edit }: Props) {
                 </button>
                 <small>
                   {row.id}
-                  {drafts[row.id] ? " · En edición" : ""}
+                  {drafts[row.id] ? " (en edición)" : ""}
                 </small>
                 <p>
                   <Badge>{row.state}</Badge>
                 </p>
-                <strong>Anual · {row.amount}</strong>
+                <strong>Anual {row.amount}</strong>
                 <details>
                   <summary>Ver trimestres</summary>
                   {row.quarters.map((amount, i) => (
@@ -190,11 +190,11 @@ function Detail({
   return (
     <Dialog title={row.name} close={close}>
       <p>
-        {row.id} · {row.department}
+        {row.id}<small>{row.department}</small>
       </p>
       <Badge>{row.state}</Badge>
       <Timeline
-        events={[{ title: "Origen", detail: row.id + " · Revisión 1" }]}
+        events={[{ title: "Origen", detail: row.id + ". Revisión 1" }]}
       />
       {row.reason && <p>{row.reason}</p>}
       {mode === "detail" ? (

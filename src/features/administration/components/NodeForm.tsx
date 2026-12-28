@@ -54,7 +54,7 @@ export function NodeForm({ tree, node, parent, cancel, save }: Props) {
 
   return <form ref={form} className="node-form" noValidate onSubmit={submit}>
     <h2 tabIndex={-1} ref={title}>{node ? "Editar " + node.codigo : "Nuevo nivel"}</h2>
-    {node && <small>Ubicación actual · {tree.path(node).map(item => item.nombre).join(" › ")}</small>}
+    {node && <small>Ubicación actual {tree.path(node).map(item => item.nombre).join(" › ")}</small>}
     {issue && <p id="node-error" className="error" role="alert" tabIndex={-1}>{issue.message}</p>}
     <fieldset disabled={busy}>
       <label>Tipo
@@ -79,7 +79,7 @@ export function NodeForm({ tree, node, parent, cancel, save }: Props) {
             onChange={event => change({ padreId: event.target.value || null })}>
             <option value="">Selecciona una opción</option>
             {parents.map(item => <option key={item.nodoId} value={item.nodoId}>
-              {item.codigo} · {item.nombre}
+              {item.codigo} - {item.nombre}
             </option>)}
           </WrappedSelect>
         </label>
@@ -93,7 +93,7 @@ export function NodeForm({ tree, node, parent, cancel, save }: Props) {
             {unavailable && <option disabled value={data.responsableId!}>Asignación no disponible</option>}
             <option value="">Sin responsable</option>
             {managers.map(user => <option key={user.usuarioId} value={user.usuarioId}>
-              {user.nombre} · {tree.byId.get(user.departamentoId)?.codigo} · ID {user.usuarioId}
+              {user.nombre} (departamento {tree.byId.get(user.departamentoId)?.codigo}, ID {user.usuarioId})
             </option>)}
           </WrappedSelect>
         </label>

@@ -38,7 +38,7 @@ export function Home({ menu, refresh, period }: {
       <dl>
         <div><dt>Perfil</dt><dd>{session.rol}</dd></div>
         <div><dt>Alcance</dt><dd>{scope}</dd></div>
-        {period && <div><dt>Ejercicio seleccionado</dt><dd>{period.anio} · {period.moneda}</dd></div>}
+        {period && <div><dt>Ejercicio seleccionado</dt><dd>{period.anio} {period.moneda}</dd></div>}
       </dl>
       <button className="link" onClick={refresh}><SymbolIcon name="refresh" />Actualizar acceso</button>
     </div>

@@ -26,7 +26,7 @@ async function open(page: Page, admin = true) {
 test("RF-006 · el planificador solo consulta su departamento", async ({ page }) => {
   const maximum = process.env.PACC_BUDGET_INT64 === "1";
   const id = maximum ? "9223372036854775807" : "11";
-  const name = maximum ? "D9 · Departamento Int64" : "D1 · Departamento A1";
+  const name = maximum ? "D9 - Departamento Int64" : "D1 - Departamento A1";
   const { row, field } = await open(page, false);
   await expect(page.getByRole("button", { name: "Gestionar clasificadores" })).toHaveCount(0);
   await expect(field("Departamento").locator("option")).toHaveCount(1);
@@ -58,19 +58,19 @@ test("ESC-019 · los niveles del servidor separan agotado, cero y falta de confi
   await expect(row("Institución")).toContainText("DOP 440.00");
   await expect(row("Departamento")).toContainText("DOP 140.00");
   await expect(field("Fuente de financiamiento")).toBeDisabled();
-  await field("Proyecto").selectOption({ label: "PR-01 · Laboratorio" });
+  await field("Proyecto").selectOption({ label: "PR-01 - Laboratorio" });
   await expect(row("Proyecto")).toContainText("Saldo agotado");
   await expect(row("Proyecto")).toContainText("DOP 60.00");
   await expect(row("Participación del departamento")).toContainText("Saldo agotado");
   await expect(row("Proyecto")).toContainText("DOP 0.00");
-  await field("Fuente de financiamiento").selectOption({ label: "FR-01 · Ingresos propios" });
+  await field("Fuente de financiamiento").selectOption({ label: "FR-01 - Ingresos propios" });
   await expect(row("Proyecto por fuente")).toContainText("Sin techo configurado");
   await expect(row("Proyecto por fuente")).not.toContainText("DOP 0.00");
   await expect(row("Proyecto")).toContainText("Saldo agotado");
   await page.getByText("Clasificadores del ejercicio 2026").click();
   await field("Tipo de clasificador").selectOption("actividad");
-  await expect(page.locator("details")).toContainText("03 · Equipamiento");
-  await expect(page.locator("details")).toContainText("02 · Ciencias");
+  await expect(page.locator("details")).toContainText("03 - Equipamiento");
+  await expect(page.locator("details")).toContainText("02 - Ciencias");
   await page.getByRole("searchbox").fill("Sin coincidencia");
   await expect(page.locator("details")).toContainText("No hay clasificadores");
   await field("Tipo de clasificador").selectOption("auxiliar");
@@ -143,12 +143,12 @@ test("GAP-02 · ocho dimensiones, sustitución y clasificación con auxiliar", a
     await expect(page.getByText(/Cambio guardado para/)).toBeVisible();
   }
   const types = ["Partida", "Programa", "Subprograma", "Actividad", "Proyecto", "Fondo", "Fuente", "Financiador"];
-  const branch = "G2 · Programa → G2 · Subprograma";
+  const branch = "G2 - Programa → G2 - Subprograma";
   for (const type of types) {
     await manage(type.toLowerCase());
     await dialog.getByLabel("Código", { exact: true }).fill("G2");
     await dialog.getByLabel("Nombre", { exact: true }).fill(type);
-    if (type === "Subprograma") await select("Programa").selectOption({ label: "G2 · Programa" });
+    if (type === "Subprograma") await select("Programa").selectOption({ label: "G2 - Programa" });
     if (type === "Actividad") await select("Subprograma").selectOption({ label: branch });
     await save();
   }
@@ -156,27 +156,27 @@ test("GAP-02 · ocho dimensiones, sustitución y clasificación con auxiliar", a
     await manage(type.toLowerCase());
     await dialog.getByLabel("Código", { exact: true }).fill(type === "Programa" ? "P2" : "G2");
     await dialog.getByLabel("Nombre", { exact: true }).fill(type);
-    if (type === "Subprograma") await select("Programa").selectOption({ label: "P2 · Programa" });
+    if (type === "Subprograma") await select("Programa").selectOption({ label: "P2 - Programa" });
     if (type === "Actividad") await select("Subprograma").selectOption({ label: branch.replace("G2", "P2") });
     await save();
   }
   await manage("partida");
-  await select("Registro").selectOption({ label: "G2 · Partida" });
+  await select("Registro").selectOption({ label: "G2 - Partida" });
   await dialog.getByLabel("Nombre", { exact: true }).fill("Partida actual");
   await save(true);
   await manage("combinacion");
   await expect(select("Actividad").locator("option")).toHaveText(["Selecciona una opción",
-    branch + " → G2 · Actividad", branch.replace("G2", "P2") + " → G2 · Actividad"]);
+    branch + " → G2 - Actividad", branch.replace("G2", "P2") + " → G2 - Actividad"]);
   await select("Auxiliar del catálogo").selectOption("211101");
   for (const type of types.filter(t => !["Programa", "Subprograma"].includes(t)))
-    await select(type).selectOption({ label: type === "Actividad" ? branch + " → G2 · Actividad" : "G2 · " + type + (type === "Partida" ? " actual" : "") });
+    await select(type).selectOption({ label: type === "Actividad" ? branch + " → G2 - Actividad" : "G2 - " + type + (type === "Partida" ? " actual" : "") });
   await save();
   await page.reload();
   await manage("combinacion");
-  await expect(select("Registro").locator("option").last()).toContainText("211101 · G2 / G2 → G2 → G2 / G2 / G2 / G2 / G2");
+  await expect(select("Registro").locator("option").last()).toContainText("Auxiliar 211101 con G2, G2 → G2 → G2, G2, G2, G2, G2");
   await dialog.getByRole("button", { name: "Cancelar" }).click();
   await manage("partida");
-  await select("Registro").selectOption({ label: "G2 · Partida actual" });
+  await select("Registro").selectOption({ label: "G2 - Partida actual" });
   await dialog.getByRole("button", { name: "Guardar nueva versión" }).click();
   await expect(dialog.getByRole("alert")).toContainText("vínculo activo");
 });

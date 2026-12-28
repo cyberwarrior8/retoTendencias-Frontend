@@ -109,7 +109,7 @@ export function Drafts({ period, refreshAccess, children, warn }: Props) {
     <div className="toolbar">
       <div className="draft-heading">
         <h2 tabIndex={-1} ref={heading}>Borradores</h2>
-        <small>{writer ? "Departamento " + session.departamentoId : "Solo consulta"} · Ordenados por última edición</small>
+        <small>{writer ? "Departamento " + session.departamentoId : "Solo consulta"}. Ordenados por última edición</small>
       </div>
       {rows && <div className="actions">
         {canViewQueue(session) && <button disabled={busy} onClick={() => view("queue")}>En revisión</button>}
@@ -135,11 +135,11 @@ export function Drafts({ period, refreshAccess, children, warn }: Props) {
       onClick={() => { searchInput.current?.focus(); search(""); }}>Limpiar búsqueda</button></p>}
     {filtered?.map(row => <article key={row.requerimientoId} className="draft-row">
       <div>
-        <strong>{row.anio} · Departamento {row.departamentoId} · Periodo {row.periodoId}</strong>
-        <small>ID {row.requerimientoId} · Revisión {row.revision}</small>
+        <strong>{row.anio}, departamento {row.departamentoId}, periodo {row.periodoId}</strong>
+        <small>ID {row.requerimientoId}. Revisión {row.revision}</small>
       </div>
       <div className="draft-amount">
-        <small>{lineCount(row.numeroLineas)} · Total anual</small>
+        <small>{lineCount(row.numeroLineas)}</small><small>Total anual</small>
         <strong>{row.montoAnual} {row.moneda}</strong>
       </div>
       <div className="draft-buttons">

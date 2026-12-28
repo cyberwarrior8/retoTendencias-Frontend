@@ -123,7 +123,7 @@ test.describe("FE-07-01 · ESC-043", () => {
       await access(admin, "admin-a", "ADMIN_A");
       await admin.getByRole("article", { name: "Z auditor-reportes" }).getByRole("button").click();
       await admin.getByRole("button", { name: "Asignar rol y permisos" }).click();
-      await admin.getByRole("checkbox", { name: "Reportes · consultar" }).uncheck();
+      await admin.getByRole("checkbox", { name: "Consultar reportes" }).uncheck();
       const saved = admin.waitForResponse(r => r.request().method() === "PUT" && r.url().endsWith("/permisos"));
       await admin.getByRole("button", { name: "Guardar permisos" }).click();
       expect((await saved).status()).toBe(200);

@@ -19,7 +19,7 @@ const guidance: Record<string, string> = {
 };
 const name = (list: References["unidades"], code: string) => {
   const entry = list.find(item => item.codigo === code);
-  return entry ? code + " · " + entry.nombre : code + " · Sin vigencia";
+  return entry ? code + " - " + entry.nombre : code + " Sin vigencia";
 };
 
 export function CatalogPage() {
@@ -86,11 +86,11 @@ export function CatalogPage() {
   const refs = data?.refs;
   return <section ref={region} tabIndex={-1} className="surface catalog" aria-label={manage ? "Referencias del catálogo" : "Insumos"}>
     {result && <div className="catalog-receipt">
-      <strong role="status">Operación confirmada · {result.filas.length} {result.filas.length === 1 ? "fila aplicada" : "filas aplicadas"}</strong>
+      <strong role="status">Operación confirmada. {result.filas.length} {result.filas.length === 1 ? "fila aplicada" : "filas aplicadas"}</strong>
       <details>
         <summary>Ver comprobante</summary>
         <p>Lote {result.importacionId}</p>
-        <ul>{result.filas.map(row => <li key={row.fila}>Fila {row.fila} · {row.codigo} · Revisión {row.revision}</li>)}</ul>
+        <ul>{result.filas.map(row => <li key={row.fila}>Fila {row.fila} con código {row.codigo}. Revisión {row.revision}</li>)}</ul>
       </details>
     </div>}
     {editable && manage ? <ReferencesEditor initialKind={manage} close={() => { administer(undefined); refresh(query); }} /> : failure ? <>
@@ -102,7 +102,7 @@ export function CatalogPage() {
         <p className="error">{issue.message}</p>
         {issue.errors.length > 0 && <ul className="catalog-errors" tabIndex={0} aria-label="Errores por fila">
           {issue.errors.map((error, i) => <li key={i}>{Number(error.fila) > 0 ? "Fila " + error.fila : "Archivo"}
-            {" · "}{error.campo} · {error.valor} {guidance[error.codigo] ?? "Revisa este valor."} <small>{error.codigo}</small></li>)}
+            {" "}{error.campo} <strong>{error.valor}</strong> {guidance[error.codigo] ?? "Revisa este valor."} <small>{error.codigo}</small></li>)}
         </ul>}
         <button onClick={() => refresh(query)}>Actualizar lista y descartar cambios</button>
       </div>}
@@ -149,13 +149,13 @@ export function CatalogPage() {
           <button><SymbolIcon name="search" />Buscar</button><button type="button" className="link" onClick={() => refresh(initial)}>Limpiar filtros</button>
         </div>
       </form>
-      <p role="status">{page.total} {page.total === "1" ? "resultado" : "resultados"} · Vigencia al {page.fecha}
-        {query.vista === "historial" && " · Incluye revisiones históricas y futuras"}</p>
+      <p role="status">{page.total} {page.total === "1" ? "resultado" : "resultados"}. Vigencia al {page.fecha}
+        {query.vista === "historial" && ". Incluye revisiones históricas y futuras."}</p>
       {!page.items.length && <p>No hay insumos con estos filtros. Prueba otra fecha o consulta el historial.</p>}
       {page.items.map(row => <article key={row.codigo + "/" + row.revision}>
         <div className="toolbar">
           <div>
-            <small>{row.codigo} · Revisión {row.revision} · {row.estado}</small>
+            <small>{row.codigo}</small><small>Revisión {row.revision} {row.estado}</small>
             <h3>{row.nombre}</h3>
           </div>
           <strong>{row.precioReferencia} {page.moneda}</strong>
@@ -167,7 +167,7 @@ export function CatalogPage() {
           <div><dt>Unidad</dt><dd>{name(refs.unidades, row.codigoUnidad)}</dd></div>
         </dl>
         <div className="toolbar">
-          <span>{row.vigente ? "Vigente" : "No vigente"} · Fecha de efecto {row.vigenteDesde}</span>
+          <span>{row.vigente ? "Vigente" : "No vigente"}. Fecha de efecto {row.vigenteDesde}</span>
           {editable && (row.revision === row.revisionActual
             ? <button onClick={() => open(row)}>Editar {row.codigo}</button>
             : <small>Para editar, abre la revisión {row.revisionActual} en el historial.</small>)}

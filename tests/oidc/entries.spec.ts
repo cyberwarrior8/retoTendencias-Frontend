@@ -9,6 +9,7 @@ test("solo habilita una institución verificada y descarta respuestas anteriores
   const company = page.getByLabel("Institución", { exact: true });
   const login = page.getByRole("button", { name: "Iniciar sesión" });
   await page.getByLabel("Usuario o correo electrónico").fill("planificador-a");
+  await expect(page).toHaveTitle("Acceso a PACC");
   await page.getByLabel("Contraseña", { exact: true }).fill("texto-de-prueba");
   await expect(login).toBeDisabled();
   const route = "**/api/v1/acceso/institucion";
@@ -192,6 +193,7 @@ test("al cambiar la institución durante la comprobación final se cancela el en
   await company.fill("A");
   await expect(page.locator("#verified")).toBeVisible();
   await page.getByLabel("Usuario o correo electrónico").fill("planificador-a");
+  await expect(page).toHaveTitle("Acceso a PACC");
   await page.getByLabel("Contraseña", { exact: true }).fill("muestra");
   const login = page.getByRole("button", { name: "Iniciar sesión" });
   let release!: () => void;

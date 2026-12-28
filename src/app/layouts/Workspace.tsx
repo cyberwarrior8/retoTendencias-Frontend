@@ -118,7 +118,7 @@ export function Workspace({
         <Navigation menu={menu.map(id => ({ id, label: labels[id] }))} current={route} />
         <main id="contenido">
           <p>
-            {scope.institution} / {scope.year}
+            {scope.institution} <small>Ejercicio {scope.year}</small>
           </p>
           <h1 ref={heading} tabIndex={-1}>
             {route ? labels[route] : states.denegado}
@@ -166,7 +166,7 @@ export function Workspace({
             )
           )}
           <footer>
-            Demostración · Datos sintéticos, sin guardado
+            Demostración con datos sintéticos, sin guardado
             <label>
               Estado de referencia
               <select

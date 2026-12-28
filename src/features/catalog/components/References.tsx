@@ -78,7 +78,7 @@ export function ReferencesEditor({ initialKind, close }: { initialKind: Kind; cl
       if (saved.codigo !== codigo || saved.tipo !== kind || saved.activo !== activo || saved.nombre !== nombre)
         throw new Error();
       reset();
-      report("Referencia guardada · " + codigo);
+      report("Referencia " + codigo + " guardada.");
     } catch (e) {
       fail(e instanceof ApiError && e.status === 409 ? "Código existente o revisión desactualizada. Actualiza las referencias."
         : "No se confirmó el cambio. Actualiza las referencias antes de reintentar.");
@@ -106,7 +106,7 @@ export function ReferencesEditor({ initialKind, close }: { initialKind: Kind; cl
     {!rows && !error && <p role="status">Consultando referencias…</p>}
     {rows && <form key={kind + editing?.codigo} onSubmit={e => { e.preventDefault(); void save(e.currentTarget); }}>
       <fieldset disabled={busy}>
-        <legend>{editing ? "Editar" : "Registrar"} · {label}</legend>
+        <legend>{editing ? "Editar" : "Registrar"} {label}</legend>
         <div className="catalog-fields">
           <label>Código de referencia<input name="codigo" required pattern={pattern} title={hint}
             readOnly={!!editing} defaultValue={editing?.codigo} aria-describedby="ref-hint" />
@@ -129,7 +129,7 @@ export function ReferencesEditor({ initialKind, close }: { initialKind: Kind; cl
     </form>}
     {filtered && <p>{filtered.length === 1 ? "1 referencia" : filtered.length + " referencias"}. Las inactivas se conservan en el historial.</p>}
     {filtered?.map(row => <article className="toolbar" key={row.codigo}>
-      <div><strong>{row.codigo} · {row.nombre}</strong><p>{row.activo ? "Activa" : "Inactiva"} · Revisión {row.revision}</p></div>
+      <div><strong>{row.codigo} - {row.nombre}</strong><p>{row.activo ? "Activa" : "Inactiva"}. Revisión {row.revision}</p></div>
       <button disabled={busy} onClick={e => { opener.current = e.currentTarget; edit(row); fail(""); report(""); }}>Editar referencia {row.codigo}</button>
     </article>)}
   </>;

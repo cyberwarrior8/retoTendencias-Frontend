@@ -128,7 +128,7 @@ export function readPanel(value: unknown, selected: ReturnType<typeof selection>
   const departamentos = row.departamentos.map((d, i) => {
     const expected = departments[i];
     check(key(d.departamentoId) === expected.departamentoId && d.nombre === expected.nombre);
-    return { label: d.nombre + " · " + expected.departamentoId, total: indicators(d.total) };
+    return { label: d.nombre + " (ID " + expected.departamentoId + ")", total: indicators(d.total) };
   });
   reconcile(trimestres, total);
   reconcile(departamentos, total);

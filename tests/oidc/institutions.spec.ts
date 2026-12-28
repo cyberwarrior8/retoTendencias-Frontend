@@ -56,7 +56,7 @@ test("RF-001 · alta, edición, logo, conflictos y estado confirmado", async ({ 
   await page.getByLabel("Ejercicio fiscal").fill("2027");
   await page.getByLabel("Parámetros").fill(JSON.stringify({ ...parameters, region: "Sur" }));
   await save.click();
-  await expect(row).toContainText("2027 · USD");
+  await expect(row).toContainText("2027 USD");
   await expect(row.locator("img")).toHaveCount(1);
   await page.setViewportSize({ width: 320, height: 720 });
   await row.getByRole("button", { name: "Desactivar" }).click();
@@ -80,7 +80,7 @@ test("RF-001 · alta, edición, logo, conflictos y estado confirmado", async ({ 
   await save.click();
   await expect(row).toContainText("Activa");
   await page.reload();
-  await expect(row).toContainText("2027 · USD");
+  await expect(row).toContainText("2027 USD");
   await expect(row.locator("img")).toHaveCount(0);
 });
 

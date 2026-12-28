@@ -14,7 +14,7 @@ export function PurchaseDialog({ choice, methods, send, close }: {
   const method = methods.find(m => m.codigo === selected);
   const item = "line" in choice ? choice.line : choice.record.proceso;
   return <Dialog title={"line" in choice ? "Crear expediente" : "Generar solicitud"} close={close}>
-    <p><strong>Versión {item.versionId} · Grupo {item.grupoId} · {item.importe} {item.moneda}</strong></p>
+    <p><strong>Versión {item.versionId} Grupo {item.grupoId}</strong> <strong>{item.importe} {item.moneda}</strong></p>
     <form onSubmit={e => {
       e.preventDefault();
       if ("line" in choice) {
@@ -23,22 +23,22 @@ export function PurchaseDialog({ choice, methods, send, close }: {
       } else send(requestPurchase(choice.record));
     }}>
       {"line" in choice ? <>
-        <p>{choice.line.rubro} · Departamento {choice.line.departamentoId} · T{choice.line.trimestre}</p>
+        <p>{choice.line.rubro}, departamento {choice.line.departamentoId} en T{choice.line.trimestre}</p>
         <label>Modalidad de contratación
           <WrappedSelect ref={input} value={selected} aria-required="true" aria-invalid={!!error}
             aria-describedby="method-info" onChange={e => { pick(e.target.value); fail(""); }}>
             <option value="">Selecciona una modalidad</option>
-            {methods.map(m => <option key={m.codigo} value={m.codigo}>{m.codigo} · {m.nombre}</option>)}
+            {methods.map(m => <option key={m.codigo} value={m.codigo}>{m.codigo} - {m.nombre}</option>)}
           </WrappedSelect>
         </label>
         <small id="method-info" className={error ? "error" : ""}>{error || (method ?
-          method.nombre + " · Desde " + method.desde + (method.hasta ? " hasta " + method.hasta : " · Sin fecha de fin")
+          method.nombre + " desde " + method.desde + (method.hasta ? " hasta " + method.hasta : ", sin fecha de fin")
           : "Solo se muestran las modalidades vigentes para tu institución.")}</small>
         <p>Al crear el expediente se inicia un proceso sobre todos los orígenes de esta línea.
           Después podrás generar su solicitud.</p>
       </> : <>
-        <p>Expediente {choice.record.proceso.expedienteId} · {choice.record.proceso.numero}
-          {" · "}Modalidad {choice.record.proceso.modalidad}</p>
+        <p>Expediente {choice.record.proceso.expedienteId} del proceso {choice.record.proceso.numero}
+          <small>Modalidad {choice.record.proceso.modalidad}</small></p>
         <p>La solicitud conservará el importe y la versión de origen de este proceso.</p>
       </>}
       <div className="actions">

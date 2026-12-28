@@ -16,14 +16,14 @@ const money = (v: unknown): v is string => typeof v === "string" && /^(?:0|[1-9]
 const text = (v: unknown) => typeof v === "string" && v.trim().length > 0;
 const project = (p: Schema["ProyectoReporte"]) => {
   check(text(p.codigo) && text(p.nombre));
-  return { id: key(p.proyectoId), label: p.codigo + " · " + p.nombre };
+  return { id: key(p.proyectoId), label: p.codigo + " - " + p.nombre };
 };
 
 function choicesOf(d: Schema["DimensionesCompra"]) {
   const projects = d.proyectos.map(project);
   const accounts = d.partidas.map(p => {
     check(text(p.codigo) && text(p.nombre));
-    return { id: key(p.partidaId), label: p.codigo + " · " + p.nombre, code: p.codigo };
+    return { id: key(p.partidaId), label: p.codigo + " - " + p.nombre, code: p.codigo };
   });
   check(Array.isArray(d.proveedores) && d.proveedores.every(validSupplier) && unique(d.proveedores) &&
     unique(projects.map(p => p.id)) && unique(accounts.map(p => p.id)));

@@ -137,10 +137,10 @@ export function Purchases({ warn, refreshAccess }: Props) {
     {(busy || status) && <p role="status">{busy || status}</p>}
     {error && <p role="alert" className="error" tabIndex={-1} ref={notice}>{error}</p>}
     {pending && <section className="surface">
-      <h2>Por verificar · {pending.intent.kind === "open" ? "Creación de expediente" : "Solicitud"}</h2>
+      <h2>{pending.intent.kind === "open" ? "Creación de expediente" : "Solicitud"} por verificar</h2>
       {pending.intent.kind === "open"
-        ? <p>Versión {pending.intent.line.versionId} · Grupo {pending.intent.line.grupoId} · Modalidad {pending.intent.data.modalidad}</p>
-        : <p>Expediente {pending.intent.purchase.expedienteId} · {pending.intent.purchase.numero}</p>}
+        ? <p>Versión {pending.intent.line.versionId} Grupo {pending.intent.line.grupoId} con modalidad {pending.intent.data.modalidad}</p>
+        : <p>Expediente {pending.intent.purchase.expedienteId} del proceso {pending.intent.purchase.numero}</p>}
       <small>Referencia {pending.intent.data.referenciaOperacion}</small>
       <div className="actions">
         <button disabled={!!busy} onClick={() => submit(pending.intent, true)}>Consultar resultado</button>

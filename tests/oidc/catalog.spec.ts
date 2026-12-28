@@ -64,7 +64,7 @@ test.describe("Cambios de catálogo en base desechable", () => {
     await page.setViewportSize({ width: 320, height: 740 });
     await inspect(page, info, "nombre-largo");
     await page.setViewportSize({ width: 1280, height: 720 });
-    await name.fill("Hojas de prueba");
+    await name.fill("Hojas · A4 / B5");
     expect(await height()).toBe(base);
     await expect(page.getByLabel("Descripción técnica")).toHaveCSS("min-height", "100px");
     await page.getByLabel("UNSPSC").selectOption("14111507");
@@ -74,12 +74,14 @@ test.describe("Cambios de catálogo en base desechable", () => {
     await inspect(page, info, "alta");
     await button("Guardar insumo").click();
     await expect(page.getByText("9999999999999999.99 DOP")).toBeVisible();
+    await expect(page.getByText("Hojas · A4 / B5", { exact: true })).toBeVisible();
     await button("Editar PAPEL-DEMO").click();
+    await expect(name).toHaveValue("Hojas · A4 / B5");
     await page.getByRole("combobox", { name: "Estado del insumo", exact: true }).selectOption("INACTIVO");
     await page.getByLabel("Vigente desde").fill("2027-02-01");
     await button("Guardar insumo").click();
     await expect(page.getByRole("article")).toHaveCount(2);
-    await expect(page.getByText(/Revisión 2 · INACTIVO/)).toBeVisible();
+    await expect(page.getByText(/Revisión 2 INACTIVO/)).toBeVisible();
     await expect(button("Editar PAPEL-DEMO")).toHaveCount(1);
     await page.getByLabel("Vista").selectOption("vigentes");
     await page.getByLabel("Fecha de consulta").fill("2027-01-31");
@@ -136,7 +138,7 @@ test.describe("Cambios de catálogo en base desechable", () => {
     await button("Consultar confirmación").click();
     await expect(page.getByText(/2 filas aplicadas/)).toBeVisible();
     await page.getByText("Ver comprobante").click();
-    await expect(page.getByText("Fila 2 · CAT-DEMO-A · Revisión 1")).toBeVisible();
+    await expect(page.getByText("Fila 2 con código CAT-DEMO-A. Revisión 1")).toBeVisible();
     await expect(page.getByRole("article").filter({ hasText: "CAT-DEMO" })).toHaveCount(2);
     await inspect(page, info, "confirmacion");
   });
@@ -204,7 +206,7 @@ test("GAP-03 · alta, selección, baja e historial de referencias", async ({ pag
   await button("Editar referencia UND").click();
   await page.getByRole("combobox", { name: "Estado de la referencia", exact: true }).selectOption("no");
   await button("Guardar referencia").click();
-  await expect(page.getByText("Inactiva · Revisión 2")).toBeVisible();
+  await expect(page.getByText("Inactiva. Revisión 2")).toBeVisible();
   const renewed = other.waitForResponse(r => r.url().endsWith("/catalogo/referencias"));
   await other.evaluate(() => window.dispatchEvent(new Event("focus")));
   await renewed;
@@ -227,12 +229,12 @@ test("GAP-03 · alta, selección, baja e historial de referencias", async ({ pag
   await expect(updated).toHaveCount(0);
   await other.getByLabel("Vista").selectOption("historial");
   await second("Buscar").click();
-  await expect(updated).toContainText("UND · Sin vigencia");
+  await expect(updated).toContainText("UND Sin vigencia");
   await other.close();
   await button("Volver a insumos").click();
-  await expect(page.getByText("UND · Sin vigencia")).toBeVisible();
+  await expect(page.getByText("UND Sin vigencia")).toBeVisible();
   const stored = page.getByRole("article").filter({ hasText: "PRUEBA-GAP" });
-  await expect(stored).toContainText("Revisión 1 · ACTIVO");
+  await expect(stored).toContainText("Revisión 1 ACTIVO");
   await button("Nuevo insumo").click();
   await expect(page.getByLabel("Unidad de medida")).toBeEnabled();
   await expect(page.getByLabel("Unidad de medida").locator('option[value="UND"]')).toHaveCount(0);

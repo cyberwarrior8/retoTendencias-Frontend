@@ -16,7 +16,7 @@ export function HeaderFields({ source, data, options, errors, change }: Props) {
       const selected = list.find(ref => ref.id === data[field]);
       const missing = data[field] && !selected;
       const message = errors?.[field] || (missing ? "Esta referencia ya no está disponible." : "");
-      const fallback = field === "ejercicioId" && source ? source.anio + " · " + source.moneda : "ID " + data[field];
+      const fallback = field === "ejercicioId" && source ? source.anio + " " + source.moneda : "ID " + data[field];
       const name = "draft-" + field;
       const hint = locked ? undefined : field === "ejercicioId" ? "Selecciona el ejercicio fiscal."
         : field === "periodoId" ? "Elige un periodo abierto del ejercicio seleccionado." : undefined;
@@ -28,7 +28,7 @@ export function HeaderFields({ source, data, options, errors, change }: Props) {
           aria-invalid={!!message} aria-describedby={description || undefined}
           disabled={!!locked || !list.length && !missing}>
           <option value="">{fixed(field) ? "Selecciona una opción" : "Sin asignar"}</option>
-          {missing && <option disabled value={data[field]}>{fallback} · No disponible</option>}
+          {missing && <option disabled value={data[field]}>{fallback} (no disponible)</option>}
           {list.map(row => <option key={row.id} value={row.id}>{row.label}</option>)}
         </WrappedSelect>
         {hint && <small className="draft-hint" id={name + "-hint"}>{hint}</small>}
@@ -40,9 +40,9 @@ export function HeaderFields({ source, data, options, errors, change }: Props) {
 
 export function Summary({ row }: { row: Header }) {
   return <>
-    <strong>{row.anio} · Departamento {row.departamentoId} · Periodo {row.periodoId}</strong>
-    <small>ID {row.requerimientoId} · Revisión {row.revision}</small>
-    <small>{lineCount(row.numeroLineas)} · Total anual {row.montoAnual} {row.moneda}</small>
+    <strong>{row.anio}, departamento {row.departamentoId}, periodo {row.periodoId}</strong>
+    <small>ID {row.requerimientoId}. Revisión {row.revision}</small>
+    <small>{lineCount(row.numeroLineas)}. Total anual {row.montoAnual} {row.moneda}</small>
   </>;
 }
 
@@ -63,8 +63,8 @@ export function Changes({ source, draft, current, options }: {
     {changed.length ? <dl className="draft-comparison">
       {changed.map(field => <div key={field}>
         <dt>{labels[field]}</dt>
-        <dd>Actual · {display(field, latest[field])}</dd>
-        <dd>Tu propuesta · {display(field, draft[field])}</dd>
+        <dd>Actual {display(field, latest[field])}</dd>
+        <dd>Tu propuesta {display(field, draft[field])}</dd>
       </div>)}
     </dl> : <p>La cabecera conserva los mismos valores.</p>}
     <p>Al conservar tu propuesta solo se reemplazarán los campos que editaste.</p>

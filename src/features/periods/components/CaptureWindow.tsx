@@ -26,7 +26,7 @@ export function CaptureWindow({ period, update }: { period: Period; update: (per
 
   return <section className="surface capture-window">
     <h2>Periodo de captura</h2>
-    <p>{interval(period)} · {period.zonaHoraria}</p>
+    <p>{interval(period)} <small>Zona fiscal {period.zonaHoraria}</small></p>
     {!result ? <p role="status">Comprobando la vigencia…</p>
       : result === "failed" ? <p className="error" role="alert">No se pudo verificar el periodo. La captura queda pendiente de comprobación.</p>
       : <p role="status">{result.changed} {availability(result.current)}</p>}

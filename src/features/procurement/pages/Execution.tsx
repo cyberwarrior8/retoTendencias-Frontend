@@ -68,7 +68,7 @@ export function Execution({ file, warn, refreshAccess, back }: Props) {
       if (saved && !refused) {
         track(undefined);
         choose(undefined);
-        report("Registro " + saved.registroId + " confirmado · " + stages[saved.tipo] + " " + saved.numero + ".");
+        report("Registro " + saved.registroId + " confirmado. " + stages[saved.tipo] + " " + saved.numero + ".");
       } else if (refused) {
         track(undefined);
         fail(refused);
@@ -97,7 +97,7 @@ export function Execution({ file, warn, refreshAccess, back }: Props) {
     <div className="purchase-heading">
       <div>
         <h2 tabIndex={-1} ref={heading}>Ejecución de la compra</h2>
-        <small>{session.institucion} · {enabled ? "Consulta y registro" : "Solo consulta"}</small>
+        <small>{session.institucion}</small><small>{enabled ? "Consulta y registro" : "Solo consulta"}</small>
       </div>
       <div className="actions">
         <button onClick={back}>Volver a compras</button>

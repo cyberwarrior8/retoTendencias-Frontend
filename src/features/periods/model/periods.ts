@@ -26,7 +26,7 @@ export function availability(period: Period) {
 export function difference(before: Period, after: Period) {
   if (before.revision !== after.revision)
     return "El periodo cambió desde la última consulta. Revisión " + before.revision + " → " +
-      after.revision + " · " + stateNames[after.estado] + ".";
+      after.revision + ". " + stateNames[after.estado] + ".";
   if (before.enPlazo !== after.enPlazo || before.estado !== after.estado) return "Cambió la vigencia del plazo fiscal.";
   return "";
 }

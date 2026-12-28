@@ -51,7 +51,7 @@ it("distingue ausente de cero y agotado y conserva todos los centavos", () => {
   expect(results.map(item => item.disponible)).toEqual([base.disponible, "0.00", "0.00", "0.00", null]);
   expect(money(results[0].monto!)).toBe("9,999,999,999,999,999.99");
   expect(money(results[0].disponible!)).toBe("9,999,999,999,999,999.98");
-  expect(caption(results[4], query, "A")).toEqual(["Proyecto por fuente", "P1 · Centro · F1 · Fondo"]);
+  expect(caption(results[4], query, "A")).toEqual(["Proyecto por fuente", "P1 - Centro con fuente F1 - Fondo"]);
   expect(() => readBalances([base, dept, missing], query)).toThrow();
   expect(readBalances([base, dept], { year, department })).toHaveLength(2);
 });

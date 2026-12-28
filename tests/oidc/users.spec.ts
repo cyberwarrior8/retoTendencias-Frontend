@@ -64,7 +64,7 @@ async function open(page: Page) {
   const consultant = async () => {
     await button("Asignar rol y permisos").click();
     await page.getByRole("combobox", { name: "Rol", exact: true }).selectOption("consultor");
-    await page.getByRole("checkbox", { name: "Usuarios · consultar" }).check();
+    await page.getByRole("checkbox", { name: "Consultar usuarios" }).check();
     await button("Guardar permisos").click();
   };
   return { button, detail, confirm, planner, invite, consultant, issue, reset };
@@ -118,14 +118,14 @@ test("RF-002 y RF-003 · la cuenta con clave temporal guarda el acceso inicial s
   await expect(role).toHaveValue("");
   await expect(page.locator(".invitation-help")).toContainText("incluso antes del primer acceso");
   await role.selectOption("consultor");
-  await page.getByRole("checkbox", { name: "Usuarios · consultar" }).check();
+  await page.getByRole("checkbox", { name: "Consultar usuarios" }).check();
   await role.selectOption("planificador");
   await expect(page.locator(".permission-set input:checked")).toHaveCount(0);
   await button("Generar contraseña temporal").click();
   await expect(page.getByRole("alert")).toContainText("Elige al menos un permiso");
   await expect(page.locator(".permission-set")).toBeFocused();
-  await page.getByRole("checkbox", { name: "Requerimientos · editar" }).check();
-  await expect(page.getByRole("checkbox", { name: "Requerimientos · consultar" })).toBeChecked();
+  await page.getByRole("checkbox", { name: "Editar requerimientos" }).check();
+  await expect(page.getByRole("checkbox", { name: "Consultar requerimientos" })).toBeChecked();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.setViewportSize({ width: 1366, height: 880 });
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -146,7 +146,7 @@ test("RF-002 y RF-003 · la cuenta con clave temporal guarda el acceso inicial s
   expect(await response.json()).toMatchObject({ estado: "invitado", rol: "sin_rol", permisos: [], accesoInicial: expected });
   await expect(page.getByText("Usuario creado. Pendiente de cambio de contraseña.")).toBeVisible();
   await expect(detail).toContainText("Rol al activar");
-  await expect(detail).toContainText("Requerimientos · editar");
+  await expect(detail).toContainText("Editar requerimientos");
   await expect(button("Editar rol y permisos")).toBeEnabled();
   await expect(button("Reenviar invitación")).toHaveCount(0);
   await reset();
@@ -171,23 +171,23 @@ test("asigna, edita y retira el acceso de una cuenta pendiente sin emitir otra c
   const role = page.getByRole("combobox", { name: "Rol", exact: true });
   await expect(role).toHaveValue("");
   await role.selectOption("consultor");
-  await page.getByRole("checkbox", { name: "Usuarios · consultar" }).check();
+  await page.getByRole("checkbox", { name: "Consultar usuarios" }).check();
   await button("Guardar acceso inicial").click();
   await expect(detail).toContainText("Acceso inicial asignado");
   await expect(detail).toContainText("Consultor");
   await expect(detail).toContainText("Pendiente de activación");
   await button("Editar rol y permisos").click();
   await expect(role).toHaveValue("consultor");
-  await expect(page.getByRole("checkbox", { name: "Usuarios · consultar" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Consultar usuarios" })).toBeChecked();
   await role.selectOption("planificador");
   await expect(page.locator(".permission-set input:checked")).toHaveCount(0);
-  await page.getByRole("checkbox", { name: "Requerimientos · editar" }).check();
+  await page.getByRole("checkbox", { name: "Editar requerimientos" }).check();
   await inspect(page, info, "editar-acceso-inicial");
   await button("Guardar acceso inicial").click();
   await expect(detail).toContainText("Acceso inicial actualizado");
   await expect(detail).toContainText("Planificador");
-  await expect(detail).not.toContainText("Usuarios · consultar");
-  await expect(detail).toContainText("Requerimientos · consultar");
+  await expect(detail).not.toContainText("Consultar usuarios");
+  await expect(detail).toContainText("Consultar requerimientos");
   await inspect(page, info, "invitado-con-acceso");
   await page.setViewportSize({ width: 320, height: 740 });
   await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
@@ -207,8 +207,8 @@ test("asigna, edita y retira el acceso de una cuenta pendiente sin emitir otra c
   await refreshed;
   await button("Editar rol y permisos").click();
   await expect(page.locator(".user-editor [role=status]")).toContainText("La matriz cambió");
-  await expect(page.getByRole("checkbox", { name: "Requerimientos · consultar" })).toBeChecked();
-  await expect(page.getByRole("checkbox", { name: "Requerimientos · editar" })).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: "Consultar requerimientos" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Editar requerimientos" })).toHaveCount(0);
   await page.route("**/api/v1/usuarios/*/acceso-inicial", route =>
     route.fulfill({ status: 409, json: { code: "REVISION_OBSOLETA" } }), { times: 1 });
   await button("Guardar acceso inicial").click();
@@ -235,7 +235,7 @@ test("al corregir el acceso inicial se retira solo el error de permisos", async 
   const role = page.getByRole("combobox", { name: "Rol", exact: true });
   const select = async () => {
     await role.selectOption("consultor");
-    await page.getByRole("checkbox", { name: "Usuarios · consultar" }).check();
+    await page.getByRole("checkbox", { name: "Consultar usuarios" }).check();
   };
   await select();
   const alert = page.getByRole("alert");
@@ -298,13 +298,13 @@ test("RF-003 · cambiar rol, leer como consultor, retirar permisos y bloquear", 
   await button("Asignar rol y permisos").click();
   await page.getByRole("combobox", { name: "Rol", exact: true }).selectOption("planificador");
   await page.getByRole("checkbox", { name: /editar/ }).check();
-  await expect(page.getByRole("checkbox", { name: /Requerimientos · consultar/ })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: /Consultar requerimientos/ })).toBeChecked();
   await page.setViewportSize({ width: 320, height: 720 });
   await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
   await inspect(page, info, "permisos-movil");
   for (const check of await page.getByRole("checkbox").all()) await check.check();
   await button("Guardar permisos").click();
-  await expect(detail).toContainText("Requerimientos · editar");
+  await expect(detail).toContainText("Editar requerimientos");
   await expect(detail).toContainText("Planificador");
 });
 
@@ -401,7 +401,7 @@ test("12 · vista vencida conserva el alta y un fallo posterior retira la confir
   await page.getByLabel("Departamento").selectOption("11");
   const role = page.getByRole("combobox", { name: "Rol", exact: true });
   await role.selectOption("consultor");
-  const permission = page.getByRole("checkbox", { name: "Usuarios · consultar" });
+  const permission = page.getByRole("checkbox", { name: "Consultar usuarios" });
   await permission.check();
   await button("Generar contraseña temporal").click();
   await page.route("**/api/v1/usuarios", route =>

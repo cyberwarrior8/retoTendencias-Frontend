@@ -5,9 +5,9 @@ import type { components } from "../../../shared/api/contract/openapi";
 import { readHistory } from "../../requisitions/api/reviews";
 
 export const emailStatus = {
-  pendiente: "Pendiente", enviando: "En proceso", enviado: "Enviado",
-  fallido: "Falló el envío. Se volverá a intentar.", agotado: "Falló el último intento.",
-  incierto: "Entrega sin confirmar", cancelado: "Envío cancelado",
+  pendiente: "Correo pendiente", enviando: "Correo en proceso", enviado: "Correo enviado",
+  fallido: "Falló el envío del correo. Se volverá a intentar.", agotado: "Falló el último intento de enviar el correo.",
+  incierto: "Entrega del correo sin confirmar", cancelado: "Envío de correo cancelado",
 };
 export type Notice = components["schemas"]["Aviso"] & {
   id: string; revision: string; estadoCorreo: keyof typeof emailStatus; intentos: number;

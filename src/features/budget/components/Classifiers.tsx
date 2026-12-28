@@ -28,7 +28,7 @@ export function Classifiers({ catalog, year }: { catalog: Catalog; year: Year })
     </div>
     {!filtered.length ? <p role="status">No hay clasificadores que coincidan con la selección.</p> :
       <ul>{filtered.map(row => <li key={row.id}>
-        <strong>{row.codigo}</strong> · {row.nombre}
+        <strong>{row.codigo}</strong> - {row.nombre}
         {row.padreId && <small>{parents.get(row.padreId)}</small>}
       </li>)}</ul>}
   </details>;

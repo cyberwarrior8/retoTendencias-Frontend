@@ -9,9 +9,9 @@ export function UploadForm({ draft, busy, change, cancel, send }: Props) {
   useEffect(() => { title.current?.focus(); }, []);
   return <form className="surface document-form" onSubmit={event => { event.preventDefault(); send(); }}>
     <h3 ref={title} tabIndex={-1}>{!target ? "Adjuntar documento" : target.version ? "Nueva versión" : "Revisar carga"}</h3>
-    {target && <small>{target.nombre} · Documento {target.documentoId} · Revisión actual {target.revisionActual}</small>}
+    {target && <small>{target.nombre}. Documento {target.documentoId}. Revisión actual {target.revisionActual}</small>}
     {request && <div className="document-reference">
-      <strong>{request.body.nombre} · {request.body.longitud} bytes</strong>
+      <strong>{request.body.nombre} ({request.body.longitud} bytes)</strong>
       <small>Referencia {request.body.referenciaOperacion}</small>
       <small>SHA-256 {request.body.sha256}</small>
     </div>}
@@ -20,10 +20,10 @@ export function UploadForm({ draft, busy, change, cancel, send }: Props) {
     {requiresFile(draft) && !draft.checkedFile && <label>Archivo
       <input type="file" accept=".txt,.pdf" disabled={busy} aria-describedby="format" onChange={event =>
         change({ ...draft, file: event.currentTarget.files?.[0] })} />
-      <small id="format">PDF o texto UTF-8 · Máximo 5 000 000 bytes · Nombre sencillo de hasta 120 caracteres.</small>
+      <small id="format">PDF o texto UTF-8. Máximo 5 000 000 bytes. Nombre sencillo de hasta 120 caracteres.</small>
     </label>}
-    {file && <small>Selección conservada · {file.name} · {file.size.toLocaleString("es-DO")} bytes</small>}
-    {request ? <small>Vigencia · {draft.from || "Sin inicio"} — {draft.to || "Sin fin"}</small> : <>
+    {file && <small>Se conserva {file.name} ({file.size.toLocaleString("es-DO")} bytes)</small>}
+    {request ? <small>Vigencia {draft.from || "Sin inicio"} — {draft.to || "Sin fin"}</small> : <>
       <div className="document-dates">
         <label>Vigente desde<input type="date" min="0001-01-01" max="9999-12-31" disabled={busy} value={draft.from}
           onChange={event => change({ ...draft, from: event.target.value })} /></label>

@@ -125,7 +125,7 @@ export function Timeline({
     <ol className="timeline">
       {events.map((e) => (
         <li key={e.title}>
-          <strong>{e.title}</strong> · {e.detail}
+          <strong>{e.title}</strong><small>{e.detail}</small>
         </li>
       ))}
     </ol>

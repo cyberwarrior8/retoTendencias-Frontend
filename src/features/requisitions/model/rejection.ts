@@ -30,7 +30,7 @@ export function rejection(error: unknown): Issue | undefined {
   const row = match ? Number(match[1]) : undefined;
   const header = Object.keys(labels).find(k => k === name) as keyof typeof labels | undefined;
   let message = code && Object.hasOwn(messages, code) ? messages[code] : detail || "No se aplicó el cambio. Revisa los datos.";
-  if (header) message += " Campo pendiente · " + labels[header] + ".";
+  if (header) message += " Campo pendiente de revisión en " + labels[header] + ".";
   if (code === "TECHO_NO_CONFIGURADO" || code === "PRESUPUESTO_INSUFICIENTE") {
     const fallback = code === "TECHO_NO_CONFIGURADO" ? "Falta configurar el techo." : "El saldo del techo es insuficiente.";
     message = (detail || fallback) + " El requerimiento sigue en borrador.";

@@ -14,7 +14,7 @@ async function open(page: Page) {
   await button(page, "Ver ejecución").click();
   await expect(page.getByRole("region", { name: "Historial confirmado" })).toBeVisible();
   await expect(page.getByRole("region", { name: /^Expediente / })).toContainText(
-    "Versión de origen " + process.env.PACC_VERSION + " · Grupo " + process.env.PACC_GROUP);
+    "Versión de origen " + process.env.PACC_VERSION + " Grupo " + process.env.PACC_GROUP);
 }
 
 async function login(page: Page, name: string, secret: string) {
@@ -82,13 +82,13 @@ test.describe("FE-06-02 · ESC-034", () => {
     await save(page, "Contrato CT-1");
     await fill(page, "Contrato CT-1", "recepción", "REC-1", "4.00", "0.75");
     await save(page, "Recepción REC-1");
-    await expect(entry(page, "Contrato CT-1")).toContainText("Aplicado · 4.00 DOP · 0.7500 RES");
-    await expect(entry(page, "Contrato CT-1")).toContainText("Disponible · 3.51 DOP · 0.7500 RES");
+    await expect(entry(page, "Contrato CT-1")).toContainText("Aplicado 4.00 DOP 0.7500 RES");
+    await expect(entry(page, "Contrato CT-1")).toContainText("Disponible 3.51 DOP 0.7500 RES");
     await check(page, info, "parcial");
     await fill(page, "Contrato CT-1", "recepción", "REC-2", "3.51", "0.75");
     await save(page, "Recepción REC-2");
     await expect(entry(page, "Contrato CT-1")).toContainText("Sin saldo");
-    await entry(page, "Recepción REC-2").getByRole("button", { name: "Origen · Contrato CT-1" }).click();
+    await entry(page, "Recepción REC-2").getByRole("button", { name: "Origen Contrato CT-1" }).click();
     await expect(entry(page, "Contrato CT-1")).toBeFocused();
     await button(page, "Volver a compras").click();
     await expect(button(page, "Ver ejecución")).toBeVisible();
@@ -129,7 +129,7 @@ test.describe("FE-06-02 · ESC-034", () => {
       await expect(entry(page, "Pago P-1")).toBeVisible();
       expect(posts).toBe(1);
       await conflict(other, "El importe acumulado supera");
-      await expect(other.getByRole("dialog")).toContainText("Disponible · 1.00 DOP");
+      await expect(other.getByRole("dialog")).toContainText("Disponible 1.00 DOP");
       await expect(other.getByLabel("Importe en DOP")).toHaveValue("3.00");
       await check(other, info, "rechazo");
       await other.getByLabel("Importe en DOP").fill("1.00");
@@ -139,8 +139,8 @@ test.describe("FE-06-02 · ESC-034", () => {
       await page.reload();
       await open(page);
       await expect(page.getByText("Historial confirmado (9)")).toBeVisible();
-      await expect(page.getByText("Pendiente de pago · 1.51 DOP")).toBeVisible();
-      await expect(entry(page, "Factura FAC-1")).toContainText("Disponible · 0.00 DOP");
+      await expect(page.getByText("Pendiente de pago 1.51 DOP")).toBeVisible();
+      await expect(entry(page, "Factura FAC-1")).toContainText("Disponible 0.00 DOP");
     } finally { await context.close(); }
   });
 
@@ -148,8 +148,8 @@ test.describe("FE-06-02 · ESC-034", () => {
     await page.setViewportSize({ width: 320, height: 760 });
     await login(page, "presupuesto-a", "READER");
     await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("dark");
-    await expect(page.getByText(/· Solo consulta/)).toBeVisible();
-    await expect(entry(page, "Factura FAC-2")).toContainText("Disponible · 1.51 DOP");
+    await expect(page.getByText("Solo consulta", { exact: true })).toBeVisible();
+    await expect(entry(page, "Factura FAC-2")).toContainText("Disponible 1.51 DOP");
     await expect(page.getByRole("button", { name: /^Registrar / })).toHaveCount(0);
     await check(page, info, "lector");
     await access(page, "planificador-b", "USER_B", "Cambiar cuenta");

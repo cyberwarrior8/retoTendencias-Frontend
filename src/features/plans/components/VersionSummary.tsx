@@ -10,15 +10,15 @@ export function VersionSummary({ view, disabled, open }: Props) {
     <div className="version-pair">
       <div>
         <small>Última versión creada</small>
-        <strong>Versión {latest.versionId} · {latest.total} {latest.moneda}</strong>
-        <p>{states[latest.estado]} · Revisión {latest.revision}</p>
+        <strong>Versión {latest.versionId} por {latest.total} {latest.moneda}</strong>
+        <p>{states[latest.estado]}. Revisión {latest.revision}</p>
         {latest.recuperadaDe && <small>Recuperada de la versión {latest.recuperadaDe}</small>}
       </div>
       <div aria-label="Publicación vigente" role="region" className="published-plan">
         <small>Publicación vigente para Compras</small>
         {current ? <>
-          <strong>Versión {current.versionId} · {current.total} {current.moneda}</strong>
-          <p>Publicada · Revisión {current.revision}</p>
+          <strong>Versión {current.versionId} por {current.total} {current.moneda}</strong>
+          <p>Publicada. Revisión {current.revision}</p>
           <small>Corte {current.corte}</small>
           <small>Publicación {current.instante}</small>
           <small>Referencia {current.referenciaOperacion}</small>
@@ -29,7 +29,7 @@ export function VersionSummary({ view, disabled, open }: Props) {
     <div className="versions-list">
       {history.versiones.map(v => <div key={v.versionId} className={v === selected ? "selected" : ""}>
         <div>
-          <strong>Versión {v.versionId} · {states[v.estado]} · Revisión {v.revision}</strong>
+          <strong>Versión {v.versionId}. {states[v.estado]}. Revisión {v.revision}</strong>
           {v.actual && <small>Última versión</small>}
           {v.publicadaVigente && <small>Publicación vigente</small>}
           {v.recuperadaDe && <small>Recuperada de la versión {v.recuperadaDe}</small>}
@@ -42,14 +42,14 @@ export function VersionSummary({ view, disabled, open }: Props) {
         </button>
       </div>)}
     </div>
-    <h3>Versión {selected.versionId} · {states[selected.estado]}</h3>
+    <h3>Versión {selected.versionId}. {states[selected.estado]}</h3>
     <small>Creada {selected.creada} por {selected.sujeto}</small>
     <small>Referencia de creación {selected.referenciaOperacion}</small>
     {selected.motivo && <p className="plan-motive">{selected.motivo}</p>}
     {!decisions.length && <p>Sin decisiones de autoridad.</p>}
     {decisions.map(d => <div className="version-event" key={d.revision}>
-      <strong>{title(d.action)} · Revisión {d.revision}</strong>
-      <small>{d.instante} · {d.sujeto}</small>
+      <strong>{title(d.action)}. Revisión {d.revision}</strong>
+      <small>{d.instante} por {d.sujeto}</small>
       <small>Referencia {d.referenciaOperacion}</small>
       {d.motivo && <p className="plan-motive">{d.motivo}</p>}
     </div>)}

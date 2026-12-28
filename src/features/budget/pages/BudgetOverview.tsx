@@ -1,3 +1,4 @@
+import { Badge } from "../../../shared/ui";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
@@ -76,7 +77,7 @@ function Scope({ options, service }: { options: Options; service: BudgetService 
       <label>Ejercicio fiscal
         <WrappedSelect value={yearId} onChange={event => changeYear(event.target.value)}>
           {years.map(item => <option key={item.ejercicioId} value={item.ejercicioId}>
-            {item.anio} · {item.moneda}{item.vigente ? " · Vigente" : ""}
+            {item.anio} {item.moneda}{item.vigente ? " (vigente)" : ""}
           </option>)}
         </WrappedSelect>
       </label>
@@ -148,7 +149,8 @@ function Availability({ service, year, department, project, source, refresh }: F
     service.balances(filters, signal), [service, filters]));
   return <section className="surface budget-results" aria-label="Saldos por ámbito">
     <div className="toolbar">
-      <h2>Disponibilidad · {year.anio} · {year.moneda}</h2>
+      <div><h2>Disponibilidad {year.anio} {year.moneda}</h2>
+        {year.vigente && <Badge>Vigente</Badge>}</div>
       <button disabled={query.loading} onClick={refresh}>Actualizar saldos</button>
     </div>
     {query.data

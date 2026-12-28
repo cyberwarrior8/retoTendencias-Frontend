@@ -135,7 +135,7 @@ export function DecisionPanel({ current, entry, readQueue, service, verify, warn
       <button disabled={!!busy} onClick={() => { if (!warning || window.confirm(warning)) close(); }}>Volver a la bandeja</button>
     </div>
     <small>{session.rol === "director" ? "Revisión de área" : "Revisión de presupuesto"}</small>
-    <small>{entry.anio} · Departamento {entry.departamentoId} · Periodo {entry.periodoId} · ID {entry.requerimientoId}</small>
+    <small>{entry.anio}, departamento {entry.departamentoId}, periodo {entry.periodoId}, ID {entry.requerimientoId}</small>
     {frozen && <p role="status">{period ? "Periodo " + period + ". Solo consulta."
       : "No se pudo confirmar la vigencia de la solicitud. Actualiza la bandeja."}</p>}
     {busy && <p role="status">{busy}</p>}
@@ -144,14 +144,14 @@ export function DecisionPanel({ current, entry, readQueue, service, verify, warn
     {dossier && <>
       <div className="approval-overview">
         <div>
-          <strong>{reviewStates[dossier.last.estado]} · Revisión {dossier.revision}</strong>
+          <strong>{reviewStates[dossier.last.estado]}. Revisión {dossier.revision}</strong>
           <small>{dossier.lines.length} {dossier.lines.length === 1 ? "línea" : "líneas"} en la versión actual</small>
         </div>
         <div><small>Total anual</small><strong>{dossier.annual} {dossier.currency}</strong></div>
       </div>
       {locked && <div className="approval-previous">
-        <strong>Revisión consultada {entry.revisionActual} · {reviewStates[entry.estado]} · {entry.montoAnual} {entry.moneda}</strong>
-        {action && <p>Tu propuesta · {rules[action].title}</p>}
+        <strong>Revisión consultada {entry.revisionActual}. {reviewStates[entry.estado]}</strong><strong>{entry.montoAnual} {entry.moneda}</strong>
+        {action && <p>Tu propuesta <strong>{rules[action].title}</strong></p>}
         {place && !locationIssue("Observar", place, entry.numeroLineas) && <p>{locationLabel(place)}</p>}
         {reason && <p>{reason}</p>}
         <small>Vuelve a la bandeja para consultar las acciones disponibles.</small>
@@ -203,7 +203,7 @@ export function DecisionPanel({ current, entry, readQueue, service, verify, warn
       <ReviewHistory events={dossier.events} />
     </>}
     {dialog && <Dialog title={rules[dialog.accion].title} close={() => confirm(undefined)}>
-      <p>Departamento {entry.departamentoId} · Revisión {entry.revisionActual} · {entry.montoAnual} {entry.moneda}</p>
+      <p>Departamento {entry.departamentoId}. Revisión {entry.revisionActual} <strong>{entry.montoAnual} {entry.moneda}</strong></p>
       <small>ID {entry.requerimientoId}</small>
       {dialog.ubicacion && <p><strong>{locationLabel(dialog.ubicacion)}</strong></p>}
       {dialog.motivo && <p className="approval-reason">{dialog.motivo}</p>}

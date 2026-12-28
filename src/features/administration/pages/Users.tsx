@@ -180,7 +180,7 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
         <dt>Revisión</dt><dd>{user.revision}</dd>
         <dt>Último resultado</dt><dd>{outcome(user)}</dd>
       </dl>
-      {user.pendiente && <p className="pending">Pendiente de confirmación · {actionLabels[user.pendiente]}</p>}
+      {user.pendiente && <p className="pending">{actionLabels[user.pendiente]} pendiente de confirmación</p>}
       {issue && <p className="error" role="alert">{issue.message}</p>}
       <div className="user-operations">
         {capabilities.edit && <button disabled={busy || issue?.reload}
@@ -193,9 +193,9 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
             onClick={() => { note(false); confirm(action); }}>{actionLabels[action]}</button>)}
       </div>
       {decision && <Dialog title={actionLabels[decision]} close={() => { if (!busy) confirm(undefined); }}>
-        <p><strong>{user.nombre}</strong> · {user.correo}</p>
+        <p><strong>{user.nombre}</strong><small>{user.correo}</small></p>
         <p>{consequences[decision]}</p>
-        {user.pendiente && <p>Acción pendiente · {actionLabels[user.pendiente]}</p>}
+        {user.pendiente && <p>{actionLabels[user.pendiente]} pendiente</p>}
         <div className="actions">
           <button disabled={busy} onClick={() => confirm(undefined)}>Cancelar</button>
           <button className={destructive(decision) ? "danger" : "primary"}
@@ -215,14 +215,14 @@ export function Users({ refreshAccess }: { refreshAccess: () => void }) {
           <small>{department(row)}</small></div>
         <div>
           <Badge>{accountState(row)}</Badge>
-          {row.pendiente && <small>Pendiente · {actionLabels[row.pendiente]}</small>}
+          {row.pendiente && <small>{actionLabels[row.pendiente]} pendiente</small>}
         </div>
         <button onClick={() => view(row.id)}>Ver cuenta</button>
       </article>)}
       <details>
         <summary>Roles y permisos disponibles</summary>
         {data.roles.map(role => <div key={role.rol}>
-          <strong>{display(role.rol)}</strong> · {role.ambito === "institucion" ? "Institución" : "Departamento"}
+          <strong>{display(role.rol)}</strong> <small>{role.ambito === "institucion" ? "Institución" : "Departamento"}</small>
           <small>{role.permisos.map(display).join(", ") || "Sin permisos asignados"}</small>
         </div>)}
       </details>
