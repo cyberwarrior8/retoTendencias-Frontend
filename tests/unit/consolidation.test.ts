@@ -1,3 +1,4 @@
+import { displayAmount, summarize } from "../../src/features/plans/model/totals";
 import { expect, test } from "vitest";
 import { navigation } from "../../src/app/routes/protected";
 import { parseExact } from "../../src/shared/api/contract/numbers";
@@ -66,4 +67,22 @@ test("el menú de consolidación exige administración institucional y permisos 
   expect(visible("administrador", "11")).toBeUndefined();
   expect(visible("auditor", null)).toBeUndefined();
   for (const one of grants) expect(visible("administrador", null, grants.filter(p => p !== one))).toBeUndefined();
+});
+
+test("la vista previa suma 125 000 por moneda sin contar el borrador ni repetir solicitudes", () => {
+  const common = { departamentoId: 11, revision: 4, estado: "aprobado_presupuesto", elegible: true };
+  const rows = [
+    { ...common, requerimientoId: "R1", numeroLineas: 2, montoAnual: "80000.00" },
+    { ...common, departamentoId: 12, requerimientoId: "R2", numeroLineas: 3, montoAnual: "45000.00" },
+    { ...common, elegible: false, estado: "borrador", requerimientoId: "R3", numeroLineas: 4, montoAnual: null },
+  ];
+  const input = { ...scope, estadoPeriodo: "abierto", revisionPeriodo: 1, requerimientos: rows };
+  const { requerimientos } = readPreview(input, scope);
+  const totals = summarize(requerimientos);
+  expect(totals).toEqual({ amount: 12500000n, approved: 2, excluded: 1, lines: 5 });
+  expect(displayAmount(totals.amount, scope.moneda)).toBe("125,000.00 DOP");
+  expect(displayAmount(9007199254740993n, "USD")).toBe("90,071,992,547,409.93 USD");
+  expect(summarize(requerimientos.filter(row => row.departamentoId === "11")).amount).toBe(8000000n);
+  expect(() => readPreview({ ...input, moneda: "USD" }, scope)).toThrow();
+  expect(() => readPreview({ ...input, requerimientos: [...rows, rows[0]] }, scope)).toThrow();
 });

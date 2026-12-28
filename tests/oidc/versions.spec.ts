@@ -30,7 +30,7 @@ test.describe("FE-05-04 · vigencia del plan", () => {
   test("ESC-029 · conciliar, comparar y recuperar sin cambiar la publicación", async ({ page }, info) => {
     await page.goto("/#consolidacion");
     await access(page, "admin-a", "ADMIN_A");
-    await expect(page.getByText(/3 elegibles de 3/)).toBeVisible();
+    await expect(page.locator(".plan-preview dd").filter({ hasText: /^3 de 3$/ })).toBeVisible();
     await page.getByRole("link", { name: "Versiones del plan" }).click();
     await expect(publication(page)).toContainText(process.env.PACC_PUBLICATION!);
     await expect(record(page)).toContainText("Versión " + v2 + " · Consolidada · Revisión 1");
