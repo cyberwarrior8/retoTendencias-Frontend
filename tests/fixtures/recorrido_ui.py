@@ -153,6 +153,7 @@ def first_item(page, path, item):
         button(page, "Guardar detalle").click()
     if put.value.status != 200:
         raise AssertionError(put.value.status)
+    expect(page.locator("#line-feedback")).to_contain_text("Detalle guardado. Revisión 2.")
     open_detail()
     derived()
     expect(page.locator("fieldset h3")).to_contain_text("PAPEL")

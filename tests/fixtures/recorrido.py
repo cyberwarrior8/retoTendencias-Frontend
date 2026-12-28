@@ -204,6 +204,9 @@ class Recorrido(EscenarioEjecucion):
         accepted, initial = capture("1", "87.50", via_portal=True)
         self.assertEqual([initial[key] for key in ("codigoInsumo", "codigoUnspsc", "codigoAuxiliar", "codigoUnidad")],
                          ["PAPEL", "14111507", "211101", "RES"])
+        self.assertEqual(str(initial["revisionInsumo"]), "1")
+        self.assertEqual(Decimal(initial["precioUnitario"]), Decimal("12.50"))
+        self.assertEqual([Decimal(initial[f"cantidadT{q}"]) for q in range(1, 5)], [1, 2, 3, 1])
         excluded, rejected_line = capture("3", "112.50")
         denied = self.request(A, 409, excluded + "/acciones", "POST", send(2))
         self.assertEqual(denied["code"], "PRESUPUESTO_INSUFICIENTE")
