@@ -40,6 +40,7 @@ test("recupera el resultado del corte y concilia cada aporte sin repetir la vers
     const payload = route.request().postDataJSON();
     expect(Object.keys(payload).sort()).toEqual(["ejercicioId", "referenciaOperacion", "revisionEsperada"]);
     refs.push(payload.referenciaOperacion);
+    expect(String(payload.revisionEsperada)).toBe("1");
     const response = await route.fetch();
     expect(response.ok()).toBe(true);
     if (refs.length === 1) {
@@ -82,6 +83,23 @@ test("recupera el resultado del corte y concilia cada aporte sin repetir la vers
       await expect(view).toContainText(source.requerimientoId);
     }
   }
+  // Un cambio de día o de sesión actualiza el calendario, no el lote confirmado.
+  const period = page.getByRole("combobox", { name: "Periodo", exact: true });
+  const option = period.locator("option:checked");
+  const calendar = "**/api/v1/periodos?ejercicioId=*";
+  await page.route(calendar, route => route.abort(), { times: 1 });
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(option).toContainText("Estado sin actualizar");
+  await expect(view.locator(".plan-metrics dd").first()).toHaveText("50.06 DOP");
+  await page.route(calendar, async route => {
+    const response = await route.fetch();
+    const [row] = await response.json();
+    await route.fulfill({ json: [{ ...row, estado: "suspendido", revision: 2, admiteCaptura: false, acciones: ["reanudar"] }] });
+  });
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(option).toContainText("(Suspendido)");
+  await expect(page.getByText("Versión confirmada.")).toBeVisible();
+  expect(refs).toEqual([original.referenciaOperacion]);
   const complete = page.waitForResponse(r => r.url().endsWith("/consolidaciones") && r.request().method() === "POST");
   await page.getByText("Repetir la misma operación").click();
   await complete;
@@ -188,7 +206,7 @@ test("el periodo coincide con el calendario y la elegibilidad prevalece al cambi
   await page.route("**/periodos/*/consolidaciones/elegibilidad", route => {
     const periodoId = Number(new URL(route.request().url()).pathname.split("/").at(-3));
     const row = rows.find(p => p.periodoId === periodoId)!;
-    return route.fulfill({ json: { ...actual, periodoId, revisionPeriodo: 2,
+    return route.fulfill({ json: { ...actual, periodoId, revisionPeriodo: current === "abierto" ? 3 : 2,
       estadoPeriodo: periodoId === 72 ? current : row.estado } });
   });
   await page.getByRole("link", { name: "Consolidación", exact: true }).click();
@@ -211,6 +229,11 @@ test("el periodo coincide con el calendario y la elegibilidad prevalece al cambi
   await expect(period.locator("option:checked")).toHaveText(text + " (Abierto)");
   await expect(period).toHaveValue("72");
   await expect(generate).toBeEnabled();
+  await page.route("**/periodos/72/consolidaciones", route => route.fulfill({ status: 422, json: {} }));
+  const command = page.waitForRequest(r => r.url().endsWith("/periodos/72/consolidaciones") && r.method() === "POST");
+  await generate.click();
+  expect(String((await command).postDataJSON().revisionEsperada)).toBe("3");
+  await expect(page.getByRole("alert")).toContainText("rechazó el corte");
   empty = true;
   await page.getByText("Actualizar elegibilidad").click();
   await expect(page.getByText("Selecciona un ejercicio con un periodo disponible.")).toBeVisible();

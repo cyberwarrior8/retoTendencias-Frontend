@@ -7,9 +7,9 @@ import type { Preview } from "../api/consolidation";
 import { displayAmount, listed, summarize } from "../model/totals";
 import { cents } from "../api/values";
 
-type Props = { preview: Preview; year: number; children?: ReactNode };
+type Props = { preview: Preview; year: number; frozen?: boolean; children?: ReactNode };
 
-export function PlanPreview({ preview, year, children }: Props) {
+export function PlanPreview({ preview, year, frozen, children }: Props) {
   const [department, selectDepartment] = useState("");
   const [state, selectState] = useState("");
   const { requerimientos: rows, moneda } = preview;
@@ -26,7 +26,7 @@ export function PlanPreview({ preview, year, children }: Props) {
 
   return <section className="surface plan-preview" aria-label="Vista previa">
     <h2>Vista previa del ejercicio {year}</h2>
-    <p>Periodo {preview.estadoPeriodo}, revisión {preview.revisionPeriodo}.</p>
+    <p>{frozen ? "Periodo al preparar la operación" : "Periodo"} {preview.estadoPeriodo}, revisión {preview.revisionPeriodo}.</p>
     <dl className="plan-metrics">
       <div><dt>Monto elegible</dt><dd>{displayAmount(total.amount, moneda)}</dd></div>
       <div><dt>Elegibles</dt><dd>{total.approved} de {rows.length}</dd></div>
