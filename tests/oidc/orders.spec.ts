@@ -85,9 +85,19 @@ test.describe("FE-07-02 · ESC-044", () => {
     const downloadStatus = page.getByRole("region", { name: "Descargas" }).getByRole("status");
     await expect(downloadStatus).toHaveAttribute("aria-atomic", "true");
     const downloadRegion = await downloadStatus.elementHandle();
-    await page.route(files, route => route.abort(), { times: 1 });
+    const downloadAlert = page.getByRole("region", { name: "Descargas" }).getByRole("alert");
+    await expect(downloadAlert).toHaveAttribute("aria-live", "assertive");
+    await expect(downloadAlert).toHaveAttribute("aria-atomic", "true");
+    await expect(downloadAlert).toBeEmpty();
+    const alertRegion = await downloadAlert.elementHandle();
+    await page.route(files, route => route.abort(), { times: 2 });
     await download(page, "Excel").click();
-    await expect(page.getByRole("alert")).toContainText("No se pudo descargar Excel");
+    await expect(downloadAlert).toContainText("No se pudo descargar Excel. Revisa la conexión");
+    await action(page, "Reintentar descarga original").press("Enter");
+    await expect(downloadAlert).toContainText("No se pudo descargar Excel. Reintento 1.");
+    await expect(downloadAlert).toContainText(filters.proveedor);
+    expect(await alertRegion?.evaluate(node => node.isConnected)).toBe(true);
+    await inspect(page, info, "reintento-descarga");
     for (const [label, formato] of [["Excel", "xlsx"], ["PDF", "pdf"], ["DIGECOG de ensayo", "digecog"], ["CSV", "csv"]]) {
       let resume!: () => void;
       const hold = new Promise<void>(resolve => { resume = resolve; });
@@ -104,7 +114,8 @@ test.describe("FE-07-02 · ESC-044", () => {
       expect(Object.fromEntries(new URL((await request).url()).searchParams)).toEqual({ ...params, formato,
         ...(formato === "digecog" ? { versionPlantilla: "DIGECOG-DEMO-1" } : {}) });
       if (formato === "csv") {
-        await expect(downloadStatus).toContainText("Preparando CSV");
+        await expect(downloadStatus).toContainText("Preparando CSV. Selección original");
+        await expect(downloadAlert).toBeEmpty();
         expect(await downloadRegion?.evaluate(node => node.isConnected)).toBe(true);
         await field(page, "Periodo y moneda").selectOption(process.env.PACC_ORDER_USD!);
         await action(page, "Consultar compras").click();
@@ -114,7 +125,11 @@ test.describe("FE-07-02 · ESC-044", () => {
       const attachment = await receive;
       expect(attachment.suggestedFilename()).toContain("-DOP-");
       await attachment.saveAs(join(output, "compras." + formato));
-      await expect(downloadStatus).toContainText("Descarga iniciada");
+      await expect(downloadStatus).toContainText("Descarga iniciada de " + attachment.suggestedFilename() + ".");
+      await expect(downloadStatus).toContainText(formato === "xlsx"
+        ? "Reintento 2. Selección original" : attachment.suggestedFilename() + ". Selección original");
+      await expect(downloadAlert).toBeEmpty();
+      expect(await alertRegion?.evaluate(node => node.isConnected)).toBe(true);
       if (formato !== "csv") await expect(totals(page)).toHaveText(selected);
     }
     await expect(page.getByText(/Selección original/)).toContainText(filters.proveedor);

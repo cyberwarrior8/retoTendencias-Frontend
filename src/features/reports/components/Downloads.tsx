@@ -28,14 +28,14 @@ function save(blob: Blob, name: string) {
 }
 
 type Props = { service: ReturnType<typeof orders>; data?: Report; refreshAccess: () => void };
-type Job = { snapshot: Report; format: Format; name: string; state: "working" | "failed" | "done" };
+type Job = { snapshot: Report; format: Format; name: string; retry: number; state: "working" | "failed" | "done" };
 
 export function Downloads({ service, data, refreshAccess }: Props) {
   const [job, track] = useState<Job>();
   const active = useRef<AbortController | null>(null);
   useLayoutEffect(() => () => active.current?.abort(), [service]);
 
-  async function start(snapshot: Report, format: Format) {
+  async function start(snapshot: Report, format: Format, retry = 0) {
     if (active.current) return;
     const controller = new AbortController();
     active.current = controller;
@@ -44,7 +44,7 @@ export function Downloads({ service, data, refreshAccess }: Props) {
     const stamp = snapshot.criteria.corte.replace(/[^0-9T]/g, "");
     const name = [prefix, snapshot.period.periodoId, snapshot.period.moneda, stamp, crypto.randomUUID().slice(0, 8)].join("-")
       + "." + (format === "digecog" ? "csv" : format);
-    const request = { snapshot, format, name };
+    const request = { snapshot, format, name, retry };
     track({ ...request, state: "working" });
     try {
       if (!await service.verify(signal)) {
@@ -67,6 +67,10 @@ export function Downloads({ service, data, refreshAccess }: Props) {
   }
 
   if (!job && !data) return null;
+  // Un texto por región evita que el lector una las palabras del formato y de la selección.
+  const message = job?.state === "working" ? "Preparando " + labels[job.format]
+    : job?.state === "done" ? "Descarga iniciada de " + job.name : "";
+  const attempt = job?.retry ? " Reintento " + job.retry + "." : "";
   return <section className="surface order-export" aria-label="Descargas">
     {data && <>
       <div className="order-header">
@@ -79,15 +83,14 @@ export function Downloads({ service, data, refreshAccess }: Props) {
       {import.meta.env.DEV && <small>{template}. Muestra académica local, sin envío a terceros.</small>}
     </>}
     <div role="status" aria-atomic="true" className="order-status">
-      {job && job.state !== "failed" && <p className="panel-context">
-        {job.state === "working" ? "Preparando " + labels[job.format] : "Descarga iniciada de " + job.name}
-        <small>Selección original {describe(job.snapshot)}</small>
-      </p>}
+      {job && message ? message + "." + attempt + " Selección original " + describe(job.snapshot) : ""}
     </div>
-    {job?.state === "failed" && <div className="panel-context">
-      <p className="error" role="alert">No se pudo descargar {labels[job.format]}. Revisa la conexión y el acceso.
-        {" "}Selección original {describe(job.snapshot)}</p>
-      <button onClick={() => void start(job.snapshot, job.format)}>Reintentar descarga original</button>
-    </div>}
+    <div role="alert" aria-live="assertive" aria-atomic="true" className="error order-status">
+      {job?.state === "failed" ? "No se pudo descargar " + labels[job.format] + "." + attempt
+        + " Revisa la conexión y el acceso. Selección original " + describe(job.snapshot) : ""}
+    </div>
+    {job?.state === "failed" && <button onClick={() => void start(job.snapshot, job.format, job.retry + 1)}>
+      Reintentar descarga original
+    </button>}
   </section>;
 }
