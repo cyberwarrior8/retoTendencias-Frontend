@@ -49,7 +49,7 @@ export function FirstAdmin({ row, service, done }: Props) {
     }
   }
 
-  return <section className="surface institution-form">
+  return <section className="surface institution-form" data-unsaved={!!(nombre || correo || preview)}>
     <h2 ref={title} tabIndex={-1}>{reset ? "Restablecer contraseña temporal" : "Crear primer administrador"}</h2>
     <p><strong>{row.nombre}</strong> ({row.codigo})</p>
     <p>{reset ? "Al confirmar, la contraseña temporal anterior dejará de funcionar."

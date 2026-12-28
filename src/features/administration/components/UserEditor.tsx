@@ -31,6 +31,10 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
   const [grant, setGrant] = useState<Grant>(() => editingInvitation
     ? { rol: available?.rol ?? "", permisos: retained }
     : { rol: user && user.rol !== "sin_rol" ? user.rol : "", permisos: user?.permisos ?? [] });
+  const [original] = useState({ profile, grant });
+  const changed = profile.nombre !== original.profile.nombre || profile.correo !== original.profile.correo ||
+    profile.departamentoId !== original.profile.departamentoId || grant.rol !== original.grant.rol ||
+    grant.permisos.length !== original.grant.permisos.length || grant.permisos.some(p => !original.grant.permisos.includes(p));
   const role = roles.find(item => item.rol === grant.rol);
   const [local, invalid] = useState<Problem>();
   const failure = local ?? issue;
@@ -77,7 +81,7 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
       ...(inviting && role && { accesoInicial: grant }) });
   }
 
-  return <form className="user-editor surface" noValidate onSubmit={submit} ref={form}>
+  return <form data-unsaved={changed} className="user-editor surface" noValidate onSubmit={submit} ref={form}>
     <h2 tabIndex={-1} ref={title}>{edit.kind === "grant" ? grantLabel(edit.user)
       : user ? "Editar perfil" : "Crear usuario"}</h2>
     {user && <p><strong>{user.nombre}</strong><small>{user.correo}</small></p>}

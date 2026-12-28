@@ -4,6 +4,8 @@ import { explicitEntry, readReturn } from "../../shared/auth/entry";
 import "./access.css";
 
 const messages = {
+  closing: ["Cerrando sesión…", "Espera mientras terminamos esta sesión."],
+  closeFailed: ["No pudimos confirmar el cierre de sesión.", "Revisa tu conexión y vuelve a intentarlo."],
   loading: ["Comprobando acceso", "Estamos consultando tu sesión."],
   anonymous: ["Acceso institucional", "Identifica tu institución e ingresa con tu cuenta."],
   expired: ["Sesión vencida", "Vuelve a identificarte. Revisa el estado de cualquier cambio pendiente antes de repetirlo."],
@@ -38,6 +40,10 @@ export function Access({ status, login, retry }: {
         <div className="access-panel">
           <h1 ref={title} tabIndex={-1}>{heading}</h1>
           <p role="status">{message}</p>
+          {status === "closing" && <button type="button" className="primary" disabled>Cerrando sesión…</button>}
+          {status === "closeFailed" && <div className="access-actions">
+            <button type="button" className="primary" onClick={retry}>Reintentar</button>
+          </div>}
           {status !== "loading" && login && (
             <div className="access-actions">
               <button type="button" className="primary" onClick={login}>

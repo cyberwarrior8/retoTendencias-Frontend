@@ -132,7 +132,7 @@ export function Periods({ selection, update, refreshAccess }: Props) {
   </section>;
   if (!schedule) return <p role="status">Consultando el calendario…</p>;
 
-  return <section className="surface periods">
+  return <section className="surface periods" data-unsaved={Object.values(drafts).some(d => d.desde || d.hasta)}>
     <div className="toolbar">
       <h2>Calendario PACC</h2>
       <button disabled={busy} onClick={() => refresh({ id: year?.ejercicioId, previous: schedule.rows })}>Actualizar</button>

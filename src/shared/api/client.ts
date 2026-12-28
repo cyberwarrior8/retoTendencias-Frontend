@@ -19,9 +19,9 @@ export function createClient(
   return async function request<T>(
     route: string,
     decode: (value: unknown) => T,
-    options: RequestInit & { parseJson?: (text: string) => unknown; readBinary?: (response: Response) => Promise<Blob> } = {},
+    options: RequestInit & { expectedStatus?: number; parseJson?: (text: string) => unknown; readBinary?: (response: Response) => Promise<Blob> } = {},
   ): Promise<T> {
-    const { parseJson, readBinary, ...init } = options;
+    const { expectedStatus, parseJson, readBinary, ...init } = options;
     const requestSignal = init.signal ? AbortSignal.any([signal, init.signal]) : signal;
     requestSignal.throwIfAborted();
     const root = new URL(base + "/");
@@ -39,6 +39,7 @@ export function createClient(
       rejectAccess(response.status === 401 ? "expired" : "forbidden");
       throw new ApiError(response.status, null);
     }
+    if (expectedStatus !== undefined && response.status !== expectedStatus) throw new ApiError(response.status, null);
     // El inicio y las revalidaciones de sesión deben interpretar los mismos identificadores.
     // Si el navegador carece de JSON.rawJSON, readSession aún rechaza números no seguros.
     const parse = url.pathname === root.pathname + "sesion" && "rawJSON" in JSON && "isRawJSON" in JSON

@@ -180,9 +180,11 @@ for (const action of ["cerrar", "cerrar sin escritura", "denegar"]) {
     }, action === "cerrar sin escritura");
     if (action.startsWith("cerrar")) {
       await page.getByRole("button", { name: "Cerrar sesión" }).click();
-      await expect(page.locator("h1")).toHaveText("No se pudo verificar el acceso");
-      await page.getByRole("button", { name: "Reintentar" }).click();
-      await expect(page.locator("h1")).toHaveText("Acceso institucional");
+      if (action === "cerrar sin escritura") {
+        await expect(page.locator("h1")).toHaveText("No pudimos confirmar el cierre de sesión.");
+        await page.getByRole("button", { name: "Reintentar" }).click();
+        await expect(page.locator("h1")).toHaveText("No pudimos confirmar el cierre de sesión.");
+      } else await expect(page.locator("#institution")).toBeVisible();
     } else {
       await page.route("**/api/v1/sesion", route => route.fulfill({ status: 403 }));
       await page.getByText("Actualizar acceso").click();
@@ -275,7 +277,6 @@ test("la plataforma conserva su entrada al cambiar de cuenta y al salir desde la
   await expect(page.locator("#institution")).toHaveCount(0);
   await access(page, "plataforma", "PLATFORM");
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
-  await page.locator("#kc-logout").click();
   await expect(portal).toHaveAttribute("data-entry", "platform");
   await expect(page.locator("#institution")).toHaveCount(0);
 });
@@ -355,4 +356,99 @@ test("tema por cuenta, actualización del sistema y regreso desde ambas entradas
   await expect(page.locator("main h1")).toHaveText("Usuarios y roles");
   await expect(page.getByRole("button", { name: "Crear usuario" })).toBeVisible();
   await page.screenshot({ path: "test-results/tema-claro.png" });
+});
+
+test("06 · una salida incierta oculta los datos al volver y permite reintentar desde la plataforma", async ({ page }) => {
+  let sent = 0;
+  let logoutPages = 0;
+  page.on("request", request => {
+    if (new URL(request.url()).pathname.endsWith("/openid-connect/logout")) logoutPages++;
+  });
+  await page.goto("/plataforma#instituciones");
+  await access(page, "plataforma", "PLATFORM");
+  await page.route("**/api/v1/sesion/cerrar", async route => {
+    sent++;
+    if (sent === 1) return route.abort();
+    if (sent === 2) {
+      const response = await route.fetch();
+      expect(response.status()).toBe(204);
+      return route.abort();
+    }
+    return route.continue();
+  });
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  const failure = page.getByRole("heading", { name: "No pudimos confirmar el cierre de sesión." });
+  await expect(failure).toBeVisible();
+  await expect(page.locator("main[data-entry=platform]")).toBeVisible();
+  await expect(page.locator("header, nav, .access-actions a")).toHaveCount(0);
+  await page.goto("/#instituciones");
+  await expect(failure).toBeVisible();
+  await expect(page.locator("header, nav")).toHaveCount(0);
+  await page.reload();
+  await expect(failure).toBeVisible();
+  await expect(page.locator("main[data-entry=platform]")).toBeVisible();
+  expect(sent).toBe(1);
+  const retry = page.getByRole("button", { name: "Reintentar" });
+  await retry.click();
+  await expect(failure).toBeVisible();
+  await retry.click();
+  await expect(page.locator("main[data-portal][data-entry=platform]")).toBeVisible();
+  await expect(page.locator("#institution")).toHaveCount(0);
+  expect(sent).toBe(3);
+  expect(logoutPages).toBe(0);
+  await access(page, "plataforma", "PLATFORM");
+  await expect(page.locator("h1")).toHaveText("Mi acceso");
+});
+
+test("06 · solo se descartan los cambios tras la confirmación y el cierre se envía una vez", async ({ page }) => {
+  await page.goto("/#usuarios");
+  await access(page, "admin-a", "ADMIN_A");
+  await page.getByRole("button", { name: "Crear usuario" }).click();
+  const name = page.getByLabel("Nombre", { exact: true });
+  await name.fill("Edición pendiente");
+  const logout = page.getByRole("button", { name: "Cerrar sesión" });
+  let sent = 0;
+  let release!: () => void;
+  const wait = new Promise<void>(done => { release = done; });
+  await page.route("**/api/v1/sesion/cerrar", async route => {
+    sent++;
+    await wait;
+    return route.continue();
+  });
+  await logout.click();
+  await expect(page.getByRole("dialog")).toContainText("Tienes cambios sin guardar");
+  await page.getByRole("button", { name: "Seguir editando" }).click();
+  await expect(name).toHaveValue("Edición pendiente");
+  await expect(logout).toBeFocused();
+  expect(sent).toBe(0);
+  await logout.click();
+  await page.getByRole("button", { name: "Salir sin guardar" }).click();
+  await expect(page.locator("header, nav, dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Cerrando sesión…" })).toBeDisabled();
+  release();
+  await expect(page.locator("#institution")).toHaveValue("");
+  await expect(page.locator("#username")).toHaveValue("");
+  await expect(page.locator("#kc-login")).toBeDisabled();
+  expect(sent).toBe(1);
+  await page.goBack();
+  await expect(page.locator("header, nav, #contenido")).toHaveCount(0);
+});
+
+test("06 · la salida se propaga a una copia de la pestaña y conserva la otra cuenta", async ({ page, context }) => {
+  await page.goto("/#usuarios");
+  await access(page, "admin-a", "ADMIN_A");
+  const opened = page.waitForEvent("popup");
+  await page.evaluate(() => { window.open("/#inicio", "_blank"); });
+  const copy = await opened;
+  await expect(copy.locator("header")).toContainText("Institución A");
+  const separate = await context.newPage();
+  await separate.goto("/#inicio");
+  await access(separate, "planificador-b", "USER_B");
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  for (const tab of [page, copy]) {
+    await expect(tab.locator("#institution")).toHaveValue("", { timeout: 18_000 });
+    await expect(tab.locator("header, nav")).toHaveCount(0);
+  }
+  await separate.reload();
+  await expect(separate.locator("header")).toContainText("Institución B");
 });

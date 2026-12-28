@@ -17,7 +17,7 @@ function Options({ list, label, field, code, ready }: {
   const [choice, choose] = useState(code ?? "");
   const exists = list?.some(row => row.codigo === choice);
   return <label>{label}
-    <WrappedSelect name={field} required disabled={!ready} value={exists ? choice : ""}
+    <WrappedSelect name={field} data-initial={code ?? ""} required disabled={!ready} value={exists ? choice : ""}
       onChange={event => choose(event.target.value)}>
       <option value="">{ready && choice && !exists ? choice + " sin vigencia. Reemplazar" : "Selecciona una opción"}</option>
       {list?.map(row => <option key={row.codigo} value={row.codigo}>{row.codigo} - {row.nombre}</option>)}
@@ -30,7 +30,7 @@ export function Editor({ mode, loadReferences, date, locked, cancel, send }: Pro
   const { refs, state, retry } = useActiveReferences(loadReferences, mode !== "import" && !locked);
   const ready = mode === "import" || state === "ready";
   const [message, setMessage] = useState("");
-  return <form onSubmit={event => {
+  return <form data-editable-record onSubmit={event => {
     event.preventDefault();
     if (!ready || locked) return;
     const fields = new FormData(event.currentTarget);

@@ -1,3 +1,4 @@
+import { Dialog } from "../../shared/ui";
 import { ThemePicker } from "../../shared/theme/ThemePicker";
 import { Brand, SymbolIcon } from "../../shared/ui/Symbol";
 import { Navigation } from "./Navigation";
@@ -32,6 +33,21 @@ const Purchases = lazy(() => import("../../features/procurement")
   .then(module => ({ default: module.Purchases }))
   .catch(() => ({ default: () => <p role="alert">No se pudo cargar Compras. Vuelve a cargar el portal.</p> })));
 
+// Los formularios de catálogo usan los valores iniciales nativos.
+// Solo los cambios de un registro cuentan, nunca las búsquedas o los filtros.
+function changesInRecord() {
+  return Array.from(document.querySelectorAll<HTMLFormElement>("#contenido form[data-editable-record]"))
+    .some(form => Array.from(form.elements).some(field => {
+      if (field instanceof HTMLSelectElement) {
+        const initial = field.dataset.initial ?? Array.from(field.options).find(o => o.defaultSelected)?.value ??
+          field.options[0]?.value;
+        return field.value !== initial && (!field.hasAttribute("data-initial") || field.value !== "");
+      }
+      return (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) &&
+        field.value !== field.defaultValue.replace(/\r\n?/g, "\n");
+    }));
+}
+
 type Props = PortalAccess & {
   refresh: () => void;
   changeAccount: () => void;
@@ -42,6 +58,12 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
   const [hash, navigate] = useState(location.hash);
   const [period, setPeriod] = useState<Period>();
   const [warning, warn] = useState<string | null>(null);
+  const [leaving, confirmExit] = useState<"logout" | "change">();
+  function leave(action: "logout" | "change") {
+    if (warning || changesInRecord() || document.querySelector('#contenido [data-unsaved="true"]')) confirmExit(action);
+    else if (action === "logout") logout();
+    else changeAccount();
+  }
   const heading = useRef<HTMLHeadingElement>(null);
   const platform = session.tenantId === "0";
   const { menu, current } = navigation(session.permisos, hash, platform, session.departamentoId, session.rol);
@@ -87,10 +109,19 @@ export function Portal({ session, api, refresh, logout, changeAccount }: Props) 
         </div>
         <ThemePicker session={session} />
         <div className="session-tools">
-        <button onClick={() => { if (!warning || window.confirm(warning)) changeAccount(); }}><SymbolIcon name="swap" />Cambiar cuenta</button>
-        <button onClick={() => { if (!warning || window.confirm(warning)) logout(); }}><SymbolIcon name="exit" />Cerrar sesión</button>
+        <button onClick={() => leave("change")}><SymbolIcon name="swap" />Cambiar cuenta</button>
+        <button onClick={() => leave("logout")}><SymbolIcon name="exit" />Cerrar sesión</button>
         </div>
       </header>
+      {leaving && <Dialog title="Tienes cambios sin guardar" close={() => confirmExit(undefined)}>
+        <p>Si sales, se perderán.</p>
+        <div className="actions">
+          <button type="button" onClick={() => confirmExit(undefined)}>Seguir editando</button>
+          <button type="button" className="danger" onClick={leaving === "logout" ? logout : changeAccount}>
+            {leaving === "logout" ? "Salir sin guardar" : "Descartar y continuar"}
+          </button>
+        </div>
+      </Dialog>}
       <div className="layout">
         <Navigation menu={menu} current={current?.id} />
         <main id="contenido">

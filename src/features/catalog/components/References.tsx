@@ -104,7 +104,7 @@ export function ReferencesEditor({ initialKind, close }: { initialKind: Kind; cl
       <button disabled={busy} onClick={() => { reset(); report(""); }}>Actualizar referencias</button>
     </div>
     {!rows && !error && <p role="status">Consultando referencias…</p>}
-    {rows && <form key={kind + editing?.codigo} onSubmit={e => { e.preventDefault(); void save(e.currentTarget); }}>
+    {rows && <form data-editable-record key={kind + editing?.codigo} onSubmit={e => { e.preventDefault(); void save(e.currentTarget); }}>
       <fieldset disabled={busy}>
         <legend>{editing ? "Editar" : "Registrar"} {label}</legend>
         <div className="catalog-fields">

@@ -11,7 +11,7 @@ class Entradas(EscenarioBorrador):
 
     def configure(self, realm, passwords):
         super().configure(realm, passwords)
-        self.keys = passwords
+        self.keys = {k: v for k, v in passwords.items() if k != "OIDC_USERS"}
         client = next(c for c in realm["clients"] if c["clientId"] == "pacc-spa")
         client["redirectUris"].append(self.origin + "/*")
         client["webOrigins"].append(self.origin)
@@ -24,4 +24,5 @@ class Entradas(EscenarioBorrador):
 if __name__ == "__main__":
     os.environ["PACC_GATEWAY"] = "1"
     case = Entradas()
+    case.cierre_sesion = True
     case.ejecutar("039_acceso", lambda db: case.browser(".spec.ts", PACC_ENTRADAS=1))

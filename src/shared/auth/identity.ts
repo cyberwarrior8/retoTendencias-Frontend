@@ -15,7 +15,7 @@ class TabSession extends WebStorageStateStore {
   override set(key: string, value: string) {
     const { access_token, expires_at, token_type, profile } = JSON.parse(value);
     return super.set(key, JSON.stringify({
-      access_token, expires_at, token_type, profile: { sub: profile.sub },
+      access_token, expires_at, token_type, profile: { sub: profile.sub, sid: profile.sid },
     }));
   }
 }
@@ -25,7 +25,6 @@ export function identity(authority: string, clientId: string) {
     authority,
     client_id: clientId,
     redirect_uri: location.origin + "/callback",
-    post_logout_redirect_uri: location.origin + "/",
     response_type: "code",
     response_mode: "query",
     scope: "openid",
