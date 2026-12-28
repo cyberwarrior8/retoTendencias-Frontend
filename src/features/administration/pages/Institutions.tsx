@@ -30,6 +30,7 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
   const [busy, setBusy] = useState(false);
   const list = useRef<HTMLHeadingElement>(null);
   const focusList = useRef(false);
+  const retry = useRef<HTMLButtonElement>(null);
   const offerAction = useRef<HTMLButtonElement>(null);
 
   useEffect(() => () => lifetime.abort(), [lifetime]);
@@ -45,13 +46,14 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
   }, [service, request]);
 
   useEffect(() => {
-    if (!editor && !initial && rows && focusList.current) {
-      (offerAction.current ?? list.current)?.focus();
+    if (!editor && !initial && (rows || error) && focusList.current) {
+      (retry.current ?? offerAction.current ?? list.current)?.focus();
       focusList.current = false;
     }
-  }, [editor, initial, rows, created]);
+  }, [editor, initial, rows, created, error]);
 
   function refresh() {
+    focusList.current = true;
     offer(undefined);
     setError("");
     setNotice("");
@@ -125,7 +127,7 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
       {notice && <p role="status">{notice}</p>}
       {error && <div role="alert">
         <p className="error">{error}</p>
-        {!rows && <button onClick={refresh}>Reintentar</button>}
+        {!rows && <button ref={retry} onClick={refresh}>Reintentar</button>}
       </div>}
       {!rows && !error && <p role="status">Consultando instituciones…</p>}
       {rows?.length === 0 && <Notice title="Sin instituciones"><p>Aún no hay registros visibles.</p></Notice>}
