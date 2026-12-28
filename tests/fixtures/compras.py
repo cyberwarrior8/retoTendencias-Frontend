@@ -2,7 +2,7 @@
 from portal_compras import PortalCompras
 from escenario_aprobacion import PRESUPUESTO
 from escenario_compras import COMPRAS, PROCESOS, EscenarioCompras, compra
-from test_cabeceras import ROOT
+from local_db import migrate
 from test_envio import balances
 from test_lineas import PAPER
 
@@ -11,7 +11,7 @@ class Compras(PortalCompras, EscenarioCompras):
     def check(self, db):
         first, _ = self.publicar_dos()
         reserved = self.iniciar(compra(self.oficina(self.lineas(), trimestre=2), "DEMO-B"))
-        db.sql((ROOT / "tests/Fixtures/modalidades_srs.sql").read_text(encoding="utf-8"))
+        migrate.prepare_db(db.command, srs=True)
         self.aprobar_presupuesto(self.aprobar_area(11, PAPER))
         second = self.consolidar(self.nueva())["version"]
         self.publicar_version(second["versionId"])
@@ -30,7 +30,7 @@ class Compras(PortalCompras, EscenarioCompras):
         self.assertEqual(previous["proceso"], reserved)
         self.assertEqual((current["proceso"]["versionId"], current["proceso"]["grupoId"],
                           current["proceso"]["importe"], current["proceso"]["modalidad"]),
-                         (free["versionId"], free["grupoId"], "12.52", "CM"))
+                         (free["versionId"], free["grupoId"], "12.52", "LPI"))
         self.assertEqual(self.oficina(self.lineas())["procesosActivos"], [current["proceso"]["procesoId"]])
         self.assertNotEqual(current["solicitud"]["solicitudId"], previous["solicitud"]["solicitudId"])
         self.assertEqual(db.sql("""SELECT count(*) FROM pacc.proceso_compra;
