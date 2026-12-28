@@ -12,6 +12,8 @@ const definitions: Definition[] = [
     meaning: "Facturas del trimestre menos todos sus pagos al corte, incluso los de otros trimestres." },
   { key: "lineasPendientesInicio", label: "Líneas pendientes de iniciar", unit: "",
     meaning: "Líneas publicadas sin proceso iniciado al corte para los filtros y departamentos visibles. El conteo es independiente del importe por pagar y del permiso para iniciar compras. Se excluye la línea si algún origen ya se vinculó, incluso en otra versión." },
+  { key: "importePendienteInicio", label: "Importe pendiente de iniciar", unit: "money",
+    meaning: "Suma del plan de esas líneas, incluidas las que requieren conciliar sus orígenes antes de iniciar. Se calcula aparte de las facturas pendientes de pago." },
   { key: "porcentajeEjecucion", label: "Ejecución", unit: "%",
     meaning: "Pagos divididos entre el plan, en porcentaje. Requiere un plan mayor que cero." },
   { key: "variacion", label: "Variación", unit: "%",

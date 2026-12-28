@@ -75,7 +75,7 @@ export function query(filters: Filters, currency: string) {
 }
 
 export const cents = (s: string) => BigInt(s.replace(".", ""));
-const amounts = ["planificado", "ejecutado", "desviacion", "pendientePago"] as const;
+const amounts = ["planificado", "ejecutado", "desviacion", "pendientePago", "importePendienteInicio"] as const;
 const ratios = ["porcentajeEjecucion", "variacion", "cumplimiento", "tiempoMedioDias"] as const;
 function indicators(raw: Schema["Indicadores"]): Indicators {
   const count = raw.lineasPendientesInicio;
@@ -94,6 +94,8 @@ function indicators(raw: Schema["Indicadores"]): Indicators {
     }
     check(amounts.every(k => data[k] !== null) &&
       cents(data.ejecutado!) - cents(data.planificado!) === cents(data.desviacion!) &&
+      cents(data.importePendienteInicio!) <= cents(data.planificado!) &&
+      (data.lineasPendientesInicio !== 0 || data.importePendienteInicio === "0.00") &&
       (data.porcentajeEjecucion === null) === (data.planificado === "0.00") &&
       (data.variacion === null) === (data.planificado === "0.00") &&
       (data.cumplimiento === null || cents(data.cumplimiento) <= 10000n));
