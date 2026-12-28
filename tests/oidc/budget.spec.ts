@@ -172,7 +172,9 @@ test("GAP-02 · ocho dimensiones, sustitución y clasificación con auxiliar", a
   await open(page);
   const catalog = page.locator(".budget-catalog");
   await catalog.locator("summary").click();
-  await expect(catalog).toContainText("Abre «Gestionar clasificadores»");
+  await expect(catalog.getByRole("status")).toHaveText("No hay registros de este tipo.");
+  await expect(catalog.getByRole("listitem")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Gestionar clasificadores" })).toBeEnabled();
   const dialog = page.getByRole("dialog");
   const select = (label: string) => dialog.getByRole("combobox", { name: label, exact: true });
   async function manage(type: string) {
@@ -217,8 +219,9 @@ test("GAP-02 · ocho dimensiones, sustitución y clasificación con auxiliar", a
   await expect(catalog).toContainText("G2 - Partida");
   await catalog.getByRole("searchbox").fill("Inexistente");
   await expect(catalog.getByRole("status")).toHaveText("Sin coincidencias.");
-  await expect(catalog).not.toContainText("para crear el primero");
+  await expect(catalog.getByRole("listitem")).toHaveCount(0);
   await catalog.getByRole("searchbox").clear();
+  await expect(catalog.getByRole("listitem").filter({ hasText: "G2 - Partida" })).toHaveCount(1);
   await manage("partida");
   await select("Registro").selectOption({ label: "G2 - Partida" });
   const name = dialog.getByLabel("Nombre", { exact: true });
