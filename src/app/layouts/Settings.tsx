@@ -4,7 +4,7 @@ import "./settings.css";
 
 export function Settings({ theme, changeAccount, logout, back }: {
   theme: ReactNode;
-  changeAccount: () => void;
+  changeAccount: (() => void) | undefined;
   logout: () => void;
   back: () => void;
 }) {
@@ -17,13 +17,13 @@ export function Settings({ theme, changeAccount, logout, back }: {
         </div>
         {theme}
       </div>
-      <div className="preference-row">
+      {changeAccount && <div className="preference-row">
         <div>
           <h2>Cuenta</h2>
           <p>Usa otra cuenta en este mismo acceso.</p>
         </div>
         <button type="button" onClick={changeAccount}><SymbolIcon name="swap" />Cambiar cuenta</button>
-      </div>
+      </div>}
       <div className="preference-row">
         <div>
           <h2>Sesión</h2>

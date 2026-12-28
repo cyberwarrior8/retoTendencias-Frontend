@@ -320,12 +320,15 @@ test("un error de contraseña conserva la entrada institucional y el destino", a
   await expect(page.locator("h1")).toHaveText("Mis requerimientos");
 });
 
-test("la plataforma conserva su entrada al cambiar de cuenta y al salir desde la raíz", async ({ page }) => {
+test("la plataforma solo ofrece apariencia y cierre de sesión incluso desde la raíz", async ({ page }) => {
   await page.goto("/plataforma#instituciones");
   await access(page, "plataforma", "PLATFORM");
   await page.goto("/#instituciones");
   await settings(page);
-  await page.getByRole("button", { name: "Cambiar cuenta" }).click();
+  await expect(page.getByRole("button", { name: "Cambiar cuenta" })).toHaveCount(0);
+  await expect(page.locator(".preference-row h2")).toHaveText(["Apariencia", "Sesión"]);
+  await expect(page.getByText("Usa otra cuenta en este mismo acceso.")).toHaveCount(0);
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
   const portal = page.locator("main[data-portal]");
   await expect(portal).toHaveAttribute("data-entry", "platform");
   await expect(page.locator("#institution")).toHaveCount(0);
@@ -375,6 +378,7 @@ test("13 · la configuración recuerda el tema y conserva ambas entradas", async
   await page.getByRole("button", { name: "Volver", exact: true }).click();
   await expect(page.locator("h1")).toHaveText("Usuarios y roles");
   await settings(page);
+  await expect(page.getByRole("heading", { name: "Cuenta", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Cambiar cuenta" }).click();
   await expect(page.locator("#kc-form-login")).toBeVisible();
   await expect(root).toHaveCSS("color-scheme", "dark");
@@ -382,9 +386,10 @@ test("13 · la configuración recuerda el tema y conserva ambas entradas", async
   await access(page, "plataforma", "PLATFORM");
   await expect(picker).toHaveValue("light");
   await expect(root).toHaveCSS("color-scheme", "light");
-  await page.getByRole("button", { name: "Cambiar cuenta" }).click();
-  await expect(page.locator('main[data-entry="platform"]')).toBeVisible();
-  await expect(root).toHaveCSS("color-scheme", "dark");
+  await expect(page.getByRole("button", { name: "Cambiar cuenta" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page.locator('main[data-portal][data-entry="platform"] #kc-form-login')).toBeVisible();
+  await expect(root).toHaveCSS("color-scheme", "light");
   await expect(page.locator("main a:not(#restart)")).toHaveCount(0);
   await page.goto("/institucion#configuracion");
   await expect(page.locator("#institution")).toBeVisible();
@@ -409,7 +414,8 @@ test("13 · la configuración recuerda el tema y conserva ambas entradas", async
   await page.getByRole("button", { name: "Volver", exact: true }).click();
   await expect(page.locator("main h1")).toHaveText("Mi acceso");
   await settings(page);
-  await page.getByRole("button", { name: "Cambiar cuenta" }).click();
+  await expect(page.getByRole("button", { name: "Cambiar cuenta" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page.locator("#kc-form-login")).toBeVisible();
   await expect(root).toHaveCSS("color-scheme", "dark");
   await page.emulateMedia({ colorScheme: "light" });
