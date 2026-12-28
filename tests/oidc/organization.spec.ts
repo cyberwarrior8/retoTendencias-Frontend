@@ -38,6 +38,7 @@ async function open(page: Page) {
 }
 
 test("RF-004 · responsable, rechazo del traslado, nueva versión e historial", async ({ page }, info) => {
+  const list = page.waitForResponse(r => r.url().endsWith("/organizacion/responsables") && r.request().method() === "GET");
   const { button, byId, create, save } = await open(page);
   const code = "U-" + Date.now();
   const owner = page.getByRole("combobox", { name: "Responsable" });
@@ -64,9 +65,12 @@ test("RF-004 · responsable, rechazo del traslado, nueva versión e historial", 
   const original = await save("Unidad de compras");
   await button("Editar").click();
   await expect(page.getByLabel("Código")).toHaveAttribute("readonly", "");
-  await owner.selectOption({ index: 1 });
+  const [ownerId] = await owner.selectOption({ index: 1 });
+  const managers: { usuarioId: number | string; nombre: string }[] = await (await list).json();
+  const selected = managers.find(row => String(row.usuarioId) === ownerId);
+  expect(selected?.nombre).toBeTruthy();
   await save("Unidad de compras");
-  await expect(page.locator("dd")).toHaveText(["2", "Lucía Tejada"]);
+  await expect(page.locator("dd")).toHaveText(["2", selected!.nombre]);
   const details = page.locator(".org-detail .support-refs");
   await expect(details.locator("bdi").first()).toBeHidden();
   await details.locator("summary").press("Enter");
@@ -80,7 +84,8 @@ test("RF-004 · responsable, rechazo del traslado, nueva versión e historial", 
   await details.locator("summary").press("Enter");
   await button("Editar").click();
   await parent.selectOption("12");
-  await expect(owner.getByRole("option", { name: /Lucía Tejada/ })).toHaveCount(0);
+  await expect(owner.locator('option[value="' + ownerId + '"]:not(:disabled)')).toHaveCount(0);
+  await expect(owner.locator('option[value="' + ownerId + '"]')).toHaveText("Asignación no disponible");
   await button("Guardar cambios").click();
   await expect(owner).toBeFocused();
   await expect(alert).toContainText("retira la asignación");

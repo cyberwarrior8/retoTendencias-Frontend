@@ -4,6 +4,8 @@ import { access, appearance } from "./support";
 
 // Los recorridos con efectos sobre el proveedor solo se habilitan para un entorno desechable.
 const mode = process.env.PACC_USERS_DEMO;
+const plannerEmail = "planificador-a@example.invalid";
+const plannerRow = (page: Page) => page.getByRole("article").filter({ has: page.getByText(plannerEmail, { exact: true }) });
 const personName = (page: Page) => page.getByRole("textbox", { name: "Nombre de la persona", exact: true });
 
 async function inspect(page: Page, info: TestInfo, label: string) {
@@ -29,8 +31,12 @@ async function open(page: Page) {
     await expect(detail).toBeVisible();
   };
   const planner = async () => {
-    await page.getByRole("article", { name: "Lucía Tejada" }).getByRole("button").click();
+    const row = plannerRow(page);
+    const name = await row.getByRole("heading").innerText();
+    await row.getByRole("button").click();
     await expect(detail).toContainText("Planificador");
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+    return name;
   };
   const issue = async (reset = false) => {
     const label = reset ? "Confirmar restablecimiento" : "Confirmar creación";
@@ -278,13 +284,13 @@ test("RF-002 y RF-003 · editar el nombre conserva el rol y los permisos activos
   });
   const initial = directory();
   const { button, planner } = await open(page);
-  await planner();
-  const account = (await (await initial).json()).find((row: { nombre: string }) => row.nombre === "Lucía Tejada");
-  expect(account).toMatchObject({ estado: "activo", rol: "planificador" });
+  const previous = await planner();
+  const account = (await (await initial).json()).find((row: { correo: string }) => row.correo === plannerEmail);
+  expect(account).toMatchObject({ nombre: previous, estado: "activo", rol: "planificador" });
   const { id, correo, departamentoId, rol, permisos } = account;
   expect(permisos.length).toBeGreaterThan(0);
   const path = "/api/v1/usuarios/" + id;
-  for (const nombre of ["Lucía Cruz", "Lucía Tejada"]) {
+  for (const nombre of [previous === "Lucía Cruz" ? "Eva Ramos" : "Lucía Cruz", previous]) {
     await button("Editar perfil").click();
     await expect(page.getByRole("combobox", { name: /^Rol(?: inicial)?$/ })).toHaveCount(0);
     await personName(page).fill(nombre);
@@ -314,7 +320,7 @@ test("RF-003 · cambiar rol, leer como consultor, retirar permisos y bloquear", 
     await access(viewer, "planificador-a", "USER_A");
     await expect(viewer.getByRole("button", { name: "Crear usuario" })).toHaveCount(0);
     await expect(viewer.getByRole("article", { name: "Paula Benítez" })).toHaveCount(0);
-    await viewer.getByRole("article", { name: "Lucía Tejada" }).getByRole("button").click();
+    await plannerRow(viewer).getByRole("button").click();
     await expect(viewer.locator("dl")).toContainText("D1 - Departamento A1");
     await expect(viewer.getByRole("button", { name: /Editar|Asignar|Bloquear|Desactivar|Retirar/ })).toHaveCount(0);
     await confirm("Retirar permisos");
@@ -407,17 +413,18 @@ test("administrador departamental y rechazo de asignación", async ({ page }) =>
   await expect(button("Asignar rol y permisos")).toHaveCount(0);
   await page.unrouteAll({ behavior: "wait" });
   await page.reload();
-  await planner();
+  const current = await planner();
   await page.route("**/api/v1/usuarios/*/permisos", route => route.fulfill({ status: 403 }), { times: 1 });
   await consultant();
   await expect(page.locator("h1")).toHaveText("Acceso denegado");
   await expect(page.getByRole("navigation")).toHaveCount(0);
-  await expect(page.getByText("Lucía Tejada")).toHaveCount(0);
+  await expect(page.getByText(current, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(plannerEmail, { exact: true })).toHaveCount(0);
 });
 
 test("una respuesta incierta conserva la edición sin reenviarla", async ({ page }, info) => {
   const { button, planner } = await open(page);
-  await planner();
+  const name = await planner();
   await button("Editar perfil").click();
   await personName(page).fill("Elena Alba");
   await page.route("**/api/v1/usuarios/*", route => route.abort(), { times: 1 });
@@ -427,7 +434,7 @@ test("una respuesta incierta conserva la edición sin reenviarla", async ({ page
   await expect(personName(page)).toHaveValue("Elena Alba");
   await inspect(page, info, "perfil");
   await button("Descartar y actualizar").click();
-  await expect(page.getByRole("heading", { name: "Lucía Tejada" })).toBeVisible();
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await button("Editar perfil").click();
   await page.route("**/api/v1/usuarios/*", route =>
     route.fulfill({ status: 409, json: { code: "REVISION_OBSOLETA" } }), { times: 1 });
@@ -436,7 +443,7 @@ test("una respuesta incierta conserva la edición sin reenviarla", async ({ page
   const refreshed = page.waitForResponse("**/api/v1/usuarios");
   await button("Cancelar").click();
   expect((await refreshed).status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "Lucía Tejada" })).toBeVisible();
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
 });
 
 test("12 · vista vencida conserva el alta y un fallo posterior retira la confirmación anterior", async ({ page }) => {

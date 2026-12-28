@@ -250,7 +250,8 @@ test.describe("Cabeceras en una base desechable", () => {
       const admin = await context.newPage();
       await admin.goto(test.info().project.use.baseURL + "/#usuarios");
       await access(admin, "admin-a", "ADMIN_A");
-      await admin.getByRole("article", { name: "Lucía Tejada" }).getByRole("button").click();
+      await admin.getByRole("article").filter({ has: admin.getByText("planificador-a@example.invalid", { exact: true }) })
+        .getByRole("button").click();
       await admin.getByRole("button", { name: "Asignar rol y permisos" }).click();
       await admin.getByRole("combobox", { name: "Rol", exact: true }).selectOption("consultor");
       await admin.getByRole("checkbox", { name: "Consultar requerimientos" }).check();
