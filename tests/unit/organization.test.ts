@@ -92,3 +92,20 @@ it("respeta int64, los dos nulos explícitos y la revisión al modificar o cerra
     ["/api/v1/organizacion/9007199254740993/estado", "PUT", { activa: false, revisionEsperada: "1" }],
   ]);
 });
+
+it("no resuelve un código numérico como el ID de otra unidad ni confunde versiones históricas", () => {
+  const a = { ...dept, codigo: "D1", nombre: "Compras" };
+  const b = { ...other, codigo: "2", nombre: "Servicios" };
+  const c = { ...extra, codigo: "9", nombre: "2" };
+  const alias = { ...former, nodoId: "10" };
+  const data = directory([root, branch, a, b, c, former, alias], []);
+  expect(data.search(" 2 ")).toEqual([a, b, c]);
+  expect(data.search("9")).toEqual([c]);
+  expect(data.search("compR")).toEqual([a]);
+  expect(data.search("D1")).toEqual([a]);
+  expect(data.search("N3")).toEqual([former, alias]);
+  expect(data.search("  ")).toEqual([]);
+  expect(data.title(a)).toBe("Compras");
+  expect(data.title(former)).toBe("Nivel 3 (ID 4)");
+  expect(data.title(alias)).toBe("Nivel 3 (ID 10)");
+});

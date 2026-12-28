@@ -38,7 +38,7 @@ test.describe("FE-05-04 · vigencia del plan", () => {
     const result = page.getByRole("region", { name: "Versión consolidada" });
     await result.getByLabel("Trimestre").selectOption("1");
     await result.getByLabel("Rubro").selectOption("Taller");
-    const summary = result.locator("details summary").first();
+    const summary = result.locator(".plan-group > summary").first();
     await summary.click();
     const sync = page.waitForResponse(r => r.url().endsWith("/versiones/" + v2));
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
@@ -54,7 +54,12 @@ test.describe("FE-05-04 · vigencia del plan", () => {
     await expect(diff).toContainText("50.06 DOP");
     await expect(diff).toContainText("70.09 DOP");
     await expect(diff).toContainText(process.env.PACC_CONTRIBUTION!);
-    await diff.locator("summary").first().click();
+    const groups = diff.getByRole("article");
+    await expect(groups).toHaveCount(2);
+    await expect(groups.locator(".reference bdi")).toHaveCount(2);
+    await groups.first().locator(".support-refs summary").press("Enter");
+    await expect(groups.first().getByRole("button", { name: "Copiar Departamento" })).toBeVisible();
+    await diff.locator(":scope > details > summary").first().click();
     await expect(diff).toContainText("Revisión 5. Insumo PAPEL");
     await expect(diff).toContainText("Cambió la procedencia");
     await check(page, info, "comparacion");

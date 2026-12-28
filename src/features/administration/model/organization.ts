@@ -23,8 +23,30 @@ export function directory(nodes: OrgNode[], managers: Manager[]) {
     children.set(node.padreId, siblings);
   }
   const active = nodes.filter(node => node.activa);
+  const signature = (node: OrgNode) => JSON.stringify([node.codigo, node.nombre, node.activa]);
+  const repetitions = new Map<string, number>();
+  for (const node of nodes) {
+    const key = signature(node);
+    repetitions.set(key, (repetitions.get(key) ?? 0) + 1);
+  }
   return {
     nodes, active, byId, children,
+    title(node: OrgNode) {
+      return (repetitions.get(signature(node)) ?? 0) > 1 ? node.nombre + " (ID " + node.nodoId + ")" : node.nombre;
+    },
+    search(query: string) {
+      const term = query.trim().toLocaleLowerCase("es");
+      if (!term) return [];
+      const exact: OrgNode[] = [];
+      const partial: OrgNode[] = [];
+      for (const node of nodes) {
+        const code = node.codigo.toLocaleLowerCase("es");
+        const name = node.nombre.toLocaleLowerCase("es");
+        if (node.nodoId === term || code === term || name === term) exact.push(node);
+        else if (code.includes(term) || name.includes(term)) partial.push(node);
+      }
+      return exact.length ? exact : partial;
+    },
     path(node: OrgNode) {
       const path = [node];
       while (path[0].padreId) path.unshift(byId.get(path[0].padreId)!);

@@ -52,9 +52,10 @@ test("RF-004 · responsable, rechazo del traslado, nueva versión e historial", 
   await search.fill("D1");
   await button("Buscar").click();
   await expect(page.getByRole("heading", { name: "Departamento A1" })).toBeFocused();
-  await department.focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Departamento A1" })).toBeFocused();
+  for (let i = 0; i < 3; i++) {
+    await department.press("Enter");
+    await expect(page.getByRole("heading", { name: "Departamento A1" })).toBeFocused();
+  }
   await button("Volver al organigrama").click();
   await expect(department).toBeFocused();
   await create(code, "Unidad de compras");
@@ -222,4 +223,24 @@ test("alcance de departamento, reintento de lectura y edición obsoleta", async 
   await expect(page.getByRole("button", { name: "Guardar cambios" })).toBeDisabled();
   await page.getByRole("button", { name: "Descartar y actualizar" }).click();
   await expect(page.getByRole("heading", { name: "Dirección A" })).toBeVisible();
+});
+
+test("ante un código igual a otro ID se elige el nivel antes de editar", async ({ page }) => {
+  const { create, save } = await open(page);
+  await create("11", "Compras y servicios");
+  await page.getByLabel("Tipo").selectOption("direccion");
+  const created = await save("Compras y servicios");
+  const input = page.getByLabel("Buscar nivel");
+  await input.fill("11");
+  await input.press("Enter");
+  const matches = page.getByRole("list", { name: "Coincidencias" });
+  await expect(matches.getByRole("button")).toHaveCount(2);
+  const selected = page.locator(".org-detail .reference bdi").first();
+  await expect(selected).toHaveText(created);
+  await matches.getByRole("button", { name: /D1 - Departamento A1/ }).press("Enter");
+  await expect(selected).toHaveText("11");
+  await input.press("Enter");
+  await matches.getByRole("button", { name: /11 - Compras y servicios/ }).press("Enter");
+  await expect(selected).toHaveText(created);
+  await expect(page.getByRole("heading", { name: "Compras y servicios" })).toBeFocused();
 });
