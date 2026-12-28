@@ -29,12 +29,14 @@ function matchesCode(name: string, code: string) {
 
 export function accessConflicts(values: Pick<Draft, "codigo" | "nombre">, rows: Institution[], own?: string): Fields {
   const codigo = codeKey(values.codigo);
+  const activating = !!own && rows.some(row => row.tenantId === own && !row.activa);
   const fields: Fields = {};
   for (const row of rows) {
     if (row.tenantId === own) continue;
     // Un código permanente tampoco debe apropiarse de un nombre que no se puede editar hasta la reactivación.
-    if (!own && !row.activa && (codigo === row.codigo || matchesCode(row.nombre, codigo)))
-      fields.codigo = "Identificador reservado por una institución inactiva. Elige otro código.";
+    if ((!own || activating) && !row.activa && (codigo === row.codigo || matchesCode(row.nombre, codigo)))
+      fields.codigo = activating ? "Activa primero la institución inactiva que usa este código como nombre y corrige su nombre."
+        : "Identificador reservado por una institución inactiva. Elige otro código.";
     if (!row.activa) continue;
     if (codigo === row.codigo || matchesCode(row.nombre, codigo))
       fields.codigo = "El código coincide con otro acceso institucional.";

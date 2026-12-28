@@ -167,9 +167,9 @@ export function Institutions({ refreshAccess }: { refreshAccess: () => void }) {
       {target && <Dialog title={target.activa ? "¿Desactivar la institución?" : "¿Activar la institución?"}
         close={() => { if (!busy) confirm(undefined); }}>
         <p><strong>{target.nombre}</strong><small>{target.dominio}</small></p>
-        {blocked ? <p role="alert" className="error">El código o el nombre coincide con otro acceso institucional.
-          Corrige el nombre en el registro activo antes de volver a activar esta institución.
-          Si coincide con un código permanente, solicita a soporte que revise el nombre histórico.</p>
+        {blocked ? <p role="alert" className="error">{activation.codigo || activation.nombre}{" "}
+          Revisa el nombre en conflicto antes de reactivar. Si el nombre histórico requiere una corrección,
+          solicita apoyo a soporte.</p>
           : <p>{target.activa ? "Su personal perderá el acceso desde la siguiente consulta."
           : "Su personal podrá volver a acceder según sus permisos."}</p>}
         {target.tenantId === session.tenantId && <p>También perderás el acceso. Solo la plataforma podrá reactivarla.</p>}
