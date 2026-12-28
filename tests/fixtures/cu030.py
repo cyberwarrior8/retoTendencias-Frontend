@@ -1,7 +1,6 @@
 """QA-02-02. CU-030 en el portal con comprobación directa de cronologías y movimientos."""
 import os
 from pathlib import Path
-import socket
 import subprocess
 import sys
 from uuid import UUID
@@ -9,6 +8,7 @@ from uuid import UUID
 portal = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(sys.argv[1]).resolve() / "tests/Pacc.IntegrationTests"))
 from escenario_aprobacion import A, ADMIN, AJENO, B, DIRECTOR, OTRO, PRESUPUESTO, USERS, EscenarioAprobacion
+from escenario_smtp import comprobar_rechazo, ensayar_sin_smtp
 from test_area import NEXT, approve
 from test_avisos import NOTICES, wait_for
 from test_envio import QUEUE, balances, send
@@ -135,6 +135,7 @@ class Revision(EscenarioAprobacion):
 
         def exhausted():
             result = self.request(A, 200, target)
+            self.assertNotEqual(result["estadoCorreo"], "incierto", "SMTP perdió la confirmación de entrega")
             return result if result["estadoCorreo"] == "agotado" else None
 
         final = wait_for(exhausted, timeout=90)
@@ -172,6 +173,7 @@ class Revision(EscenarioAprobacion):
         self.reconcile(8)
         self.portal("presupuesto")
         self.reconcile(8)
+        comprobar_rechazo(self.port)
         self.portal(3)
         self.notification()
         self.reservation()
@@ -183,8 +185,4 @@ class Revision(EscenarioAprobacion):
 
 if __name__ == "__main__":
     case = Revision()
-    with socket.socket() as unavailable:
-        unavailable.bind(("127.0.0.1", 0))
-        case.server_config = {"Oidc__Origin": origin, "Avisos__Instituciones__0": "101",
-                              "Avisos__Puerto": str(unavailable.getsockname()[1])}
-        case.ejecutar("026_avisos", case.flow)
+    ensayar_sin_smtp(case, {"Oidc__Origin": origin, "Avisos__Instituciones__0": "101"}, case.flow)
