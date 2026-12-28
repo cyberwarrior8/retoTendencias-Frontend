@@ -5,10 +5,11 @@ import type { Details } from "../api/lines";
 
 type Props = {
   service: Details; verify: () => Promise<boolean>; close: () => void;
-  choose: (item: CatalogItem) => void;
+  currency: string;
+  choose: (item: CatalogItem, priceCurrency: string | null) => void;
 };
 
-export function ItemPicker({ service, verify, close, choose }: Props) {
+export function ItemPicker({ service, verify, close, currency, choose }: Props) {
   const [text, input] = useState("");
   const [query, search] = useState({ text: "", page: 1 });
   const [data, display] = useState<Awaited<ReturnType<Details["catalog"]>>>();
@@ -54,8 +55,9 @@ export function ItemPicker({ service, verify, close, choose }: Props) {
     {problem ? null : error ? <p role="alert" className="error">No se pudo consultar el catálogo. Vuelve a buscar.</p> :
       !data ? <p role="status">Consultando…</p> : <>
         <p role="status">{data.total === "1" ? "1 resultado" : data.total + " resultados"}. Página {query.page} al {data.fecha}</p>
+        {data.moneda !== currency && <p role="status">{data.moneda ? "El catálogo está en " + data.moneda : "La moneda de referencia no está disponible"}. Indica el precio en {currency} para este ejercicio. No hay conversión automática.</p>}
         {data.items.map(item => <button className="line-choice" type="button" key={item.codigo}
-          onClick={() => choose(item)}>
+          onClick={() => choose(item, data.moneda)}>
           <strong>{item.codigo} - {item.nombre}</strong>
           <small>Revisión {item.revision}</small><small>{item.precioReferencia} {data.moneda} por {item.codigoUnidad}</small>
         </button>)}

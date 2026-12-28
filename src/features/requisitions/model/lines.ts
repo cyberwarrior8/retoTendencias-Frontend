@@ -21,13 +21,13 @@ export function canSend(session: Session) {
     session.permisos.includes("requerimientos.consultar") && session.permisos.includes("requerimientos.enviar");
 }
 
-export function fromCatalog(item: CatalogItem, current?: Line): Line {
+export function fromCatalog(item: CatalogItem, priceCurrency: string | null, currency: string, current?: Line): Line {
   return {
     codigoInsumo: item.codigo, revisionInsumo: item.revision, nombreInsumo: item.nombre,
     codigoAuxiliar: item.codigoAuxiliar, codigoUnspsc: item.codigoUnspsc, codigoUnidad: item.codigoUnidad,
     rubro: current?.rubro ?? "", lineaId: current?.lineaId,
     descripcionTecnica: current ? current.descripcionTecnica : item.descripcionTecnica,
-    precioUnitario: current?.precioUnitario ?? item.precioReferencia,
+    precioUnitario: current?.precioUnitario ?? (priceCurrency === currency ? item.precioReferencia : ""),
     cantidadT1: current?.cantidadT1 ?? "0", cantidadT2: current?.cantidadT2 ?? "0",
     cantidadT3: current?.cantidadT3 ?? "0", cantidadT4: current?.cantidadT4 ?? "0",
     importeT1: "", importeT2: "", importeT3: "", importeT4: "", importeAnual: "",

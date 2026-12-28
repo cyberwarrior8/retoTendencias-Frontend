@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Input, Institution } from "../api/institutions";
-import { accessConflicts, currencies, draft, failure, regionField, validate, type Draft, type Failure } from "../model/institutions";
+import { accessConflicts, currencies, draft, failure, regionField, registeredCurrency, validate, type Draft, type Failure } from "../model/institutions";
 
 type Props = {
   row: Institution | null;
@@ -36,11 +36,13 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
   function update<K extends keyof Draft>(key: K, value: Draft[K]) {
     setForm(old => ({
       ...old, [key]: value,
-      ...(key === "anio" && row && value === String(row.anio) && { moneda: row.moneda }),
+      ...(key === "anio" && { moneda: registeredCurrency(row, String(value)) ??
+        (Object.hasOwn(currencies, old.moneda) ? old.moneda : "DOP") }),
     }));
     setIssue(old => {
-      if (!old?.fields?.[key]) return old;
+      if (!old?.fields?.[key] && !(key === "anio" && old?.fields?.moneda)) return old;
       const fields = { ...old.fields, [key]: undefined };
+      if (key === "anio") fields.moneda = undefined;
       return Object.values(fields).some(Boolean) ? { ...old, fields } : undefined;
     });
   }
@@ -68,7 +70,7 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy || !editable || issue?.reload || ambiguous) return;
-    const result = validate(form);
+    const result = validate(form, row);
     if ("fields" in result || fileError) {
       focusError.current = true;
       setIssue({ message: "Revisa los campos marcados.", fields: "fields" in result ? result.fields : {} });
@@ -105,7 +107,7 @@ export function InstitutionForm({ row, editable, directory, close, save }: Props
     );
   }
 
-  const existingYear = row && form.anio === String(row.anio);
+  const existingYear = registeredCurrency(row, form.anio);
   const currencyIssue = issue?.fields?.moneda;
   const region = regionField(form.parametros);
   const logoError = fileError || issue?.fields?.logoPng;

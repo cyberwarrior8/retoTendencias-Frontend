@@ -72,6 +72,11 @@ test("RF-001 · alta, edición, logo, conflictos y estado confirmado", async ({ 
   await page.getByLabel("Región (opcional)").fill("Sur");
   await save.click();
   await expect(row).toContainText("2027 USD");
+  await row.getByRole("button", { name: "Editar" }).click();
+  await page.getByLabel("Ejercicio fiscal").fill("2026");
+  await expect(page.getByLabel("Moneda")).toHaveValue("DOP");
+  await expect(page.getByLabel("Moneda")).toHaveAttribute("readonly", "");
+  await page.getByRole("button", { name: "Cancelar", exact: true }).click();
   await expect(row.locator("img")).toHaveCount(1);
   await page.setViewportSize({ width: 320, height: 720 });
   await row.getByRole("button", { name: "Desactivar" }).click();
@@ -389,6 +394,10 @@ test("DEC-04 · no cambia la moneda de los precios institucionales al pasar de a
   await expect(page.getByRole("alert")).toContainText("Los precios del catálogo conservan la moneda actual");
   await expect(page.getByLabel("Ejercicio fiscal")).toHaveValue("2033");
   await expect(page.getByLabel("Moneda")).toHaveValue("USD");
+  await page.getByLabel("Ejercicio fiscal").fill("2026");
+  await expect(page.getByLabel("Moneda")).toHaveValue("DOP");
+  await expect(page.getByLabel("Moneda")).toHaveAttribute("aria-invalid", "false");
+  await expect(page.getByRole("alert")).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("article")).toContainText("2026 DOP");
 });

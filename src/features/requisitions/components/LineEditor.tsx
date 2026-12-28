@@ -212,9 +212,10 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
       </div>
     </>}
 
-    {(modal === "add" || modal === "replace") && <ItemPicker service={service} verify={verify} close={cancel} choose={item => {
-      if (modal === "add") change([...lines, fromCatalog(item)], lines.length);
-      else update(fromCatalog(item, line));
+    {(modal === "add" || modal === "replace") && currency && <ItemPicker currency={currency}
+      service={service} verify={verify} close={cancel} choose={(item, priceCurrency) => {
+      if (modal === "add") change([...lines, fromCatalog(item, priceCurrency, currency)], lines.length);
+      else update(fromCatalog(item, priceCurrency, currency, line));
       cancel();
     }} />}
     {modal === "delete" && <Dialog title="Eliminar línea" close={cancel}>

@@ -177,6 +177,29 @@ test.describe("Detalle y envío en base desechable", () => {
     await expect(page.getByText("Aún no hay borradores en tu ámbito.")).toBeVisible();
   });
 
+  test("el precio de catálogo en otra moneda no se copia en el requerimiento", async ({ page }) => {
+    await planner(page);
+    await draft(page);
+    await page.route("**/api/v1/catalogo/insumos?*", async route => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...await response.json(), moneda: "USD" } });
+    });
+    await button(page, "Agregar línea").click();
+    const picker = page.getByRole("dialog");
+    await expect(picker).toContainText("Indica el precio en DOP");
+    await picker.getByRole("button", { name: /^PAPEL/ }).click();
+    const price = page.getByLabel("Precio unitario");
+    await expect(price).toHaveValue("");
+    await page.getByLabel("Rubro", { exact: true }).fill("Oficina");
+    await page.getByLabel("Cantidad T1").fill("1");
+    await button(page, "Guardar detalle").click();
+    await expect(price).toBeFocused();
+    await price.fill("10.25");
+    await button(page, "Guardar detalle").click();
+    await expect(page.getByRole("status")).toContainText("Detalle guardado");
+    await expect(page.locator(".line-total")).toContainText("10.25 DOP");
+  });
+
   test("otra sesión altera la cabecera, recupera el guardado y falta el techo", async ({ page, browser }, info) => {
     await planner(page);
     await page.getByRole("link", { name: "Catálogo" }).click();
