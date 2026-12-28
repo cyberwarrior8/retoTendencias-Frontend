@@ -27,6 +27,17 @@ const line = {
 const source = { header, lines: [line] };
 const detail = { ...header, revision: "9007199254740994", lineas: source.lines };
 
+it("al deshacer cantidades recupera la línea confirmada sin ocultar texto inválido", () => {
+  const saved = [{ ...line, cantidadT1: "7.0000", cantidadT2: "7.0800", cantidadT3: "0.0000" }];
+  const compact = { ...line, cantidadT1: "7", cantidadT2: "7.08", cantidadT3: "0" };
+  expect(editedLines(saved, [compact])).toBe(saved);
+  expect(editedLines(saved, [{ ...compact, cantidadT1: "7.0" }])).toBe(saved);
+  for (const cantidadT1 of ["7.", "7.00000", "7.0001", "", "7.01", "7,0"]) {
+    const changed = [{ ...compact, cantidadT1 }];
+    expect(editedLines(saved, changed)).toBe(changed);
+  }
+});
+
 it("ESC-017 · redondea cada trimestre antes de sumar la línea y el total", () => {
   expect(preview([line])).toEqual({ annual: "20.03", parts: ["5.01", "15.02", "0.00", "0.00"] });
   const second = { ...line, precioUnitario: "12.50", cantidadT1: "2", cantidadT2: "0", cantidadT3: "3", cantidadT4: "1" };
