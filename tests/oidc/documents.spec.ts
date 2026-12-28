@@ -66,6 +66,15 @@ test("paso 1 · confirmar sin repetir el PUT y recuperar dos versiones", async (
   await choose(page, "Acta 1.txt", original);
   await page.getByLabel("Vigente desde").fill("2001-01-01");
   await page.getByLabel("Vigente hasta").fill("2000-12-31");
+  await button(page, "Guardar para después").click();
+  const copy = await page.evaluate(() => sessionStorage.getItem("pacc.formularios.v1"));
+  expect(copy).toContain("2000-12-31");
+  expect(copy).not.toContain("Acta 1.txt");
+  await button(page, "Adjuntar documento").click();
+  await expect(page.getByLabel("Vigente desde")).toHaveValue("2001-01-01");
+  await expect(page.getByLabel("Vigente hasta")).toHaveValue("2000-12-31");
+  await expect(page.locator('input[type="file"]')).toHaveValue("");
+  await choose(page, "Acta 1.txt", original);
   await button(page, "Subir archivo").click();
   await expect(page.getByRole("alert")).toContainText("vigencia");
   await page.getByLabel("Vigente hasta").fill("2001-12-31");

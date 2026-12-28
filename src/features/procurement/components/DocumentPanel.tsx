@@ -1,3 +1,4 @@
+import { useFormDraft, useFormReader } from "../../../shared/ui/FormDraft";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import { usePortal } from "../../../shared/auth/context";
@@ -25,6 +26,8 @@ export function DocumentPanel({ file, warn, refreshAccess, back }: Props) {
   const [history, show] = useState<History>();
   const [cursors, position] = useState<string[]>([]);
   const [draft, edit] = useState<Draft>();
+  const read = useFormReader();
+  const copy = useFormDraft(["documento", folder, draft?.target?.documentoId], draft?.target?.revisionActual);
   const [busy, wait] = useState("Consultando el historial…");
   const [status, report] = useState("");
   const [error, fail] = useState("");
@@ -32,7 +35,8 @@ export function DocumentPanel({ file, warn, refreshAccess, back }: Props) {
   const notice = useRef<HTMLParagraphElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const table = useRef<HTMLHeadingElement>(null);
-  const dirty = !!(draft?.file || draft?.request || draft?.from || draft?.to);
+  const dirty = !!draft && !!(draft.file || draft.request ||
+    draft.from !== (copy.saved?.desde ?? "") || draft.to !== (copy.saved?.hasta ?? ""));
 
   useLayoutEffect(() => {
     warn(dirty ? warning : null);
@@ -89,7 +93,9 @@ export function DocumentPanel({ file, warn, refreshAccess, back }: Props) {
   function start(row?: Entry) {
     fail("");
     report("");
-    edit(begin(row));
+    const initial = begin(row);
+    const saved = !initial.request && read(["documento", folder, row?.documentoId], row?.revisionActual);
+    edit(saved ? { ...initial, from: saved.desde ?? "", to: saved.hasta ?? "" } : initial);
   }
   function cancel() {
     if (dirty && !window.confirm(warning)) return;
@@ -144,6 +150,8 @@ export function DocumentPanel({ file, warn, refreshAccess, back }: Props) {
       fail("No consta el intento en el expediente. Comprueba la referencia antes de continuar.");
       return;
     }
+    // El historial ya permite recuperar el intento. No generar otra carga al volver a abrir el formulario.
+    if (!current.request || !current.target || current.target.version) copy.forget();
     if (!result.version) {
       const next = recover(result);
       edit({ ...attempt, target: result, action: next.action });
@@ -184,13 +192,14 @@ export function DocumentPanel({ file, warn, refreshAccess, back }: Props) {
     <PurchaseFile record={file} />
     {(busy || status) && <p role="status">{busy || status}</p>}
     {error && <p ref={notice} role="alert" tabIndex={-1} className="error">{error}</p>}
-    {draft ? <UploadForm draft={draft} change={edit} busy={!!busy} cancel={cancel}
+    {draft ? <UploadForm copy={copy} draft={draft} change={edit} busy={!!busy} cancel={cancel}
+      pause={() => { edit(undefined); refresh(cursors); }}
       send={() => void run("Comprobando el intento…", () => transfer(draft))} /> :
       <section className="surface document-history" aria-labelledby="history-heading">
         <div className="purchase-heading">
           <div>
             <h3 id="history-heading" ref={table} tabIndex={-1}>Historial documental</h3>
-            <small>{writable ? "Versiones e intentos propios, por fecha de registro." : "Solo consulta de documentos."}</small>
+            {!writable && <small>Solo consulta de documentos.</small>}
           </div>
           <div className="document-buttons">
             <button disabled={!!busy} onClick={() => refresh()}>Actualizar historial</button>
