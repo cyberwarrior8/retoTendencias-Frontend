@@ -7,6 +7,7 @@ const example = {
   tenantId: 101, ejercicioId: 1001, codigo: "A", nombre: "Institución A",
   dominio: "a.example.invalid", moneda: "DOP" as const, anio: 2026, activa: true,
   revision: "9007199254740993", logoPng: null,
+  ejercicios: [{ ejercicioId: 1001, anio: 2026, moneda: "DOP" }],
   parametros: { region: "Norte", opciones: [true, 2, null], otros: { exigeFirma: false } },
 };
 const row = readInstitution(example, "101");
@@ -133,4 +134,16 @@ it("ofrece DOP y USD y rechaza códigos arbitrarios en el ejercicio", () => {
     errors: { moneda: ["Conserve la moneda actual."] } }));
   expect(issue.message).toContain("catálogo");
   expect(issue.fields?.moneda).toContain("moneda actual");
+});
+
+it("respeta los ejercicios históricos y permite renombrar sin reasignar monedas heredadas", () => {
+  const old = readInstitution({ ...example, moneda: "EUR", ejercicios: [
+    { ejercicioId: 1001, anio: 2026, moneda: "EUR" }, { ejercicioId: 1002, anio: 2025, moneda: "USD" },
+  ] }, "101");
+  expect(validate({ ...draft(old), nombre: "Centro" }, old)).toMatchObject({ input: { moneda: null } });
+  for (const anio of ["2025", "2027"]) {
+    expect(validate({ ...draft(old), anio }, old)).toMatchObject({ fields: { moneda: expect.any(String) } });
+  }
+  expect(() => readInstitution({ ...example, moneda: "USD" }, "101")).toThrow();
+  expect(() => readInstitution({ ...example, ejercicios: [...example.ejercicios, ...example.ejercicios] }, "101")).toThrow();
 });

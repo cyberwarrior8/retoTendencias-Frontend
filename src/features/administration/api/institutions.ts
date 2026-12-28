@@ -7,7 +7,8 @@ import { numberLiteral, parameterObject, parseExact } from "./parameters";
 
 type Schema = components["schemas"];
 export type Input = Schema["DatosInstitucion"];
-export type Institution = Schema["Institucion"] & {
+export type Institution = Omit<Schema["Institucion"], "ejercicios"> & {
+  ejercicios: { ejercicioId: string; anio: number; moneda: string }[];
   tenantId: string;
   ejercicioId: string;
   revision: string;
@@ -40,8 +41,21 @@ export function readInstitution(value: unknown, scope: string): Institution {
     throw new Error("Registro institucional incompatible");
   const anio = Number(id(row.anio));
   if (anio > 9999) throw new Error("Ejercicio incompatible");
+  const ejercicioId = id(numberLiteral(row.ejercicioId));
+  const years = row.ejercicios;
+  if (!Array.isArray(years)) throw new Error("Falta el registro de ejercicios");
+  const ejercicios = years.map(year => {
+    const anio = Number(id(year.anio));
+    if (anio > 9999 || typeof year.moneda !== "string" || !/^[A-Z]{3}$/.test(year.moneda))
+      throw new Error("Ejercicio incompatible");
+    return { ejercicioId: id(numberLiteral(year.ejercicioId)), anio, moneda: year.moneda };
+  });
+  if (new Set(ejercicios.map(e => e.anio)).size !== ejercicios.length ||
+      new Set(ejercicios.map(e => e.ejercicioId)).size !== ejercicios.length ||
+      !ejercicios.some(e => e.ejercicioId === ejercicioId && e.anio === anio && e.moneda === row.moneda))
+    throw new Error("Ejercicio vigente incompatible");
   return {
-    tenantId, ejercicioId: id(numberLiteral(row.ejercicioId)), revision: id(numberLiteral(row.revision)), anio,
+    tenantId, ejercicioId, ejercicios, revision: id(numberLiteral(row.revision)), anio,
     codigo: row.codigo, nombre: row.nombre, dominio: row.dominio, moneda: row.moneda,
     ...(row.administrador != null && { administrador: administrator(row.administrador) }),
     activa: row.activa, parametros: row.parametros, logoPng: row.logoPng,

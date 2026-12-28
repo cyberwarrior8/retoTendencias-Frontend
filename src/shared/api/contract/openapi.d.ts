@@ -2111,8 +2111,11 @@ export interface components {
             dominio: string;
             /** Format: int32 */
             anio: number | string;
-            /** @enum {string} */
-            moneda: "DOP" | "USD";
+            /**
+             * @description DOP o USD en el alta. Al editar, null conserva la moneda de un ejercicio existente.
+             * @enum {null|string}
+             */
+            moneda: "DOP" | "USD" | null;
             parametros: Record<string, unknown>;
             logoPng: null | string;
             /** Format: int64 */
@@ -2325,6 +2328,13 @@ export interface components {
             partidas?: null | components["schemas"]["PartidaOrden"][];
         };
         EjercicioFiscal: {
+            /** Format: int64 */
+            ejercicioId: number | string;
+            /** Format: int32 */
+            anio: number | string;
+            moneda: string;
+        };
+        EjercicioInstitucional: {
             /** Format: int64 */
             ejercicioId: number | string;
             /** Format: int32 */
@@ -2597,6 +2607,7 @@ export interface components {
             logoPng: null | string;
             /** Format: int64 */
             revision: number | string;
+            ejercicios: components["schemas"]["EjercicioInstitucional"][];
             administrador?: null | components["schemas"]["AdministradorInstitucional"];
         };
         InsumoCatalogo: {

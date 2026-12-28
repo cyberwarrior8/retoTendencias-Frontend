@@ -27,7 +27,7 @@ export function regionField(source: string) {
 export const currencies = {
   DOP: "Peso dominicano",
   USD: "Dólar estadounidense",
-} satisfies Record<Input["moneda"], string>;
+} satisfies Record<NonNullable<Input["moneda"]>, string>;
 
 function currency(raw: string): Input["moneda"] | undefined {
   const code = raw.trim().toUpperCase();
@@ -80,12 +80,18 @@ export function accessConflicts(values: Pick<Draft, "codigo" | "nombre">, rows: 
   return fields;
 }
 
-export function validate(form: Draft): { fields: Fields } | { input: Input } {
+export function registeredCurrency(row: Institution | null, year: string) {
+  return row?.ejercicios.find(e => String(e.anio) === year)?.moneda;
+}
+
+export function validate(form: Draft, row: Institution | null = null): { fields: Fields } | { input: Input } {
   const fields: Fields = {};
   const codigo = codeKey(form.codigo);
   const nombre = form.nombre.trim();
   const dominio = form.dominio.trim().toLowerCase();
-  const moneda = currency(form.moneda);
+  const registered = registeredCurrency(row, form.anio);
+  const moneda = registered && form.moneda !== registered ? undefined :
+    currency(form.moneda) ?? (registered ? null : undefined);
   if (!/^[A-Z0-9_-]{1,32}$/.test(codigo))
     fields.codigo = "Usa de 1 a 32 letras, números, guiones o guiones bajos.";
   if (!nombre || nombre.length > 200) fields.nombre = "Escribe un nombre de hasta 200 caracteres.";
@@ -93,7 +99,7 @@ export function validate(form: Draft): { fields: Fields } | { input: Input } {
       dominio.split(".").some(label => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)))
     fields.dominio = "Escribe el dominio sin protocolo, puerto ni ruta.";
   if (!/^[1-9]\d{0,3}$/.test(form.anio)) fields.anio = "Indica un año del 1 al 9999.";
-  if (!moneda) fields.moneda = "Selecciona una moneda disponible.";
+  if (moneda === undefined) fields.moneda = "Selecciona una moneda disponible.";
   let parametros: Record<string, unknown> = {};
   try {
     const parsed = parseExact(form.parametros);
@@ -105,7 +111,7 @@ export function validate(form: Draft): { fields: Fields } | { input: Input } {
     fields.parametros = error instanceof PrecisionError ? error.message
       : "Revisa las comillas, llaves y comas del objeto JSON.";
   }
-  if (!moneda || Object.keys(fields).length) return { fields };
+  if (moneda === undefined || Object.keys(fields).length) return { fields };
   return { input: { codigo, nombre, dominio, anio: Number(form.anio), moneda, parametros, logoPng: form.logoPng } };
 }
 

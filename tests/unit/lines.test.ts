@@ -20,7 +20,7 @@ const paper = {
   precioReferencia: "10.01", vigenteDesde: "2000-01-01", estado: "ACTIVO", vigente: true,
 };
 const line = {
-  ...fromCatalog(paper), lineaId: "9229f109-d4eb-4ce4-a2b5-b091ed62dc7d", rubro: "Oficina",
+  ...fromCatalog(paper, "DOP", "DOP"), lineaId: "9229f109-d4eb-4ce4-a2b5-b091ed62dc7d", rubro: "Oficina",
   cantidadT1: "0.5000", cantidadT2: "1.5000", importeT1: "5.01", importeT2: "15.02",
   importeT3: "0.00", importeT4: "0.00", importeAnual: "20.03",
 };
@@ -49,7 +49,7 @@ it("rechaza signos, cantidades ambiguas, escala sobrante y rubros vacíos sin re
 });
 
 it("usa la revisión vigente y conserva cantidades al sustituir insumo, omite derivados e importes al guardar", () => {
-  const next = fromCatalog({ ...paper, codigo: "OTRO", codigoUnidad: "UND", precioReferencia: "20.00" }, line);
+  const next = fromCatalog({ ...paper, codigo: "OTRO", codigoUnidad: "UND", precioReferencia: "20.00" }, "DOP", "DOP", line);
   expect(next).toMatchObject({ lineaId: line.lineaId, precioUnitario: "10.01", cantidadT2: "1.5000", codigoUnidad: "UND" });
   const payload = input(next);
   expect(payload.revisionInsumo).toBe(paper.revision);
@@ -115,11 +115,16 @@ it("comprueba el periodo de un remitente sin permiso para editar ni consultar el
 });
 
 it("06 · deshacer restaura los importes y habilita el envío sobre la revisión original", () => {
-  const restored = editedLines(source.lines, [fromCatalog(paper, line)]);
+  const restored = editedLines(source.lines, [fromCatalog(paper, "DOP", "DOP", line)]);
   expect(restored).toBe(source.lines);
   expect(restored[0].importeAnual).toBe("20.03");
   expect(intent(source, restored, "").type).toBe("send");
   expect(editedLines(source.lines, [{ ...line, rubro: "Oficina " }])[0].rubro).toBe("Oficina ");
   const changed = editedLines(source.lines, [{ ...line, revisionInsumo: "9007199254740994" }]);
   expect(() => intent(source, changed, "")).toThrow("Hay cambios sin guardar.");
+});
+
+it("no convierte el precio de referencia al cambiar de moneda", () => {
+  expect(fromCatalog(paper, "USD", "DOP").precioUnitario).toBe("");
+  expect(fromCatalog(paper, "USD", "DOP", line).precioUnitario).toBe(line.precioUnitario);
 });
