@@ -107,6 +107,18 @@ export function intent(source: Snapshot, lines: Line[], reason?: string): Intent
   return { type: "save", data: { ...common, lineas: lines.map(input) } };
 }
 
+// Si la edición se deshizo por completo, recuperar también los importes confirmados.
+// Comparar el texto tal como se escribe para permitir espacios dentro del rubro.
+export function editedLines(original: Line[], proposal: Line[]) {
+  if (original === proposal) return original;
+  const restored = original.length === proposal.length && original.every((line, i) => {
+    const next = proposal[i];
+    return line === next || (line.lineaId === next.lineaId && line.codigoInsumo === next.codigoInsumo &&
+      line.revisionInsumo === next.revisionInsumo && editable.every(key => (line[key] ?? "") === (next[key] ?? "")));
+  });
+  return restored ? original : proposal;
+}
+
 // Recuperar la propuesta sobre otra revisión solo si las líneas de partida siguen intactas.
 export function sameLines(first: Line[], other: Line[]) {
   return first.length === other.length &&

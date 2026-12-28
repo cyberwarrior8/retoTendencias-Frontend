@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 import { ApiError } from "../../src/shared/api/client";
 import { readHeader, headers } from "../../src/features/requisitions/api/headers";
 import { canViewQueue, checkResult, detailService, readDetail } from "../../src/features/requisitions/api/lines";
-import { canSend, fromCatalog, input, intent, preview, sameLines, validate } from "../../src/features/requisitions/model/lines";
+import { canSend, editedLines, fromCatalog, input, intent, preview, sameLines, validate } from "../../src/features/requisitions/model/lines";
 import { rejection } from "../../src/features/requisitions/model/rejection";
 
 const actor = {
@@ -112,4 +112,14 @@ it("comprueba el periodo de un remitente sin permiso para editar ni consultar el
   expect(await service.periodOpen(header)).toBe(false);
   expect(await service.periodOpen(header)).toBe(true);
   expect(api.mock.calls.map(([route]) => route)).toEqual(["requerimientos/R-1", "requerimientos/R-1"]);
+});
+
+it("06 · deshacer restaura los importes y habilita el envío sobre la revisión original", () => {
+  const restored = editedLines(source.lines, [fromCatalog(paper, line)]);
+  expect(restored).toBe(source.lines);
+  expect(restored[0].importeAnual).toBe("20.03");
+  expect(intent(source, restored, "").type).toBe("send");
+  expect(editedLines(source.lines, [{ ...line, rubro: "Oficina " }])[0].rubro).toBe("Oficina ");
+  const changed = editedLines(source.lines, [{ ...line, revisionInsumo: "9007199254740994" }]);
+  expect(() => intent(source, changed, "")).toThrow("Hay cambios sin guardar.");
 });

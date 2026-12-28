@@ -148,6 +148,15 @@ test.describe("Detalle y envío en base desechable", () => {
     await price.fill("10.01");
     await save.click();
     await expect(page.getByRole("status")).toContainText("Revisión 4");
+    await button(page, "Cambiar insumo").click();
+    await page.getByRole("button", { name: /^PAPEL/ }).click();
+    await expect(page.locator(".line-quarters strong")).toHaveText(["5.01", "15.02", "0.00", "0.00"]);
+    const category = page.getByLabel("Rubro", { exact: true });
+    await category.fill("Oficina nueva");
+    await expect(save).toBeEnabled();
+    await category.fill("Oficina");
+    await expect(save).toBeDisabled();
+    await expect(button(page, "Enviar a revisión")).toBeEnabled();
     let writes = 0;
     let recovered = 0;
     page.on("request", request => {
