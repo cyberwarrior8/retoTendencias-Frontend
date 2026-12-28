@@ -1,3 +1,4 @@
+import { useRelatedCopies } from "./relatedCopies";
 import { SaveForLater, useFormDraft, useFormReader } from "../../../shared/ui/FormDraft";
 import { requestContext, shortKey } from "../../../shared/references";
 import { RequestRefs } from "../../../shared/ui/References";
@@ -37,6 +38,7 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
   const [notice, report] = useState("");
   const read = useFormReader();
   const copy = useFormDraft(["respuesta", ticket.requerimientoId], file?.revision);
+  const related = useRelatedCopies("respuesta", ticket.requerimientoId, file?.revision);
   const [comments, write] = useState({ Corregir: "", EnviarRevision: "" });
   const heading = useRef<HTMLHeadingElement>(null);
   const message = useRef<HTMLParagraphElement>(null);
@@ -127,6 +129,7 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
 
   async function confirmed(decision: Decision, revision: string) {
     copy.forget();
+    related.confirmed();
     track({ decision, revision });
     try {
       const latest = await service.current(ticket, revision);
@@ -167,7 +170,7 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
   }
 
   function start() {
-    if (!action || !file || locked) return;
+    if (!action || !file || locked || related.blocked) return;
     const text = comments[action].trim();
     if ([...text].length > 1000 || text.includes("\0")) {
       fail({ field: true, message: "Usa hasta 1 000 caracteres válidos." });
@@ -245,9 +248,10 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
       <small hidden id="review-hint">{action === "Corregir"
         ? "Explica la corrección si no cambiaste la cabecera ni las líneas. El reenvío es un paso posterior."
         : "Opcional. El requerimiento volverá al área responsable."} Hasta 1 000 caracteres.</small>
+      {!pending && !locked && related.notice}
       <div className="actions">
         {!pending && !blocked && <SaveForLater draft={copy} fields={comments} disabled={busy} leave={close} />}
-        <button className="primary" disabled={locked} onClick={() => action === "Corregir" ? start() : confirm(true)}>
+        <button className="primary" disabled={locked || related.blocked} onClick={() => action === "Corregir" ? start() : confirm(true)}>
           {action === "Corregir" ? "Guardar corrección" : "Reenviar a revisión"}
         </button>
       </div>

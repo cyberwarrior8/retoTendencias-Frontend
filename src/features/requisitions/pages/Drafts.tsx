@@ -99,7 +99,7 @@ export function Drafts({ period, refreshAccess, children, warn }: Props) {
       returnToQueue={selected.history} close={() => view("queue")} />;
   if (selected) return <LineEditor {...nav} id={selected.id} queue={() => view("queue")} warn={warn} />;
   if (opened) return <HeaderEditor options={opened.options} opened={opened.row} service={service} period={period}
-    close={reload} showDetail={id => view({ id })} />;
+    warn={warn} close={reload} showDetail={id => view({ id })} />;
   return <>{rows && children}<section className="surface draft-list">
     <div className="toolbar">
       <div className="draft-heading">

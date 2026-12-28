@@ -1,3 +1,4 @@
+import { useRelatedCopies } from "./relatedCopies";
 import { SaveForLater, useFormDraft } from "../../../shared/ui/FormDraft";
 import { requestContext } from "../../../shared/references";
 import { RequestRefs } from "../../../shared/ui/References";
@@ -28,6 +29,7 @@ type Props = {
 export function ImportEditor({ blocked, source, service, verify, warn, detailWarning, close, list, apply }: Props) {
   const [state, set] = useState<Selection | Preview | Pending | Receipt>({ step: "select" });
   const copy = useFormDraft(["importar-lineas", source.header.requerimientoId], source.header.revision);
+  const related = useRelatedCopies("importar-lineas", source.header.requerimientoId, source.header.revision);
   const [format, choose] = useState<Format>(copy.saved?.formato === "xlsx" ? "xlsx" : "csv");
   const [previous, type] = useState(copy.saved?.referencia ?? "");
   const [showLookup] = useState(!!copy.saved?.referencia);
@@ -85,6 +87,7 @@ export function ImportEditor({ blocked, source, service, verify, warn, detailWar
 
   async function reload(request: Reference, result: Report) {
     copy.forget();
+    if (result.expected === header.revision && result.revision !== header.revision) related.confirmed();
     const saved = { step: "receipt" as const, request, report: result };
     set(saved);
     wait("Se confirmó el lote. Consultando el detalle actual…");
@@ -241,10 +244,11 @@ export function ImportEditor({ blocked, source, service, verify, warn, detailWar
       <p>{requestContext(header)}. Revisión {header.revision}</p>
       <p>Se sustituirá el detalle completo de {lineCount(header.numeroLineas)} por {lineCount(state.report.rows.length)}.
         El nuevo total será {state.report.annual} {header.moneda}.</p>
+      {related.notice}
       <div className="actions">
         <button onClick={() => confirm(false)}>Cancelar</button>
         {blocked && <p role="alert">El periodo no admite importaciones.</p>}
-        <button disabled={blocked} className="danger" onClick={() => {
+        <button disabled={blocked || related.blocked} className="danger" onClick={() => {
           confirm(false);
           void run("Confirmando el reemplazo…", () => post(state.upload, state.report));
         }}>Confirmar reemplazo</button>

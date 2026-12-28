@@ -112,6 +112,14 @@ test.describe("Detalle y envío en base desechable", () => {
     await page.reload();
     await button(page, "Detalle trimestral").first().click();
     await expect(price).toHaveValue("10.015");
+    const first = page.getByLabel("Cantidad T1");
+    const savedQuantity = await first.inputValue();
+    await first.fill("12.15");
+    await first.fill(savedQuantity);
+    await button(page, "Volver a borradores").click();
+    await expect(button(page, "Actualizar lista")).toBeEnabled();
+    await button(page, "Detalle trimestral").first().click();
+    await expect(price).toHaveValue("10.015");
     await expect(price).toHaveAttribute("aria-invalid", "true");
     await expect(price).toHaveAccessibleDescription(/dos decimales.*1250.50/);
     await save.click();

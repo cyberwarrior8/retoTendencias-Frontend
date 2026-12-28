@@ -162,9 +162,10 @@ class Recorrido(EscenarioEjecucion):
         print("Clasificadores y techos confirmados")
         page.goto(ORIGIN + "/#periodos")
         if self.anticipado:
+            ui.combo(page, "Ejercicio fiscal").select_option(label=year + " DOP")
+        ui.period(page, year)
+        if self.anticipado:
             ui.advance_window(page, self.next_id, today)
-        else:
-            ui.period(page, year)
         print("Periodo abierto")
         page.close()
 
@@ -178,7 +179,18 @@ class Recorrido(EscenarioEjecucion):
 
     def check(self, db, browser, issuer):
         options = self.request(A, 200, OPTIONS)
-        [period] = options["periodos"]
+        if self.anticipado:
+            current, period = sorted(options["periodos"], key=lambda row: row["anio"])
+            self.assertEqual(current["anio"] + 1, period["anio"])
+            page = ui.login(browser, ORIGIN, issuer, "periodos", *self.planner)
+            try:
+                ui.parallel_drafts(page, current, period, self.area)
+            finally:
+                page.close()
+            self.assertEqual(db.sql(f"SELECT count(*) FROM pacc.requerimiento WHERE tenant_id={self.tenant}"), "0")
+            print("Copias independientes sin escrituras en", current["anio"], "y", period["anio"])
+        else:
+            [period] = options["periodos"]
         self.draft = {key: period[key] for key in ("ejercicioId", "periodoId", "anio")}
         self.draft.update(departamentoId=self.department, areaId=int(self.area),
                           responsableId=self.users[DIRECTOR], proyectoId=options["proyectos"][0]["proyectoId"],

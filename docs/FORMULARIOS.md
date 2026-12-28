@@ -4,6 +4,8 @@
 
 Las copias de esta pestaña sobreviven a una recarga durante la misma sesión. Se descartan al salir, caducar el acceso, cambiar de cuenta o iniciar una sesión nueva. Se restringen al usuario, la institución, el departamento, el perfil y los permisos verificados. Una revisión diferente impide aplicar la copia. La selección vigente y las restricciones del servidor se vuelven a comprobar. No se conservan contraseñas, confirmaciones, tokens, archivos ni sus contenidos. Es necesario elegir el archivo de nuevo.
 
+Cuando dos periodos están abiertos en paralelo, cada copia nueva se vincula al periodo de la solicitud, incluso al entrar desde el calendario. La fecha de captura y el ejercicio vigente no cambian la asignación. Si hay otras copias de una misma revisión, se puede volver para editarlas. Para continuar sin aplicarlas hay que aceptar su descarte. Solo se retiran al confirmar el cambio.
+
 ## Cobertura
 
 | Módulo | Acciones |
