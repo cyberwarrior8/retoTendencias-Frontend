@@ -247,6 +247,16 @@ test("un día en común impide guardar y se corrige sin perder la propuesta", as
   await attempt("12-01", "12-20", "se superponen");
   await attempt("12-10", "12-20", "límite compartido");
   await inspect(page, info, "limite-inclusivo");
+  await page.route("**/api/v1/periodos/ejercicios", route => route.abort(), { times: 1 });
+  await ui.button("Crear periodo").press("Enter");
+  await expect(alert).toContainText("No se pudo actualizar");
+  await expect(alert).toContainText(original);
+  await expect(alert).toBeFocused();
+  await ui.button("Reintentar consulta").press("Enter");
+  await expect(ui.from).toBeFocused();
+  await expect(ui.from).toHaveValue(prior + "-12-10");
+  await expect(ui.to).toHaveValue(prior + "-12-20");
+  await expect(alert).toContainText(original);
   await ui.from.fill(prior + "-12-11");
   await ui.button("Crear periodo").click();
   await expect(page.getByRole("article", { name: "11/12/" + prior + " – 20/12/" + prior })).toBeVisible();

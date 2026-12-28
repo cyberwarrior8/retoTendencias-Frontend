@@ -80,7 +80,7 @@ export function Periods({ selection, update, refreshAccess }: Props) {
   }, [api, session, service, request, lifetime, selection?.periodoId, update, refreshAccess]);
 
   useEffect(() => {
-    if (!busy && !issue?.field) status.current?.focus();
+    if (!busy && (unavailable || !issue?.field)) status.current?.focus();
   }, [busy, issue, notice, unavailable]);
 
   function refresh(next: Request, failure?: Failure) {
@@ -127,6 +127,7 @@ export function Periods({ selection, update, refreshAccess }: Props) {
   const unsaved = Object.values(drafts).some(d => d.desde || d.hasta);
   if (unavailable && (!pending || !schedule)) return <section className="surface" data-unsaved={unsaved}>
     <p className="error" role="alert" tabIndex={-1} ref={status}>
+      {issue?.field && <>{issue.message}{" "}</>}
       {request.saved ? "El servidor recibió el cambio. " : ""}No se pudo actualizar el calendario. Consulta el estado antes de continuar.
     </p>
     <button onClick={() => refresh({ ...request }, issue)}>Reintentar consulta</button>
