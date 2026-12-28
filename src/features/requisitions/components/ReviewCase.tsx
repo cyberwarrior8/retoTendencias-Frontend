@@ -21,7 +21,9 @@ type Props = {
   tick: number; ticket: Ticket; service: CorrectionsService; forms: Service; details: Details;
   verify: () => Promise<boolean>; warn: (message: string | null) => void; back: string; close: () => void;
 };
-type Tool = "lines" | { header: Header; options: Options };
+type Tool = ({ kind: "lines" } | { kind: "header"; header: Header; options: Options }) & {
+  response?: Record<string, string>;
+};
 type Pending = { decision: Decision; missing?: boolean; revision?: string };
 
 export function ReviewCase({ tick, ticket, service, forms, details, verify, warn, back, close }: Props) {
@@ -117,10 +119,18 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
   async function openHeader() {
     const [options, header] = await Promise.all([forms.options(), forms.detail(ticket.requerimientoId)]);
     if (header.revision !== file?.revision) await refresh(true);
-    else edit({ header, options });
+    else edit({ kind: "header", header, options, response: copy.saved });
   }
 
   function returnFromEdit() {
+    const prior = tool?.response;
+    if (prior && !read(["respuesta", ticket.requerimientoId], file?.revision)) {
+      // La operación descartó la copia. Conservar el texto editado después de recuperarla.
+      write(current => ({
+        Corregir: current.Corregir === prior.Corregir ? "" : current.Corregir,
+        EnviarRevision: current.EnviarRevision === prior.EnviarRevision ? "" : current.EnviarRevision,
+      }));
+    }
     edit(undefined);
     protect(null);
     block(true);
@@ -181,7 +191,7 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
     void run(() => submit(intent), "write");
   }
 
-  if (tool === "lines") return <LineEditor id={ticket.requerimientoId} service={details} verify={verify}
+  if (tool?.kind === "lines") return <LineEditor id={ticket.requerimientoId} service={details} verify={verify}
     warn={protect} close={returnFromEdit} correction />;
   if (tool) return <HeaderEditor service={forms} opened={tool.header} options={tool.options}
     close={returnFromEdit} warn={protect} verify={verify} />;
@@ -231,7 +241,7 @@ export function ReviewCase({ tick, ticket, service, forms, details, verify, warn
       <button disabled={busy} onClick={() => run(() => refresh())}>Actualizar expediente</button>
       {editable && <>
         <button disabled={locked} onClick={() => run(openHeader)}>Editar cabecera</button>
-        <button disabled={locked} onClick={() => edit("lines")}>Editar líneas</button>
+        <button disabled={locked} onClick={() => edit({ kind: "lines", response: copy.saved })}>Editar líneas</button>
       </>}
     </div>}
     {previous && <p className="review-preserved">Comentario anterior sin enviar<small>{previous[1]}</small></p>}

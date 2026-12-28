@@ -249,7 +249,23 @@ test.describe("Cabeceras en una base desechable", () => {
     await ui.button("Ver en requerimientos").click();
     await ui.button("Nuevo requerimiento").click();
     await expect(ui.select("Proyecto")).toHaveValue(project);
+    const windowId = await ui.select("Periodo").inputValue();
+    await ui.select("Periodo").selectOption("");
+    await ui.select("Proyecto").selectOption("");
+    await ui.button("Guardar para después").click();
+    await expect(ui.button("Actualizar lista")).toBeEnabled();
+    await page.reload();
+    await ui.button("Nuevo requerimiento").click();
+    await expect(ui.select("Periodo")).toHaveValue("");
+    await ui.select("Periodo").selectOption(windowId);
+    await expect(ui.select("Proyecto")).toHaveValue(project);
     await ui.button("Eliminar copia de esta sesión").click();
+    await ui.select("Periodo").selectOption("");
+    await expect(ui.select("Proyecto")).toHaveValue("");
+    await expect(ui.button("Eliminar copia de esta sesión")).toBeVisible();
+    await ui.select("Periodo").selectOption(windowId);
+    await expect(ui.select("Proyecto")).toHaveValue(project);
+    await expect(ui.button("Eliminar copia de esta sesión")).toHaveCount(0);
     const context = await browser.newContext();
     try {
       const admin = await context.newPage();

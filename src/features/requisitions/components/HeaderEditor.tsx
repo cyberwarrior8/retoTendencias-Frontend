@@ -1,10 +1,10 @@
 import { useRelatedCopies } from "./relatedCopies";
-import { SaveForLater, useFormDraft, useLastForm } from "../../../shared/ui/FormDraft";
+import { SaveForLater, useFormDraft, useFormReader, useLastForm, type FormDraft } from "../../../shared/ui/FormDraft";
 import { useFiscalRefresh } from "../../periods";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import { confirmed, type Attempt, type Header, type Options, type Service } from "../api/headers";
-import { attempt, fields, fixed, initial, merge, problem, select, validate, values, type Failure } from "../model/headers";
+import { attempt, fields, fixed, initial, merge, problem, select, validate, values, type Failure, type Values } from "../model/headers";
 import { Changes, HeaderFields, Summary } from "./HeaderFields";
 
 type Props = {
@@ -14,28 +14,38 @@ type Props = {
 };
 type Pending = { request: Attempt; missing?: boolean; saved?: Header };
 
+function scope(data: Partial<Values>) {
+  return data.periodoId || "ejercicio-" + (data.ejercicioId ?? "");
+}
+
+function resume(data: Values, saved?: Partial<Values>, existing = false) {
+  if (!saved) return data;
+  for (const key of fields) {
+    const value = saved[key];
+    if (value !== undefined && (!existing || !fixed(key))) data[key] = value;
+  }
+  return data;
+}
+
 export function HeaderEditor({ service, options, opened, period, close, showDetail, warn, verify }: Props) {
   const [refs, replace] = useState(options);
   const [source, edit] = useState(opened);
   const recent = useLastForm(["cabecera", null]);
-  const [scope] = useState(() => period ?? recent?.periodoId ?? initial(options).periodoId);
-  const originalCopy = useFormDraft(["cabecera", opened?.requerimientoId, opened ? null : scope], opened?.revision);
+  const read = useFormReader();
   const [draft, setDraft] = useState(() => {
-    const result = opened ? values(opened) : initial(options, period);
-    for (const key of fields) {
-      const saved = originalCopy.saved?.[key];
-      if (saved !== undefined && (!opened || !fixed(key))) result[key] = saved;
-    }
-    return result;
+    if (opened) return resume(values(opened), read(["cabecera", opened.requerimientoId, null], opened.revision), true);
+    const data = initial(options, period);
+    return resume(data, read(["cabecera", null, period || scope(recent ?? data)]));
   });
   const related = useRelatedCopies("cabecera", source?.requerimientoId, source?.revision);
-  const active = useFormDraft(["cabecera", source?.requerimientoId, source ? null : draft.periodoId], source?.revision);
-  // Al completar la primera selección de periodo se retira la copia sin periodo.
-  const moving = !source && !scope && !!draft.periodoId && !!originalCopy.saved;
-  const copy = moving ? {
+  const active = useFormDraft(["cabecera", source?.requerimientoId, source ? null : scope(draft)], source?.revision);
+  const edits = useRef(new Map<string, Values>());
+  const [partial, move] = useState<FormDraft>();
+  // Solo trasladar una copia incompleta al completar un periodo que aún no tiene copia.
+  // La papelera siempre quita únicamente el contenido mostrado.
+  const copy: FormDraft = partial ? {
     ...active,
-    save: (data: Parameters<typeof active.save>[0]) => active.save(data) && originalCopy.forget(),
-    forget: () => active.forget() && originalCopy.forget(),
+    save: data => active.save(data) && partial.forget(),
   } : active;
   const [operation, wait] = useState<false | "read" | "write">(false);
   const busy = !!operation;
@@ -124,6 +134,9 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
         return;
       }
       copy.forget();
+      partial?.forget();
+      move(undefined);
+      edits.current.clear();
       related.confirmed();
       const latest = await service.detail(receipt.requerimientoId);
       if (BigInt(latest.revision) < BigInt(receipt.revision)) throw new Error("Revisión antigua");
@@ -231,7 +244,16 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
       <HeaderFields options={refs} source={source} data={draft} errors={issue?.errors}
         change={(field, value) => {
           if (source && fixed(field)) return;
-          setDraft(select(draft, field, value, refs));
+          const next = select(draft, field, value, refs);
+          const target = scope(next);
+          if (!source && target !== scope(draft)) {
+            if (draft.periodoId || active.saved) edits.current.set(scope(draft), draft);
+            const saved = read(["cabecera", null, target]);
+            const prior = edits.current.get(target);
+            const assigning = !draft.periodoId && !!next.periodoId && !saved && !prior;
+            move(assigning && active.saved ? active : undefined);
+            setDraft(resume(next, prior ?? saved));
+          } else setDraft(next);
           fail(undefined);
           report("");
         }} />
