@@ -41,12 +41,12 @@ export function ItemPicker({ service, verify, close, currency, choose }: Props) 
   return <Dialog title="Insumos vigentes" close={close}>
     <form onSubmit={e => { e.preventDefault(); find(1, text.trim()); }}>
       <label>Nombre o código
-        <input ref={field} aria-invalid={!!problem} value={text}
+        <input ref={field} placeholder="Ej. papel A4 o INS-0002" aria-invalid={!!problem} value={text}
           aria-describedby={problem ? "item-search-error item-search-hint" : "item-search-hint"}
           onChange={e => { input(e.target.value); explain(""); }} />
       </label>
       {problem && <small className="error" role="alert" id="item-search-error">{problem}</small>}
-      <small className="draft-hint" id="item-search-hint">Ej. papel A4 o INS-0002</small>
+      <small hidden id="item-search-hint">Ej. papel A4 o INS-0002</small>
       <div className="actions">
         <button type="button" onClick={close}>Cancelar</button>
         <button className="primary">Buscar</button>

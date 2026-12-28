@@ -44,6 +44,8 @@ async function add(page: Page, code = "PAPEL") {
   await button(page, "Agregar línea").click();
   const search = page.getByRole("textbox", { name: "Nombre o código", exact: true });
   await expect(search).toHaveAccessibleDescription("Ej. papel A4 o INS-0002");
+  await expect(search).toHaveAttribute("placeholder", "Ej. papel A4 o INS-0002");
+  await expect(page.locator("#item-search-hint")).toBeHidden();
   await expect(search).toHaveValue("");
   if (code === "CAMBIO") {
     await search.fill("x".repeat(201));
@@ -101,7 +103,15 @@ test.describe("Detalle y envío en base desechable", () => {
     await expect(page.getByText("211101")).toBeVisible();
     await expect(page.getByText("RES", { exact: true })).toBeVisible();
     await expect(button(page, "Enviar a revisión")).toBeDisabled();
+    await expect(price).toHaveAttribute("placeholder", "Ej. 1250.50");
+    await expect(page.getByLabel("Cantidad T2")).toHaveAttribute("placeholder", "Ej. 12.5");
+    await expect(page.locator('[id^="line-hint-"]:visible')).toHaveCount(0);
     await price.fill("10.015");
+    await button(page, "Guardar para después").click();
+    await expect(button(page, "Actualizar lista")).toBeEnabled();
+    await page.reload();
+    await button(page, "Detalle trimestral").first().click();
+    await expect(price).toHaveValue("10.015");
     await expect(price).toHaveAttribute("aria-invalid", "true");
     await expect(price).toHaveAccessibleDescription(/dos decimales.*1250.50/);
     await save.click();
@@ -130,6 +140,7 @@ test.describe("Detalle y envío en base desechable", () => {
       importeT1: "5.01", importeT2: "15.02", importeT3: "0.00", importeT4: "0.00", importeAnual: "20.03",
     });
     await expect(page.getByRole("status")).toContainText("Detalle guardado");
+    await expect(button(page, "Eliminar copia de esta sesión")).toHaveCount(0);
     await page.reload();
     await button(page, "Detalle trimestral").first().click();
     await expect(page.locator(".line-quarters strong")).toHaveText(["5.01", "15.02", "0.00", "0.00"]);

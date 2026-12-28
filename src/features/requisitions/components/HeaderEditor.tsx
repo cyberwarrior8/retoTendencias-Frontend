@@ -1,3 +1,4 @@
+import { SaveForLater, useFormDraft, useLastForm } from "../../../shared/ui/FormDraft";
 import { useFiscalRefresh } from "../../periods";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
@@ -15,7 +16,17 @@ type Pending = { request: Attempt; missing?: boolean; saved?: Header };
 export function HeaderEditor({ service, options, opened, period, close, showDetail, warn, verify }: Props) {
   const [refs, replace] = useState(options);
   const [source, edit] = useState(opened);
-  const [draft, setDraft] = useState(() => opened ? values(opened) : initial(options, period));
+  const recent = useLastForm(["cabecera", null]);
+  const [scope] = useState(() => period ?? recent?.contexto ?? "");
+  const copy = useFormDraft(["cabecera", source?.requerimientoId, source ? null : scope], source?.revision);
+  const [draft, setDraft] = useState(() => {
+    const result = opened ? values(opened) : initial(options, period);
+    for (const key of fields) {
+      const saved = copy.saved?.[key];
+      if (saved !== undefined && (!opened || !fixed(key))) result[key] = saved;
+    }
+    return result;
+  });
   const [operation, wait] = useState<false | "read" | "write">(false);
   const busy = !!operation;
   const [issue, fail] = useState<Failure>();
@@ -50,7 +61,8 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
   const original = source ? values(source) : initial(options, period);
   const dirty = fields.some(f => original[f] !== draft[f]);
   const warning = pending || operation === "write" ? "Falta verificar una operación de cabecera. ¿Quieres salir?" :
-    dirty ? "Se perderán los cambios de cabecera sin guardar. ¿Quieres salir?" : null;
+    dirty && fields.some(key => copy.saved?.[key] !== draft[key])
+      ? "Se perderán los cambios de cabecera sin guardar. ¿Quieres salir?" : null;
   useLayoutEffect(() => {
     warn?.(warning);
     return () => warn?.(null);
@@ -101,6 +113,7 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
         fail({ message: "La referencia corresponde a otros datos. Revisa la lista antes de volver a guardar." });
         return;
       }
+      copy.forget();
       const latest = await service.detail(receipt.requerimientoId);
       if (BigInt(latest.revision) < BigInt(receipt.revision)) throw new Error("Revisión antigua");
       track(undefined);
@@ -149,6 +162,7 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
 
   function choose(keep: boolean) {
     if (!current || !source) return;
+    copy.forget();
     setDraft(keep ? merge(source, draft, current) : values(current));
     edit(current);
     compare(undefined);
@@ -215,6 +229,7 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
       {source && showDetail && <button type="button" disabled={busy || dirty}
         onClick={() => showDetail(source.requerimientoId)}>Detalle trimestral</button>}
       <button type="button" disabled={busy} onClick={() => reload()}>Actualizar opciones</button>
+      {!unavailable && <SaveForLater draft={copy} fields={{ ...draft, contexto: scope }} disabled={busy} leave={close} />}
       {!unavailable && <button className="primary" disabled={busy || !refs.periodos.length || !refs.departamentos.length}>
         {correction ? "Guardar cabecera" : "Guardar borrador"}
       </button>}

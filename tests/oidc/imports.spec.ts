@@ -68,6 +68,12 @@ test.describe("Importación de detalle en una base desechable", () => {
     await inspect(page, info, "mixta");
     await page.getByRole("combobox", { name: "Formato", exact: true }).selectOption("xlsx");
     await file(page).setInputFiles("tests/fixtures/errores.xlsx");
+    await button(page, "Guardar para después").click();
+    await button(page, "Importar líneas").click();
+    await expect(page.getByRole("combobox", { name: "Formato", exact: true })).toHaveValue("xlsx");
+    await expect(file(page)).toHaveValue("");
+    await expect(preview(page)).toBeDisabled();
+    await file(page).setInputFiles("tests/fixtures/errores.xlsx");
     await preview(page).click();
     await expect(page.getByRole("article")).toHaveCount(3);
     await expect(page.locator(".import-row code")).toHaveText(["#VALUE!", "#REF!", "=1+2"]);
@@ -134,6 +140,17 @@ test.describe("Importación de detalle en una base desechable", () => {
     await button(page, "Importar líneas").click();
     await page.getByText("Consultar un lote anterior").click();
     await page.getByLabel("Referencia de operación").fill(sent[0]);
+    await button(page, "Guardar para después").click();
+    await button(page, "Importar líneas").click();
+    await expect(page.getByLabel("Referencia de operación")).toHaveValue(sent[0]);
+    await button(page, "Eliminar copia de esta sesión").click();
+    const dismiss = page.waitForEvent("dialog").then(async prompt => {
+      await prompt.dismiss();
+      return prompt.message();
+    });
+    await button(page, "Volver al detalle").click();
+    expect(await dismiss).toContain("cambios de la importación");
+    await expect(page.getByLabel("Referencia de operación")).toHaveValue(sent[0]);
     await button(page, "Consultar por referencia").click();
     await expect(page.getByRole("status")).toContainText("Hay una revisión posterior, la número 3");
     await button(page, "Ver detalle actual").click();

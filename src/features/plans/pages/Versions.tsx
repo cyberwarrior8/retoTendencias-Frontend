@@ -1,3 +1,4 @@
+import { useFormDraft } from "../../../shared/ui/FormDraft";
 import { civilInterval } from "../../../shared/references";
 import { References } from "../../../shared/ui/References";
 import { useFiscalRefresh } from "../../periods";
@@ -38,6 +39,9 @@ export function Versions({ refreshAccess, warn }: Props) {
   const result = useRef<HTMLDivElement>(null);
   const disabled = !!busy || !!pending;
   const action = view && actionFor(session, view.history, view.selected);
+  const latest = view?.history.versiones[0];
+  const copy = useFormDraft(["plan", view?.history.period.periodoId, view?.selected.versionId, action],
+    JSON.stringify([view?.selected.revision, latest?.versionId, latest?.revision, view?.history.revisionPeriodo]));
   const proposal = pending?.intent ?? conflict;
 
   useLayoutEffect(() => {
@@ -114,7 +118,8 @@ export function Versions({ refreshAccess, warn }: Props) {
   async function finish(intent: Intent, receipt?: Confirmed, message = "") {
     track(undefined);
     save(receipt);
-    if (!receipt) reject(intent);
+    if (receipt) copy.forget();
+    else reject(intent);
     update();
     try {
       const latest = await service.load(intent.history.period);
@@ -227,6 +232,6 @@ export function Versions({ refreshAccess, warn }: Props) {
       </>}
     </section>
     {view && <PlanSnapshot plan={view.content} period={view.history.period} />}
-    {dialog && view && <PlanDialog view={view} action={dialog} close={() => ask(undefined)} send={value => void submit(value)} />}
+    {dialog && view && <PlanDialog copy={copy} view={view} action={dialog} close={() => ask(undefined)} send={value => void submit(value)} />}
   </div>;
 }

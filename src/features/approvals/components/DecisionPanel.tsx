@@ -1,3 +1,4 @@
+import { SaveForLater, useFormDraft } from "../../../shared/ui/FormDraft";
 import { requestContext, shortKey } from "../../../shared/references";
 import { RequestRefs } from "../../../shared/ui/References";
 import { ChangeLocation } from "./ChangeLocation";
@@ -21,14 +22,29 @@ export function DecisionPanel({ current, entry, readQueue, service, verify, warn
   const { session } = usePortal();
   const choices = allowed(session);
   const [dossier, show] = useState<Dossier>();
-  const [action, choose] = useState<Decision | "">("");
-  const [reason, write] = useState("");
+  const copy = useFormDraft(["decision", entry.requerimientoId], entry.revisionActual);
+  const [action, choose] = useState<Decision | "">(() => choices.find(c => c === copy.saved?.accion) ?? "");
+  const [reason, write] = useState(() => action ? copy.saved?.motivo ?? "" : "");
   const [issue, fail] = useState("");
   const [busy, wait] = useState("Consultando detalle e historial…");
   const [blocked, lock] = useState(false);
   const [dialog, confirm] = useState<Command>();
   const [pending, track] = useState<Pending>();
-  const [place, locate] = useState<Location>();
+  const [place, locate] = useState<Location | undefined>(() => {
+    const seccion = copy.saved?.seccion;
+    if (action !== "Observar" || !seccion) return;
+    if (seccion === "cabecera") return { seccion };
+    if (seccion !== "cantidad" && seccion !== "linea") return;
+    const line = Number(copy.saved?.linea);
+    const quarter = Number(copy.saved?.trimestre);
+    return {
+      seccion,
+      linea: Number.isInteger(line) && line > 0 && line <= entry.numeroLineas ? line : null,
+      trimestre: seccion === "cantidad" && [1, 2, 3, 4].includes(quarter) ? quarter : null,
+    };
+  });
+  const proposal = { accion: action, motivo: reason, seccion: place?.seccion ?? "",
+    linea: String(place?.linea ?? ""), trimestre: String(place?.trimestre ?? "") };
   const [placeProblem, explain] = useState("");
   const [field, invalid] = useState("");
   const feedback = useRef<HTMLParagraphElement>(null);
@@ -37,7 +53,7 @@ export function DecisionPanel({ current, entry, readQueue, service, verify, warn
 
   const warning = pending
     ? "La decisión sigue pendiente de comprobación. Al salir perderás la referencia local. ¿Quieres salir?"
-    : reason.trim() || action ? "Se perderá tu propuesta de decisión. ¿Quieres salir?" : null;
+    : Object.entries(proposal).some(([key, value]) => value !== (copy.saved?.[key] ?? "")) ? "Se perderá tu propuesta de decisión. ¿Quieres salir?" : null;
 
   useLayoutEffect(() => { warn(warning); return () => warn(null); }, [warn, warning]);
   useEffect(() => {
@@ -86,7 +102,9 @@ export function DecisionPanel({ current, entry, readQueue, service, verify, warn
       if (!await verify()) return;
       track({ data });
       try {
-        close(await service.decide(current ?? entry, data, lookup));
+        const result = await service.decide(current ?? entry, data, lookup);
+        copy.forget();
+        close(result);
       } catch (error) {
         if (lookup) {
           const missing = error instanceof ApiError && error.status === 404;
@@ -187,11 +205,11 @@ export function DecisionPanel({ current, entry, readQueue, service, verify, warn
             <label>{action === "Observar" ? "Indica el cambio necesario" :
               required(action) ? "Motivo obligatorio" : "Comentario opcional"}
               <textarea ref={input} value={reason}
-                placeholder={action === "Observar" ? "Ej. Cambia la cantidad de 40 a 4 según la cotización." : undefined} required={required(action)} aria-describedby="approval-help"
+                placeholder={action === "Observar" ? "Ej. Cambia la cantidad de 40 a 4 según la cotización." : "Hasta 1 000 caracteres"} required={required(action)} aria-describedby="approval-help"
                 aria-invalid={!!field} disabled={!!busy || !!pending}
                 onChange={e => { write(e.target.value); invalid(""); }} />
             </label>
-            <small id="approval-help" className={field ? "error" : ""}>{field || "Hasta 1 000 caracteres."}</small>
+            <small hidden={!field} id="approval-help" className={field ? "error" : ""}>{field || "Hasta 1 000 caracteres."}</small>
           </>}
           {pending ? <>
             <small>Referencia {pending.data.referenciaOperacion}</small>
@@ -200,6 +218,7 @@ export function DecisionPanel({ current, entry, readQueue, service, verify, warn
               {pending.missing && !frozen && <button disabled={!!busy} onClick={() => decide(pending.data)}>Reintentar la misma operación</button>}
             </div>
           </> : <div className="actions">
+            <SaveForLater draft={copy} fields={proposal} leave={() => close()} disabled={!!busy} />
             <button disabled={!action || !!busy} className="primary" onClick={review}>Revisar decisión</button>
           </div>}
         </div> : <p>Solo consulta. Tu perfil no tiene acciones disponibles para esta etapa.</p>)}

@@ -1,3 +1,4 @@
+import { lineFields, resumeLines } from "../../src/features/requisitions/model/lineDraft";
 import { expect, it, vi } from "vitest";
 import { ApiError } from "../../src/shared/api/client";
 import { readHeader, headers } from "../../src/features/requisitions/api/headers";
@@ -138,4 +139,19 @@ it("06 · deshacer restaura los importes y habilita el envío sobre la revisión
 it("no convierte el precio de referencia al cambiar de moneda", () => {
   expect(fromCatalog(paper, "USD", "DOP").precioUnitario).toBe("");
   expect(fromCatalog(paper, "USD", "DOP", line).precioUnitario).toBe(line.precioUnitario);
+});
+
+it("reanuda líneas incompletas sin importes calculados ni autorización de envío", () => {
+  const next = { ...fromCatalog(paper, "DOP", "DOP"), cantidadT1: "0.", precioUnitario: "" };
+  const fields = lineFields([line, next], 1, "Revisar");
+  expect(fields.lineas).not.toContain("importe");
+  expect(fields.lineas).not.toContain("referenciaOperacion");
+  const restored = resumeLines(fields, source.lines);
+  expect(restored?.row).toBe(1);
+  expect(restored?.lines[0]).toMatchObject({ revisionInsumo: "9007199254740993", importeAnual: "" });
+  expect(restored?.lines[1]).toMatchObject({ precioUnitario: "", cantidadT1: "0." });
+  expect(resumeLines(lineFields([], 1, ""), source.lines)).toEqual({ lines: [], row: 0 });
+  expect(resumeLines(fields, [])).toBeUndefined();
+  expect(resumeLines(lineFields([line, line], 0, ""), source.lines)).toBeUndefined();
+  expect(resumeLines({ lineas: "{" }, source.lines)).toBeUndefined();
 });

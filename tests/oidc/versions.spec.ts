@@ -74,6 +74,10 @@ test.describe("FE-05-04 · vigencia del plan", () => {
     await button(page, "Confirmar recuperación").click();
     await expect(reason).toHaveAccessibleDescription("Indica por qué recuperas este corte.");
     await reason.fill("\u0085Conservar la base histórica\uFEFF");
+    await button(page, "Guardar para después").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await button(page, "Recuperar versión").click();
+    await expect(reason).toHaveValue("\u0085Conservar la base histórica\uFEFF");
     let receipt = "";
     await page.route("**/versiones/*/recuperar", async route => {
       receipt = route.request().postDataJSON().referenciaOperacion;

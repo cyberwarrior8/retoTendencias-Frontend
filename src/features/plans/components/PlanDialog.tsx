@@ -1,3 +1,4 @@
+import { SaveForLater, type FormDraft } from "../../../shared/ui/FormDraft";
 import { civilInterval } from "../../../shared/references";
 import { References } from "../../../shared/ui/References";
 import { useRef, useState } from "react";
@@ -6,11 +7,11 @@ import { Dialog } from "../../../shared/ui";
 import type { View } from "../api/versions";
 import { command, title, validateReason, type Action, type Intent } from "../model/versions";
 
-export function PlanDialog({ view, action, close, send }: {
-  view: View; action: Action; close: () => void; send: (intent: Intent) => void;
+export function PlanDialog({ copy, view, action, close, send }: {
+  copy: FormDraft; view: View; action: Action; close: () => void; send: (intent: Intent) => void;
 }) {
   const { session } = usePortal();
-  const [reason, write] = useState("");
+  const [reason, write] = useState(copy.saved?.motivo ?? "");
   const [error, setError] = useState("");
   const field = useRef<HTMLTextAreaElement>(null);
   const { history, selected } = view;
@@ -33,12 +34,13 @@ export function PlanDialog({ view, action, close, send }: {
       send(command(session, history, selected, action, reason));
     }}>
       <label>{restore ? "Motivo obligatorio" : "Comentario opcional"}
-        <textarea ref={field} value={reason} aria-required={restore} aria-invalid={!!error}
+        <textarea ref={field} placeholder="Hasta 1 000 caracteres" value={reason} aria-required={restore} aria-invalid={!!error}
           aria-describedby="reason-help" onChange={e => { write(e.target.value); setError(""); }} />
       </label>
-      <small className={error ? "error" : ""} id="reason-help">{error || "Hasta 1 000 caracteres."}</small>
+      <small hidden={!error} className={error ? "error" : ""} id="reason-help">{error || "Hasta 1 000 caracteres."}</small>
       <div className="actions">
         <button type="button" onClick={close}>Cancelar</button>
+        <SaveForLater draft={copy} fields={{ motivo: reason }} leave={close} />
         <button className="primary">Confirmar {restore ? "recuperación" :
           action === "AprobarVersion" ? "aprobación" : "publicación"}</button>
       </div>

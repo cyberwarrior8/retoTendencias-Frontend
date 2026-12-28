@@ -1,3 +1,4 @@
+import { SaveForLater, useFormDraft } from "../../../shared/ui/FormDraft";
 import { requestContext } from "../../../shared/references";
 import { RequestRefs } from "../../../shared/ui/References";
 import { fileSize } from "../../../shared/lib/fileSize";
@@ -26,8 +27,10 @@ type Props = {
 
 export function ImportEditor({ blocked, source, service, verify, warn, detailWarning, close, list, apply }: Props) {
   const [state, set] = useState<Selection | Preview | Pending | Receipt>({ step: "select" });
-  const [format, choose] = useState<Format>("csv");
-  const [previous, type] = useState("");
+  const copy = useFormDraft(["importar-lineas", source.header.requerimientoId], source.header.revision);
+  const [format, choose] = useState<Format>(copy.saved?.formato === "xlsx" ? "xlsx" : "csv");
+  const [previous, type] = useState(copy.saved?.referencia ?? "");
+  const [showLookup] = useState(!!copy.saved?.referencia);
   const [busy, wait] = useState("");
   const [issue, fail] = useState<Rejection>();
   const [dialog, confirm] = useState(false);
@@ -36,7 +39,9 @@ export function ImportEditor({ blocked, source, service, verify, warn, detailWar
   const upload = state.step === "receipt" ? undefined : state.upload;
   const warning = state.step === "pending" || busy && state.step === "preview"
     ? "Aún falta verificar el lote. Al salir se perderá la referencia local. ¿Quieres salir?"
-    : upload ? "Se perderá la selección del archivo. ¿Quieres salir?" : null;
+    : upload ? "Se perderá la selección del archivo. ¿Quieres salir?"
+      : state.step === "select" && (previous !== (copy.saved?.referencia ?? "") || format !== (copy.saved?.formato ?? "csv"))
+        ? "Se perderán los cambios de la importación. ¿Quieres salir?" : null;
   const exitWarning = warning ?? detailWarning;
   const backToList = state.step === "pending" || state.step === "receipt" && !state.latest;
   const report = state.step === "receipt" || state.step === "preview" ? state.report : undefined;
@@ -79,6 +84,7 @@ export function ImportEditor({ blocked, source, service, verify, warn, detailWar
   }
 
   async function reload(request: Reference, result: Report) {
+    copy.forget();
     const saved = { step: "receipt" as const, request, report: result };
     set(saved);
     wait("Se confirmó el lote. Consultando el detalle actual…");
@@ -185,10 +191,10 @@ export function ImportEditor({ blocked, source, service, verify, warn, detailWar
           </label>
         </div>
       </fieldset>
-      {state.step === "select" && !upload && <details>
+      {state.step === "select" && !upload && <details open={showLookup}>
         <summary>Consultar un lote anterior</summary>
         <label>Referencia de operación
-          <input value={previous} disabled={!!busy} onChange={e => type(e.target.value)} autoComplete="off" />
+          <input value={previous} placeholder="Referencia del lote anterior" disabled={!!busy} onChange={e => type(e.target.value)} autoComplete="off" />
         </label>
         <button disabled={!!busy || !validReference(previous.trim())}
           onClick={() => run("Consultando el lote…", () => lookup({ header, reference: previous.trim().toLowerCase() }))}>
@@ -201,6 +207,8 @@ export function ImportEditor({ blocked, source, service, verify, warn, detailWar
     {busy && <p role="status">{busy}</p>}
     {!busy && (issue || status) && <p ref={feedback} role={issue ? "alert" : "status"}
       tabIndex={-1} className={issue ? "error" : ""}>{issue?.message ?? status}</p>}
+    {choosing && !issue?.refresh && <SaveForLater draft={copy} leave={close} disabled={!!busy}
+      hasFile={!!upload} fields={{ formato: format, referencia: previous }} />}
     {state.step === "select" && <div className="actions">
       {issue?.refresh && <button disabled={!!busy} onClick={() => run("Consultando el borrador…", refresh)}>Actualizar borrador</button>}
       <button className="primary" disabled={blocked || !!busy || !upload || !!fileError(upload.file, format) || issue?.refresh}
