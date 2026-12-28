@@ -2,6 +2,27 @@ import { ApiError } from "../../../shared/api/client";
 import { parameterObject, parseExact, PrecisionError } from "../api/parameters";
 import type { Input, Institution } from "../api/institutions";
 
+// Región es descriptiva. El estado de la institución solo cambia con su operación propia.
+export function regionField(source: string) {
+  try {
+    const data = parseExact(source);
+    if (!parameterObject(data)) return;
+    const region = data.region;
+    if (region !== undefined && (typeof region !== "string" || /[\r\n]/.test(region))) return;
+    return {
+      value: region ?? "",
+      change(value: string) {
+        const next = { ...data };
+        if (!value) delete next.region;
+        else next.region = value;
+        return JSON.stringify(next, null, 2);
+      },
+    };
+  } catch {
+    return;
+  }
+}
+
 export function draft(row: Institution | null) {
   return {
     codigo: row?.codigo ?? "",
