@@ -4,7 +4,7 @@ import { createClient, type AccessFailure } from "../../shared/api/client";
 import { readSession } from "../../shared/api/contract/session";
 import type { PortalAccess } from "../../shared/auth/context";
 import { entryKey as themeKey, readTheme } from "../../shared/theme/preference";
-import { explicitEntry } from "../../shared/auth/entry";
+import { explicitEntry, forgetReturn, readReturn, rememberReturn } from "../../shared/auth/entry";
 import { Access } from "../../features/auth";
 import { destination } from "../routes/protected";
 import { forgetSelection, savedSelection } from "../../shared/auth/reportSelection";
@@ -76,7 +76,11 @@ export function SessionProvider({ manager, base }: Props) {
       return redirect(false, true);
     }
     const href = location.href;
-    if (callback) history.replaceState(null, "", "/");
+    if (callback) {
+      const hint = readReturn();
+      history.replaceState(null, "", (hint.platform ? "/plataforma" : "/") + destination(hint.target));
+      forgetReturn();
+    }
     let user: User | null;
     try {
       user = callback
@@ -159,6 +163,7 @@ export function SessionProvider({ manager, base }: Props) {
       });
       else {
         const reference = platform ? "plataforma" : crypto.randomUUID();
+        rememberReturn(platform, target);
         await manager.signinRedirect({
           state: { entry: platform ? reference : "seleccion." + reference, target },
           prompt: "login", redirectMethod: "replace",
@@ -166,6 +171,7 @@ export function SessionProvider({ manager, base }: Props) {
         });
       }
     } catch {
+      forgetReturn();
       reset("failed");
     }
   }

@@ -59,6 +59,7 @@ for (const [account, password, entry] of [
     await expect(page.locator("h1")).toHaveText("Acceso denegado");
     await expect(page.locator("main a")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Usar otra cuenta" })).toBeVisible();
+    await expect(page.getByRole("status")).toContainText(entry === "plataforma" ? "administración de plataforma" : "tu institución");
     await expect(page.locator("header")).toHaveCount(0);
     await expect(page.getByRole("navigation")).toHaveCount(0);
     await page.reload();
@@ -99,6 +100,24 @@ test("reflujo, contraste y navegación por teclado en ambas entradas", async ({ 
     }
   }
 });
+
+for (const action of ["Reintentar", "Iniciar sesión"]) {
+  test("recupera el acceso de plataforma tras una interrupción del retorno con " + action, async ({ page }) => {
+    await page.goto("/plataforma/#instituciones");
+    await page.route("**/protocol/openid-connect/token", route => route.abort(), { times: 1 });
+    await authenticate(page, "plataforma", "PLATFORM");
+    await expect(page.locator("h1")).toHaveText("No se pudo verificar el acceso");
+    await expect(page).toHaveURL(/\/plataforma#instituciones$/);
+    await expect(page.locator("main[data-entry=platform]")).toBeVisible();
+    await expect(page.locator("header, nav, main a")).toHaveCount(0);
+    await page.getByRole("button", { name: action }).click();
+    await expect(page.locator("main[data-portal]")).toHaveAttribute("data-entry", "platform");
+    await expect(page.locator("#institution")).toHaveCount(0);
+    await access(page, "plataforma", "PLATFORM");
+    await expect(page.locator("h1")).toHaveText("Instituciones");
+    expect(await page.evaluate(() => sessionStorage.getItem("pacc.retorno"))).toBeNull();
+  });
+}
 
 test("cada URL mantiene su acceso sin ofrecer el otro portal", async ({ page }) => {
   for (const path of ["/", "/institucion", "/institucion/", "/plataforma", "/plataforma/"]) {
