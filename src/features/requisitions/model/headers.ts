@@ -1,4 +1,4 @@
-import { distinctLabels, periodDates, titleOf } from "../../../shared/references";
+import { distinctLabels, labelKey, periodDates, titleOf } from "../../../shared/references";
 import { ApiError } from "../../../shared/api/client";
 import type { Attempt, Choice, Header, Options } from "../api/headers";
 
@@ -24,7 +24,7 @@ export function caption(row: Header, field: Field) {
 
 // Una referencia inactiva puede faltar en las opciones, aunque su nombre se conserve en la cabecera.
 export function comparedLabels(a: string | null, left: string, b: string | null, right: string) {
-  const collision = a !== b && left.trim().localeCompare(right.trim(), "es", { sensitivity: "accent" }) === 0;
+  const collision = a !== b && labelKey(left) === labelKey(right);
   return [collision && a ? left + " (ID " + a + ")" : left, collision && b ? right + " (ID " + b + ")" : right];
 }
 

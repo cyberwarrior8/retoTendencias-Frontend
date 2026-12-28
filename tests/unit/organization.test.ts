@@ -109,3 +109,12 @@ it("no resuelve un código numérico como el ID de otra unidad ni confunde versi
   expect(data.title(former)).toBe("Nivel 3 (ID 4)");
   expect(data.title(alias)).toBe("Nivel 3 (ID 10)");
 });
+
+it("aclara los niveles que coinciden en pantalla y los encuentra con su nombre visible", () => {
+  const a = { ...former, nombre: "Atención Local" };
+  const b = { ...former, nombre: "Atencio\u0301n  Local", nodoId: "10" };
+  const data = directory([root, branch, dept, a, b], []);
+  expect(data.search("ATENCIÓN LOCAL")).toEqual([a, b]);
+  expect(data.title(a)).toBe("Atención Local (ID 4)");
+  expect(data.title(b)).toBe(b.nombre + " (ID 10)");
+});

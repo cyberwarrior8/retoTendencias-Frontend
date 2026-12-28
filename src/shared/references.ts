@@ -39,11 +39,16 @@ export function shortKey(value: string) {
   return value.length > 20 ? value.slice(0, 8) + "…" + value.slice(-6) : value;
 }
 
+// Solo para comparar o buscar. El nombre presentado y las claves de escritura no cambian.
+export function labelKey(text: string) {
+  return text.trim().replace(/\s+/gu, " ").normalize("NFC").toLocaleLowerCase("es");
+}
+
 export function matchesRequest(row: Request & { requerimientoId: string }, query: string) {
-  const term = query.trim().toLocaleLowerCase("es");
+  const term = labelKey(query);
   return [row.requerimientoId, shortKey(row.requerimientoId), row.departamentoId, row.periodoId,
     requestContext(row), row.contexto?.desde, row.contexto?.hasta]
-    .some(field => typeof field === "string" && field.toLocaleLowerCase("es").includes(term));
+    .some(field => typeof field === "string" && labelKey(field).includes(term));
 }
 
 // Dos versiones de la misma unidad pueden conservar nombre y código.
@@ -55,11 +60,12 @@ export function distinctLabels(names: ReadonlyMap<string, string>, prefix = "ID 
   const used = new Set<string>();
   const duplicates = new Set<string>();
   for (const name of names.values()) {
-    if (used.has(name)) duplicates.add(name);
-    used.add(name);
+    const key = labelKey(name);
+    if (used.has(key)) duplicates.add(key);
+    used.add(key);
   }
   return (id: string) => {
     const name = names.get(id) ?? prefix + id;
-    return duplicates.has(name) ? name + " (ID " + id + ")" : name;
+    return duplicates.has(labelKey(name)) ? name + " (ID " + id + ")" : name;
   };
 }

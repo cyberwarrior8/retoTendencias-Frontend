@@ -1,3 +1,4 @@
+import { labelKey } from "../../../shared/references";
 import { ApiError } from "../../../shared/api/client";
 import type { Data, Kind, Manager, OrgNode } from "../api/organization";
 
@@ -23,7 +24,7 @@ export function directory(nodes: OrgNode[], managers: Manager[]) {
     children.set(node.padreId, siblings);
   }
   const active = nodes.filter(node => node.activa);
-  const signature = (node: OrgNode) => JSON.stringify([node.codigo, node.nombre, node.activa]);
+  const signature = (node: OrgNode) => JSON.stringify([labelKey(node.codigo), labelKey(node.nombre), node.activa]);
   const repetitions = new Map<string, number>();
   for (const node of nodes) {
     const key = signature(node);
@@ -35,13 +36,13 @@ export function directory(nodes: OrgNode[], managers: Manager[]) {
       return (repetitions.get(signature(node)) ?? 0) > 1 ? node.nombre + " (ID " + node.nodoId + ")" : node.nombre;
     },
     search(query: string) {
-      const term = query.trim().toLocaleLowerCase("es");
+      const term = labelKey(query);
       if (!term) return [];
       const exact: OrgNode[] = [];
       const partial: OrgNode[] = [];
       for (const node of nodes) {
-        const code = node.codigo.toLocaleLowerCase("es");
-        const name = node.nombre.toLocaleLowerCase("es");
+        const code = labelKey(node.codigo);
+        const name = labelKey(node.nombre);
         if (node.nodoId === term || code === term || name === term) exact.push(node);
         else if (code.includes(term) || name.includes(term)) partial.push(node);
       }

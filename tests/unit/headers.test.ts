@@ -129,3 +129,11 @@ it("identifica el cambio de persona incluso si la anterior ya no figura entre la
   expect(comparedLabels("4", name, "4", name)).toEqual([name, name]);
   expect(comparedLabels(null, "Sin asignar", "4", name)).toEqual(["Sin asignar", name]);
 });
+
+it("expone las claves de responsables que se leen igual al colapsar espacios y combinar acentos", () => {
+  const oldName = "Jose\u0301  Mora";
+  expect(comparedLabels("9007199254740993", oldName, "5", "José Mora")).toEqual([
+    oldName + " (ID 9007199254740993)", "José Mora (ID 5)",
+  ]);
+  expect(comparedLabels("1", "José Mora", "5", "Jose Mora")).toEqual(["José Mora", "Jose Mora"]);
+});
