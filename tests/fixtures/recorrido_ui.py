@@ -243,12 +243,27 @@ def parallel_drafts(page, current, upcoming, area):
     page.reload()
     open_form(current)
     expect(combo(page, "Área")).to_have_value(str(area))
+    combo(page, "Área").select_option("")
     combo(page, "Ejercicio fiscal").select_option(str(upcoming["ejercicioId"]))
     combo(page, "Periodo").select_option(str(upcoming["periodoId"]))
     expect(combo(page, "Proyecto")).to_have_value(project)
     expect(combo(page, "Área")).to_have_value("")
+    warnings = []
+
+    def stay(prompt):
+        warnings.append(prompt.message)
+        prompt.dismiss()
+
+    for action in ("Volver a borradores", "Guardar para después", "Guardar borrador"):
+        page.once("dialog", stay)
+        button(page, action).click()
+        expect(combo(page, "Proyecto")).to_have_value(project)
+    if len(warnings) != 3 or any("otro periodo" not in warning for warning in warnings):
+        raise AssertionError("Falta avisar de cambios pendientes en otro periodo")
     combo(page, "Ejercicio fiscal").select_option(str(current["ejercicioId"]))
     combo(page, "Periodo").select_option(str(current["periodoId"]))
+    expect(combo(page, "Área")).to_have_value("")
+    combo(page, "Área").select_option(str(area))
     expect(combo(page, "Área")).to_have_value(str(area))
     expect(combo(page, "Proyecto")).to_have_value("")
     button(page, "Eliminar copia de esta sesión").click()

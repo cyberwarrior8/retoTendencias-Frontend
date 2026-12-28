@@ -94,17 +94,19 @@ type Props = {
   draft: FormDraft;
   fields: Fields | ((form: HTMLFormElement | null) => Fields);
   leave?: () => void;
+  beforeSave?: () => boolean;
   disabled?: boolean;
   hasFile?: boolean;
 };
 
-export function SaveForLater({ draft, fields, leave, disabled, hasFile }: Props) {
+export function SaveForLater({ draft, fields, leave, beforeSave, disabled, hasFile }: Props) {
   const announce = useContext(Announce);
   const saveButton = useRef<HTMLButtonElement>(null);
   const [problem, fail] = useState("");
   const [feedback, report] = useFeedback();
   useEffect(() => { fail(""); }, [draft.save]);
   function pause(event: React.MouseEvent<HTMLButtonElement>) {
+    if (beforeSave && !beforeSave()) return;
     const values = typeof fields === "function" ? fields(event.currentTarget.form) : fields;
     if (!draft.save(values)) {
       fail("No se pudo guardar en esta pestaña. Conservamos el formulario abierto.");

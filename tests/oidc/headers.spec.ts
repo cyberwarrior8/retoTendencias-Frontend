@@ -60,13 +60,49 @@ test.describe("Cabeceras en una base desechable", () => {
     } finally { release(); }
   });
 
+  test("un único borrador al completar un año y un periodo sin copias anteriores", async ({ page }) => {
+    const ui = await open(page);
+    await page.route(options, async route => {
+      const response = await route.fetch();
+      const refs = await response.json();
+      const next = refs.periodos[0].anio + 1;
+      refs.periodos.push({ ejercicioId: 991, periodoId: 992, anio: next, moneda: "DOP",
+        desde: next + "-01-01", hasta: next + "-12-31" });
+      await route.fulfill({ response, json: refs });
+    });
+    const area = ui.select("Área");
+    const year = ui.select("Ejercicio fiscal");
+    const window = ui.select("Periodo");
+    await ui.button("Nuevo requerimiento").click();
+    await expect(year).toHaveValue("");
+    await area.selectOption("15");
+    await ui.button("Guardar para después").click();
+    await ui.button("Nuevo requerimiento").click();
+    await expect(area).toHaveValue("15");
+    await year.selectOption("991");
+    await window.selectOption("992");
+    await window.selectOption("");
+    await window.selectOption("992");
+    await ui.button("Guardar para después").click();
+    await ui.button("Nuevo requerimiento").click();
+    await expect(area).toHaveValue("15");
+    await expect(window).toHaveValue("992");
+    await ui.button("Eliminar copia de esta sesión").click();
+    page.once("dialog", prompt => prompt.accept());
+    await ui.button("Volver a borradores").click();
+    await ui.button("Nuevo requerimiento").click();
+    await expect(area).toHaveValue("");
+    await expect(year).toHaveValue("");
+    await expect(ui.button("Eliminar copia de esta sesión")).toHaveCount(0);
+  });
+
   test("RF-008 · dependencias, validación, recarga y conflicto entre sesiones", async ({ page, browser }, info) => {
     const ui = await open(page);
     await expect(page.getByText("Aún no hay borradores en tu ámbito.")).toBeVisible();
     await page.route(options, async route => {
       const response = await route.fetch();
       const refs = await response.json();
-      // Solo un año puede estar en plazo. Simulamos otro ejercicio para comprobar el cambio de padre.
+      // Simulamos otra ventana simultánea para comprobar el cambio de ejercicio.
       const next = refs.periodos[0].anio + 1;
       refs.periodos.push({ ejercicioId: 991, periodoId: 992, anio: next, moneda: "DOP",
         desde: next + "-01-01", hasta: next + "-12-31" });

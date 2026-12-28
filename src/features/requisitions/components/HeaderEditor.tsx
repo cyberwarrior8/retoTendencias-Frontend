@@ -14,6 +14,8 @@ type Props = {
 };
 type Pending = { request: Attempt; missing?: boolean; saved?: Header };
 
+type Edition = { data: Values; entry: Values; partial?: FormDraft; modified: boolean };
+
 function scope(data: Partial<Values>) {
   return data.periodoId || "ejercicio-" + (data.ejercicioId ?? "");
 }
@@ -39,7 +41,8 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
   });
   const related = useRelatedCopies("cabecera", source?.requerimientoId, source?.revision);
   const active = useFormDraft(["cabecera", source?.requerimientoId, source ? null : scope(draft)], source?.revision);
-  const edits = useRef(new Map<string, Values>());
+  const [edits, remember] = useState(() => new Map<string, Edition>());
+  const [entry, enter] = useState(draft);
   const [partial, move] = useState<FormDraft>();
   // Solo trasladar una copia incompleta al completar un periodo que aún no tiene copia.
   // La papelera siempre quita únicamente el contenido mostrado.
@@ -80,8 +83,11 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
     p.parent === String(pending.request.data.ejercicioId));
   const original = source ? values(source) : initial(options, period);
   const dirty = fields.some(f => original[f] !== draft[f]);
+  const elsewhere = Array.from(edits.values()).some(item => item.modified);
+  const canFinish = () => !elsewhere || window.confirm("Se perderán cambios sin guardar de otro periodo. ¿Quieres continuar?");
   const warning = pending || operation === "write" ? "Falta verificar una operación de cabecera. ¿Quieres salir?" :
-    dirty && fields.some(key => copy.saved?.[key] !== draft[key])
+    elsewhere ? "Se perderán cambios sin guardar de otro periodo. ¿Quieres salir?" :
+    fields.some(key => draft[key] !== (copy.saved ?? original)[key])
       ? "Se perderán los cambios de cabecera sin guardar. ¿Quieres salir?" : null;
   useLayoutEffect(() => {
     warn?.(warning);
@@ -136,7 +142,7 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
       copy.forget();
       partial?.forget();
       move(undefined);
-      edits.current.clear();
+      remember(new Map());
       related.confirmed();
       const latest = await service.detail(receipt.requerimientoId);
       if (BigInt(latest.revision) < BigInt(receipt.revision)) throw new Error("Revisión antigua");
@@ -200,7 +206,7 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
     if (pending || busy || stale || unavailable || related.blocked) return;
     const invalid = validate(refs, draft);
     if (invalid) { report(""); fail(invalid); return; }
-    void save(attempt(refs, draft, source));
+    if (canFinish()) void save(attempt(refs, draft, source));
   }}>
     <div className="toolbar">
       <h2 tabIndex={-1} ref={title}>
@@ -247,12 +253,22 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
           const next = select(draft, field, value, refs);
           const target = scope(next);
           if (!source && target !== scope(draft)) {
-            if (draft.periodoId || active.saved) edits.current.set(scope(draft), draft);
             const saved = read(["cabecera", null, target]);
-            const prior = edits.current.get(target);
-            const assigning = !draft.periodoId && !!next.periodoId && !saved && !prior;
-            move(assigning && active.saved ? active : undefined);
-            setDraft(resume(next, prior ?? saved));
+            const prior = edits.get(target);
+            const assigning = !draft.periodoId && (!draft.ejercicioId || draft.ejercicioId === next.ejercicioId)
+              && !saved && !prior;
+            const base = active.saved ?? (draft.periodoId ? original : entry);
+            const modified = fields.some(key => key !== "ejercicioId" && key !== "periodoId" && draft[key] !== base[key]);
+            const parked = new Map(edits);
+            parked.delete(target);
+            if (draft.periodoId || active.saved || (modified && !assigning))
+              parked.set(scope(draft), { data: draft, entry, partial, modified: modified && !assigning });
+            remember(parked);
+            // Conserva la procedencia al pasar de un borrador sin año a su año y luego al periodo.
+            move(prior?.partial ?? (assigning ? active.saved ? active : partial : undefined));
+            const incoming = resume(next, prior?.data ?? saved);
+            enter(prior?.entry ?? incoming);
+            setDraft(incoming);
           } else setDraft(next);
           fail(undefined);
           report("");
@@ -263,7 +279,7 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
       {source && showDetail && <button type="button" disabled={busy || dirty}
         onClick={() => showDetail(source.requerimientoId)}>Detalle trimestral</button>}
       <button type="button" disabled={busy} onClick={() => reload()}>Actualizar opciones</button>
-      {(!unavailable || dirty || copy.saved) && <SaveForLater draft={copy} fields={draft} disabled={busy} leave={close} />}
+      {(!unavailable || dirty || copy.saved) && <SaveForLater draft={copy} fields={draft} disabled={busy} beforeSave={canFinish} leave={close} />}
       {!unavailable && <button className="primary" disabled={busy || related.blocked || !refs.periodos.length || !refs.departamentos.length}>
         {correction ? "Guardar cabecera" : "Guardar borrador"}
       </button>}
