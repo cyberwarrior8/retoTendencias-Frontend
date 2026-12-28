@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { canWrite, confirmed, headers, readHeader, readOptions } from "../../src/features/requisitions/api/headers";
-import { attempt, initial, merge, problem, select, validate, values } from "../../src/features/requisitions/model/headers";
+import { attempt, choices, initial, merge, problem, select, validate, values } from "../../src/features/requisitions/model/headers";
 import { ApiError, createClient } from "../../src/shared/api/client";
 
 const actor = {
@@ -100,4 +100,13 @@ it("mantiene int64 de la confirmación y consulta la revisión actual por separa
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({ revisionEsperada: row.revision, periodoId: row.periodoId });
   expect(fetch.mock.calls[1][0].pathname).toBe("/api/v1/requerimientos/operaciones/" + edit.data.referenciaOperacion);
   expect(fetch.mock.calls[2][0].pathname).toBe("/api/v1/requerimientos/A-001");
+});
+
+it("distingue responsables del mismo nombre y conserva sus claves al elegir", () => {
+  const options = readOptions({ ...data, responsables: [4, 5].map(responsableId =>
+    ({ responsableId, departamentoId: 11, nombre: "Sandra Mora" })) }, actor);
+  const managers = choices(options, values(row)).responsableId;
+  expect(managers.map(person => [person.id, person.label])).toEqual([
+    ["4", "Sandra Mora (ID 4)"], ["5", "Sandra Mora (ID 5)"],
+  ]);
 });

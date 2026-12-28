@@ -1,5 +1,5 @@
-import { shortKey, titleOf } from "../../../shared/references";
-import { RequestRefs } from "../../../shared/ui/References";
+import { departmentLabels, shortKey, titleOf } from "../../../shared/references";
+import { References, RequestRefs } from "../../../shared/ui/References";
 import type { Differences } from "../model/differences";
 
 function Origin({ label, line }: { label: string; line: Differences["sources"][number]["before"] }) {
@@ -16,6 +16,9 @@ function Origin({ label, line }: { label: string; line: Differences["sources"][n
 
 export function PlanComparison({ comparison }: { comparison: Differences }) {
   const { from, to, groups, sources, criteria } = comparison;
+  const department = departmentLabels(groups.map(row => ({
+    departamentoId: row.clave.departamentoId, departamento: row.departamento,
+  })));
   return <section className="version-diff" aria-label="Diferencias del plan">
     <h3>Versión {from.versionId} → Versión {to.versionId}</h3>
     <div className="version-pair">
@@ -33,10 +36,11 @@ export function PlanComparison({ comparison }: { comparison: Differences }) {
     {!groups.length && !sources.length && <p>Sin diferencias en grupos ni orígenes.</p>}
     {groups.map(row => <article key={row.left + "/" + row.right}>
       <b>Grupo {row.tipo}</b> <b>{row.importeAnterior ?? "Ausente"} → {row.importePosterior ?? "Ausente"} {from.moneda}</b>
-      <p>{row.clave.rubro}, {titleOf(row.departamento, "Departamento " + row.clave.departamentoId)} en T{row.clave.trimestre}
+      <p>{row.clave.rubro}, {department(row.clave.departamentoId)} en T{row.clave.trimestre}
         <small>Unidad {row.clave.codigoUnidad}, auxiliar {row.clave.codigoAuxiliar}, UNSPSC {row.clave.codigoUnspsc}</small></p>
       <small>Grupo anterior {row.left ?? "ausente"}, grupo nuevo {row.right ?? "ausente"}
         {row.cambioProcedencia && ". Cambió la procedencia"}</small>
+      <References values={{ Departamento: row.clave.departamentoId }} />
     </article>)}
     {sources.map(row => {
       const line = (row.before ?? row.after)!;

@@ -24,7 +24,7 @@ export function Hierarchy({ tree, selected, select, history, toggle, disabled }:
         <button aria-current={node === selected ? "location" : undefined}
           onClick={() => select(node)}>
           <small>{labels[node.tipo]} {node.codigo}</small>
-          <strong>{node.nombre}</strong>
+          <strong>{tree.title(node)}</strong>
           {!node.activa && <small>Inactivo</small>}
         </button>
         {branch(node.nodoId)}
@@ -36,10 +36,7 @@ export function Hierarchy({ tree, selected, select, history, toggle, disabled }:
     <h2>Organigrama</h2>
     <form onSubmit={event => {
       event.preventDefault();
-      const term = query.trim().toLocaleLowerCase("es");
-      const byId = tree.byId.get(term);
-      const matches = byId ? [byId] : !term ? [] : tree.nodes.filter(node =>
-        [node.codigo, node.nombre].some(value => value.toLocaleLowerCase("es").includes(term)));
+      const matches = tree.search(query);
       if (matches.length === 1) {
         show(undefined);
         select(matches[0]);
@@ -56,7 +53,7 @@ export function Hierarchy({ tree, selected, select, history, toggle, disabled }:
     </form>
     {results && results.length > 1 && <>
       <p role="status">Hay varias coincidencias. Selecciona el nivel.</p>
-      <ul>{results.map(node => <li key={node.nodoId}>
+      <ul aria-label="Coincidencias">{results.map(node => <li key={node.nodoId}>
         <button onClick={() => { show(undefined); select(node); }}>
           <strong>{node.codigo} - {node.nombre}</strong>
           <small>{node.activa ? "Vigente" : "Inactivo"}, ID {node.nodoId}</small>

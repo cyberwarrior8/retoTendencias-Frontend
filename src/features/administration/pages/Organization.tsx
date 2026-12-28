@@ -1,6 +1,6 @@
 import { References } from "../../../shared/ui/References";
 import { SymbolIcon } from "../../../shared/ui/Symbol";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { Badge, Dialog } from "../../../shared/ui";
 import { organization, type OrgNode } from "../api/organization";
@@ -43,7 +43,7 @@ export function Organization() {
   useEffect(() => {
     if (selected && !selected.activa) setHistory(true);
   }, [selected]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (focus && tree && !editor) {
       detail.current?.focus();
       moveFocus(false);
@@ -56,6 +56,10 @@ export function Organization() {
   }
   function select(node: OrgNode) {
     reset();
+    if (selected === node) {
+      detail.current?.focus();
+      return;
+    }
     setSelection(node.nodoId);
     moveFocus(true);
   }
@@ -167,7 +171,7 @@ function Related({ tree, selected, select }: {
     return nodes.length > 0 && <div className="org-links">
       <h3>{title}</h3>
       {nodes.map(node => <button key={node.nodoId} className="link" onClick={() => select(node)}>
-        {node.codigo} - {node.nombre} <small>{node.activa ? "Vigente" : "Inactivo"}</small>
+        {node.codigo} - {tree.title(node)} <small>{node.activa ? "Vigente" : "Inactivo"}</small>
       </button>)}
     </div>;
   }
