@@ -54,9 +54,11 @@ for (const [account, password, entry] of [
   ["planificador-a", "USER_A", "B"], ["planificador-a", "USER_A", "plataforma"], ["plataforma", "PLATFORM", "A"],
 ]) {
   test("deniega " + account + " en " + entry, async ({ page }) => {
-    await page.goto("/#inicio");
+    await page.goto(entry === "plataforma" ? "/plataforma#inicio" : "/institucion#inicio");
     await authenticate(page, account, password, "Iniciar sesión", entry);
     await expect(page.locator("h1")).toHaveText("Acceso denegado");
+    await expect(page.locator("main a")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Usar otra cuenta" })).toBeVisible();
     await expect(page.locator("header")).toHaveCount(0);
     await expect(page.getByRole("navigation")).toHaveCount(0);
     await page.reload();
@@ -70,6 +72,8 @@ test("reflujo, contraste y navegación por teclado en ambas entradas", async ({ 
   for (const path of ["/plataforma", "/institucion"]) {
     await page.goto(path);
     await expect(page.locator("main[data-portal]")).toHaveAttribute("data-entry", path === "/plataforma" ? "platform" : "institution");
+    await expect(page.locator("main a:not(#restart)")).toHaveCount(0);
+    expect(new URL(page.url()).searchParams.has("pacc_destino")).toBe(false);
     const company = page.getByLabel("Institución", { exact: true });
     await expect(company).toHaveCount(path === "/plataforma" ? 0 : 1);
     await page.locator("#kc-form-login").waitFor();
@@ -93,6 +97,18 @@ test("reflujo, contraste y navegación por teclado en ambas entradas", async ({ 
       const report = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
       expect(report.violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
     }
+  }
+});
+
+test("cada URL mantiene su acceso sin ofrecer el otro portal", async ({ page }) => {
+  for (const path of ["/", "/institucion", "/institucion/", "/plataforma", "/plataforma/"]) {
+    const platform = path.startsWith("/plataforma");
+    await page.goto(path + "#inicio");
+    await expect(page.locator("main[data-portal]")).toHaveAttribute("data-entry", platform ? "platform" : "institution");
+    await expect(page.locator("#institution")).toHaveCount(platform ? 0 : 1);
+    await expect(page.locator("main a:not(#restart)")).toHaveCount(0);
+    await expect(page.locator(".access-scene")).toHaveCSS("background-image",
+      platform ? /platform\.svg/ : /institution\.svg/);
   }
 });
 
@@ -278,6 +294,7 @@ test("tema por cuenta, actualización del sistema y regreso desde ambas entradas
   await page.getByRole("button", { name: "Cambiar cuenta" }).click();
   await expect(page.locator("#kc-form-login")).toBeVisible();
   await expect(root).toHaveCSS("color-scheme", "dark");
+  await page.goto("/plataforma#inicio");
   await access(page, "plataforma", "PLATFORM");
   await expect(picker).toHaveValue("light");
   await expect(root).toHaveCSS("color-scheme", "light");
@@ -285,9 +302,11 @@ test("tema por cuenta, actualización del sistema y regreso desde ambas entradas
   await page.getByRole("button", { name: "Cambiar cuenta" }).click();
   await expect(page.locator('main[data-entry="platform"]')).toBeVisible();
   await expect(root).toHaveCSS("color-scheme", "dark");
-  await page.getByRole("link", { name: "Acceso institucional" }).click();
+  await expect(page.locator("main a:not(#restart)")).toHaveCount(0);
+  await page.goto("/institucion/#inicio");
   await expect(page.locator("#institution")).toBeVisible();
   await expect(root).toHaveCSS("color-scheme", "dark");
+  await page.goto("/plataforma#inicio");
   await access(page, "plataforma", "PLATFORM");
   await expect(picker).toHaveValue("light");
   await picker.selectOption("system");
@@ -304,6 +323,7 @@ test("tema por cuenta, actualización del sistema y regreso desde ambas entradas
   await expect(root).toHaveCSS("color-scheme", "dark");
   await page.emulateMedia({ colorScheme: "light" });
   await expect(root).toHaveCSS("color-scheme", "light");
+  await page.goto("/institucion#inicio");
   await access(page, "admin-a", "ADMIN_A");
   await expect(picker).toHaveValue("dark");
   await picker.selectOption("light");

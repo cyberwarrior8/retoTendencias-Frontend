@@ -162,7 +162,7 @@ export function SessionProvider({ manager, base }: Props) {
         await manager.signinRedirect({
           state: { entry: platform ? reference : "seleccion." + reference, target },
           prompt: "login", redirectMethod: "replace",
-          extraQueryParams: { pacc_entrada: reference, pacc_destino: target, pacc_tema: readTheme(themeKey) },
+          extraQueryParams: { pacc_entrada: reference, pacc_tema: readTheme(themeKey) },
         });
       }
     } catch {

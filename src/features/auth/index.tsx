@@ -44,10 +44,6 @@ export function Access({ status, login, retry }: {
               {status === "failed" && <button type="button" onClick={retry}>Reintentar</button>}
             </div>
           )}
-          {status !== "loading" && <a className="entry-switch" href={(platform ? "/institucion" : "/plataforma") + location.hash}>
-            <SymbolIcon name={platform ? "bank" : "shield"} />
-            {platform ? "Acceso institucional" : "Acceso de plataforma"}
-          </a>}
         </div>
       </section>
     </main>

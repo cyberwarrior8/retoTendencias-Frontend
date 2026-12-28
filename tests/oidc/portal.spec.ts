@@ -27,7 +27,7 @@ const accounts = reports ? [
 for (const { user, key, expected } of accounts) {
   test("El portal conserva las acciones y el contexto de " + user, async ({ page }) => {
     test.setTimeout(120_000);
-    await page.goto("/");
+    await page.goto(user === "plataforma" ? "/plataforma" : "/");
     await access(page, user, key);
     await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("system");
     const menu = page.getByRole("navigation", { name: "Principal" });
@@ -123,7 +123,7 @@ if (!reports) {
     { user: "planificador-a", key: "USER_A", forms: [["requerimientos", "Nuevo requerimiento"]] },
   ]) {
     test("Los formularios de " + user + " admiten texto ampliado y teclado", async ({ page }) => {
-      await page.goto("/");
+      await page.goto(user === "plataforma" ? "/plataforma" : "/");
       await access(page, user, key);
       await page.getByRole("combobox", { name: "Tema", exact: true }).selectOption("system");
       for (const [id, action] of forms) {
