@@ -18,7 +18,7 @@ test("RF-001 · alta, edición, logo, conflictos y estado confirmado", async ({ 
   const name = "Unidad de Compras de Ensayo";
   const row = page.getByRole("article").filter({ hasText: key });
   const save = page.getByRole("button", { name: "Guardar cambios" });
-  await page.goto("/#instituciones");
+  await page.goto("/plataforma#instituciones");
   await access(page, "plataforma", "PLATFORM");
   await page.getByRole("button", { name: "Nueva institución" }).click();
   await page.getByLabel("Código").fill(key);
@@ -132,7 +132,7 @@ test("RF-001 · modificar el nombre conserva las cifras de los parámetros anida
   const input = '{"umbral":1e400,"tasas":[1e-400],"detalle":{"precio":99999999999999.99,"id":9007199254740993}}';
   const row = page.getByRole("article").filter({ hasText: code });
   const submit = page.getByRole("button", { name: "Guardar cambios" });
-  await page.goto("/#instituciones");
+  await page.goto("/plataforma#instituciones");
   await access(page, "plataforma", "PLATFORM");
   await page.getByRole("button", { name: "Nueva institución" }).click();
   await page.getByLabel("Código").fill(code);

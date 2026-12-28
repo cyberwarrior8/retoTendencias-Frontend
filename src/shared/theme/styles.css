@@ -237,7 +237,7 @@ button:hover:enabled, nav a:hover, .layout button:hover:enabled {
   background: var(--tint);
   color: var(--accent);
 }
-button:active:enabled, .modules a:active, .entry-switch:active, summary:active {
+button:active:enabled, .modules a:active, summary:active {
   opacity: .75;
 }
 .primary, .primary:hover:enabled, .layout button.primary:enabled {

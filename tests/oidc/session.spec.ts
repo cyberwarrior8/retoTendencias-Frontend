@@ -29,7 +29,7 @@ test("PKCE, retorno, navegación protegida, recarga y salida", async ({ page }) 
 
 test("BE-01-02 · el registro de plataforma no da acceso a módulos institucionales", async ({ page }) => {
   test.skip(!process.env.PLATFORM, "Requiere BE-01-02 y la cuenta de plataforma");
-  await page.goto("/#instituciones");
+  await page.goto("/plataforma#instituciones");
   await access(page, "plataforma", "PLATFORM");
   await expect(page.locator("header")).toContainText("Plataforma PACC");
   await expect(page.locator("h1")).toHaveText("Instituciones");
@@ -85,6 +85,7 @@ test("ESC-005 · una ruta directa con sesión caducada requiere nuevo acceso", a
   await page.clock.setFixedTime(new Date(Date.now() + 86_400_000));
   await page.reload();
   await expect(page.locator("h1")).toHaveText("Sesión vencida");
+  await expect(page.locator("main a")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Iniciar sesión" })).toBeVisible();
   await expect(page.locator("nav")).toHaveCount(0);
 });
@@ -113,6 +114,7 @@ for (const cause of ["red", "503"]) {
     { times: 1 });
     await authenticate(page, "planificador-b", "USER_B");
     await expect(page.locator("h1")).toHaveText("No se pudo verificar el acceso");
+    await expect(page.locator("main a")).toHaveCount(0);
     await expect(page.locator("nav")).toHaveCount(0);
     await page.getByRole("button", { name: "Reintentar" }).click();
     await expect(page.locator("h1")).toHaveText("Correcciones");
@@ -126,6 +128,7 @@ test("una lectura interrumpida oculta los datos hasta revalidar la sesión", asy
   await page.route("**/api/v1/sesion", route => route.abort(), { times: 1 });
   await page.getByText("Actualizar acceso").click();
   await expect(page.locator("h1")).toHaveText("No se pudo verificar el acceso");
+  await expect(page.locator("main a")).toHaveCount(0);
   await expect(page.locator("header")).toHaveCount(0);
   await page.getByRole("button", { name: "Reintentar" }).click();
   await expect(page.locator("h1")).toHaveText("Mis requerimientos");
@@ -141,6 +144,7 @@ test("rechaza un retorno sin estado y ofrece una recuperación accesible", async
   await access(page, "planificador-a", "USER_A");
   await page.goto("/callback?state=desconocido");
   await expect(page.locator("h1")).toHaveText("No se pudo verificar el acceso");
+  await expect(page.locator("main a")).toHaveCount(0);
   expect(new URL(page.url()).search).toBe("");
   await page.setViewportSize({ width: 320, height: 720 });
   await expect(page.getByRole("button", { name: "Iniciar sesión" })).toBeVisible();

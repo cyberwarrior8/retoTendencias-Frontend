@@ -12,9 +12,7 @@ export async function authenticate(page: Page, user: string, key: string, action
   if (await resume.isVisible()) await resume.click();
   await passwordField.waitFor();
   const platform = entry === "plataforma";
-  if (platform !== (await page.locator("main").getAttribute("data-entry") === "platform")) {
-    await page.getByRole("link", { name: platform ? "Acceso de plataforma" : "Acceso institucional" }).click();
-  }
+  await expect(page.locator("main a:not(#restart)")).toHaveCount(0);
   await expect(page.locator("main[data-portal]")).toHaveAttribute("data-entry", platform ? "platform" : "institution");
   expect(page.url().startsWith(authority + "/")).toBe(true);
   const restart = page.getByRole("link", { name: "Usar otra cuenta" });
