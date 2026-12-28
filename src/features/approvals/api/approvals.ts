@@ -2,7 +2,7 @@ import { type ApiClient } from "../../../shared/api/client";
 import { numberLiteral, parseExact } from "../../../shared/api/contract/numbers";
 import { id } from "../../../shared/api/contract/id";
 import type { components } from "../../../shared/api/contract/openapi";
-import { readSession, type Session } from "../../../shared/api/contract/session";
+import { readSession, sameAccess, type Session } from "../../../shared/api/contract/session";
 import { readDetail, readHistory } from "../../requisitions";
 import { allowed, locationIssue, rules, stage, validateReason, type Command } from "../model/decisions";
 
@@ -71,10 +71,7 @@ export function approvals(api: ApiClient, session: Session, signal: AbortSignal)
   return {
     async verify() {
       const latest = await api("sesion", value => readSession(value, session.sujeto), options());
-      return latest.tenantId === session.tenantId && latest.departamentoId === session.departamentoId &&
-        latest.rol === session.rol && latest.institucion === session.institucion &&
-        latest.permisos.length === session.permisos.length &&
-        latest.permisos.every(permission => session.permisos.includes(permission));
+      return sameAccess(session, latest);
     },
     queue() {
       const queue = stage(session);

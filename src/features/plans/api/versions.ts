@@ -1,7 +1,7 @@
 import { ApiError, type ApiClient } from "../../../shared/api/client";
 import { parseExact } from "../../../shared/api/contract/numbers";
 import type { components } from "../../../shared/api/contract/openapi";
-import { readSession, type Session } from "../../../shared/api/contract/session";
+import { readSession, sameAccess, type Session } from "../../../shared/api/contract/session";
 import { readSnapshot, type Snapshot } from "./consolidation";
 import { key, requireValue, stamp, text, uuid } from "./values";
 import { readDifferences } from "../model/differences";
@@ -69,9 +69,7 @@ export function versions(api: ApiClient, session: Session, signal: AbortSignal) 
   return {
     async verify() {
       const now = await api("sesion", v => readSession(v, session.sujeto), options());
-      return canRead(now) && now.tenantId === session.tenantId && now.institucion === session.institucion &&
-        now.rol === session.rol && session.permisos.length === now.permisos.length &&
-        now.permisos.every(p => session.permisos.includes(p));
+      return canRead(now) && sameAccess(session, now);
     },
     periods: () => api("planes/periodos", data => readPeriods(data, session.tenantId), options()),
     history,

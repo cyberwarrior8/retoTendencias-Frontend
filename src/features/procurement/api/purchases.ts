@@ -1,6 +1,6 @@
 import { ApiError, type ApiClient } from "../../../shared/api/client";
 import { parseExact } from "../../../shared/api/contract/numbers";
-import { readSession, type Session } from "../../../shared/api/contract/session";
+import { readSession, sameAccess, type Session } from "../../../shared/api/contract/session";
 import { canConsult, canStart, check, consistent, lineId, matches, readLines, readMethods, readPurchase, readRecord,
   readRecords, sameLine, type Intent, type PurchaseRecord, type Workspace } from "../model/purchases";
 
@@ -13,8 +13,7 @@ export function purchases(api: ApiClient, session: Session, lifetime: AbortSigna
   return {
     async verify() {
       const now = await api("sesion", v => readSession(v, session.sujeto), options());
-      return canConsult(now) && now.tenantId === session.tenantId && now.institucion === session.institucion &&
-        now.permisos.every(p => session.permisos.includes(p)) && session.permisos.every(p => now.permisos.includes(p));
+      return canConsult(now) && sameAccess(session, now);
     },
     async load(): Promise<Workspace> {
       check(canConsult(session));

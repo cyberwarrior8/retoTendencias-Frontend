@@ -2,7 +2,7 @@ import { ApiError, type ApiClient } from "../../../shared/api/client";
 import { id } from "../../../shared/api/contract/id";
 import { numberLiteral, parseExact } from "../../../shared/api/contract/numbers";
 import type { components } from "../../../shared/api/contract/openapi";
-import { readSession, type Session } from "../../../shared/api/contract/session";
+import { readSession, sameAccess, type Session } from "../../../shared/api/contract/session";
 import { initial, instant, query, type FilterKey, type Filters, type Issue } from "../model/filters";
 import { snapshot, type Snapshot } from "../model/visibility";
 
@@ -57,9 +57,7 @@ export function audit(api: ApiClient, session: Session, lifetime: AbortSignal) {
     async verify() {
       if (!auditor(session)) return false;
       const current = await api("sesion", value => readSession(value, session.sujeto), options());
-      return auditor(current) && current.tenantId === session.tenantId && current.institucion === session.institucion &&
-        current.permisos.length === session.permisos.length &&
-        current.permisos.every(permission => session.permisos.includes(permission));
+      return auditor(current) && sameAccess(session, current);
     },
     list(filters: Filters, preceding?: Page) {
       if (!auditor(session) || preceding && !preceding.next) invalid();
