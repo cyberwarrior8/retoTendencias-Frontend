@@ -60,7 +60,9 @@ test.describe("FE-06-01 · CU-050", () => {
     const search = page.getByRole("searchbox");
     const free = line(page);
     await expect(free.locator("strong").first()).toContainText(/D\d - Departamento A\d/);
-    await search.fill("Departamento A");
+    await search.fill("Departamento no registrado");
+    await expect(page.getByText("Sin coincidencias.")).toBeVisible();
+    await search.fill("  departamento    A ");
     await expect(free).toBeVisible();
     await free.locator(".support-refs summary").press("Enter");
     await expect(free.getByRole("button", { name: "Copiar Grupo" })).toBeVisible();
