@@ -34,7 +34,7 @@ const Purchases = lazy(() => import("../../features/procurement")
   .then(module => ({ default: module.Purchases }))
   .catch(() => ({ default: () => <p role="alert">No se pudo cargar Compras. Vuelve a cargar el portal.</p> })));
 
-// Los formularios de catálogo usan los valores iniciales nativos.
+// El catálogo compara con la copia existente o, si se eliminó, con la versión del servidor.
 // Solo los cambios de un registro cuentan, nunca las búsquedas o los filtros.
 function changesInRecord() {
   return Array.from(document.querySelectorAll<HTMLFormElement>("#contenido form[data-editable-record]"))
@@ -45,7 +45,7 @@ function changesInRecord() {
         return field.value !== initial && (!field.hasAttribute("data-initial") || field.value !== "");
       }
       return (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) &&
-        field.value !== field.defaultValue.replace(/\r\n?/g, "\n");
+        field.value !== (field.dataset.initial ?? field.defaultValue).replace(/\r\n?/g, "\n");
     }));
 }
 
