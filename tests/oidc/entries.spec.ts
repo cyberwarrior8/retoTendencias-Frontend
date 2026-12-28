@@ -111,6 +111,11 @@ for (const [account, password, entry] of [
     await page.goto(entry === "plataforma" ? "/plataforma#inicio" : "/institucion#inicio");
     await authenticate(page, account, password, "Iniciar sesión", entry);
     await expect(page.locator("h1")).toHaveText("Acceso denegado");
+    await page.setViewportSize({ width: 834, height: 768 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    await expect(page.locator(".access-scene p")).toBeHidden();
+    await expect(page.locator(".access-scene .brand")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Acceso denegado" })).toBeVisible();
     await brand(page, true);
     await expect(page.locator("main a")).toHaveCount(0);
     await expect(page.getByRole("button", { name: entry === "plataforma" ? "Volver al acceso" : "Usar otra cuenta" })).toBeVisible();
