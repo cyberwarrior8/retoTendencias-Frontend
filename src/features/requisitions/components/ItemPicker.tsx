@@ -1,7 +1,7 @@
 import { SaveQuery, useFormDraft } from "../../../shared/ui/FormDraft";
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../../shared/ui";
-import type { CatalogItem } from "../../catalog";
+import { catalogTerm, termError, type CatalogItem } from "../../catalog";
 import type { Details } from "../api/lines";
 
 type Props = {
@@ -13,37 +13,35 @@ type Props = {
 export function ItemPicker({ service, verify, close, currency, choose }: Props) {
   const copy = useFormDraft(["consulta", "insumos", currency]);
   const [text, input] = useState(copy.saved?.texto ?? "");
-  const [query, search] = useState(() => ({
-    text: [...text].length <= 200 && !/\p{Cc}/u.test(text) ? text.trim() : "", page: 1,
-  }));
+  const [query, search] = useState(() => ({ text: catalogTerm(text), page: 1 }));
   const [data, display] = useState<Awaited<ReturnType<Details["catalog"]>>>();
   const field = useRef<HTMLInputElement>(null);
-  const [problem, explain] = useState("");
+  const [problem, explain] = useState(query.text === null ? termError : "");
   const [error, fail] = useState(false);
   useEffect(() => {
+    if (query.text === null) return;
+    const term = query.text;
     const request = new AbortController();
     async function load() {
       if (!await verify() || request.signal.aborted) return;
-      const result = await service.catalog(query.text, query.page, request.signal);
+      const result = await service.catalog(term, query.page, request.signal);
       if (!request.signal.aborted) display(result);
     }
     load().catch(() => { if (!request.signal.aborted) fail(true); });
     return () => request.abort();
   }, [query, service, verify]);
 
-  function find(page: number, text = query.text) {
-    if ([...text].length > 200 || /\p{Cc}/u.test(text)) {
-      explain("Usa hasta 200 caracteres sin caracteres de control.");
-      field.current?.focus();
-      return;
-    }
+  function find(page: number, value = query.text ?? "") {
+    const term = catalogTerm(value);
     display(undefined);
     fail(false);
-    search({ page, text });
+    explain(term === null ? termError : "");
+    search({ page, text: term });
+    if (term === null) field.current?.focus();
   }
 
   return <Dialog title="Insumos vigentes" close={close}>
-    <form onSubmit={e => { e.preventDefault(); find(1, text.trim()); }}>
+    <form onSubmit={e => { e.preventDefault(); find(1, text); }}>
       <label>Nombre o código
         <input ref={field} placeholder="Ej. papel A4 o INS-0002" aria-invalid={!!problem} value={text}
           aria-describedby={problem ? "item-search-error item-search-hint" : "item-search-hint"}
@@ -57,7 +55,7 @@ export function ItemPicker({ service, verify, close, currency, choose }: Props) 
         <button className="primary">Buscar</button>
       </div>
     </form>
-    {problem ? null : error ? <p role="alert" className="error">No se pudo consultar el catálogo. Vuelve a buscar.</p> :
+    {query.text === null ? null : error ? <p role="alert" className="error">No se pudo consultar el catálogo. Vuelve a buscar.</p> :
       !data ? <p role="status">Consultando…</p> : <>
         <p role="status">{data.total === "1" ? "1 resultado" : data.total + " resultados"}. Página {query.page} al {data.fecha}</p>
         {data.moneda !== currency && <p role="status">{data.moneda ? "El catálogo está en " + data.moneda : "La moneda de referencia no está disponible"}. Indica el precio en {currency} para este ejercicio. No hay conversión automática.</p>}

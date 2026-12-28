@@ -239,7 +239,10 @@ test("el periodo coincide con el calendario y la elegibilidad prevalece al cambi
   const text = "01/02/" + fiscal + " – 27/02/" + fiscal;
   await expect(period.locator("option:checked")).toHaveText(text + " (Suspendido)");
   await page.getByRole("button", { name: "Guardar periodo de consolidación para después" }).click();
+  await page.route("**/api/v1/periodos?ejercicioId=" + actual.ejercicioId, route => route.abort(), { times: 1 });
   await page.reload();
+  await expect(page.getByRole("alert")).toContainText("No se pudo consultar el periodo");
+  await page.getByRole("button", { name: "Actualizar elegibilidad" }).click();
   await expect(period.locator("option:checked")).toHaveText(text + " (Suspendido)");
   await expect(generate).toBeDisabled();
   await page.getByRole("button", { name: "Eliminar la copia de periodo de consolidación" }).click();

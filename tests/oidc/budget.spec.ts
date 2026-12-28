@@ -138,6 +138,32 @@ test("cambio de filtro descarta saldos anteriores, errores y respuestas tardías
   await expect(row("Departamento")).toContainText("Sin techo configurado");
 });
 
+test("al desaparecer el departamento guardado no se consultan los saldos de otro", async ({ page }) => {
+  test.skip(!demo, "Requiere los datos sintéticos de FE-03-03");
+  const { row, field } = await open(page);
+  await field("Departamento").selectOption("12");
+  await expect(row("Departamento")).toContainText("Techo en cero");
+  await page.getByRole("button", { name: "Guardar ámbito presupuestario para después" }).click();
+  await page.route("**/api/v1/presupuesto", async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.departamentos = data.departamentos.filter((d: { departamentoId: number }) => d.departamentoId !== 12);
+    await route.fulfill({ response, json: data });
+  });
+  const queries: string[] = [];
+  page.on("request", request => {
+    if (request.url().includes("/disponibilidad?")) queries.push(request.url());
+  });
+  await page.reload();
+  await expect(field("Departamento")).toHaveValue("");
+  await expect(field("Departamento").locator("option:checked")).toHaveText("Elige un departamento disponible");
+  await page.getByRole("button", { name: "Eliminar la copia de ámbito presupuestario" }).click();
+  await expect(row("Departamento")).toHaveCount(0);
+  expect(queries).toEqual([]);
+  await field("Departamento").selectOption("11");
+  await expect(row("Departamento")).toContainText("DOP 140.00");
+});
+
 test("GAP-02 · ocho dimensiones, sustitución y clasificación con auxiliar", async ({ page }) => {
   test.skip(demo || !process.env.PACC_GESTION, "Usar tests/fixtures/presupuesto.py");
   await open(page);

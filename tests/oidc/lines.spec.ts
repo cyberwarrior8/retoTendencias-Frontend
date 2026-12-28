@@ -53,6 +53,21 @@ async function add(page: Page, code = "PAPEL") {
     await expect(search).toBeFocused();
     await expect(search).toHaveAccessibleDescription(/200 caracteres.*INS-0002/);
     await expect(search).toHaveAttribute("aria-invalid", "true");
+    const picker = page.getByRole("dialog");
+    const save = button(page, "Guardar búsqueda de insumos para después");
+    await save.click();
+    await picker.getByRole("button", { name: "Cancelar", exact: true }).click();
+    await button(page, "Agregar línea").click();
+    await expect(search).toHaveValue("x".repeat(201));
+    await expect(search).toHaveAttribute("aria-invalid", "true");
+    await expect(picker.locator(".line-choice")).toHaveCount(0);
+    await search.fill(" " + "x".repeat(200));
+    await save.click();
+    await picker.getByRole("button", { name: "Cancelar", exact: true }).click();
+    const request = page.waitForRequest(r => r.url().includes("/catalogo/insumos?"));
+    await button(page, "Agregar línea").click();
+    expect(new URL((await request).url()).searchParams.get("texto")).toBe("x".repeat(200));
+    await button(page, "Eliminar la copia de búsqueda de insumos").click();
   }
   await search.fill(code);
   await expect(search).toHaveAttribute("aria-invalid", "false");

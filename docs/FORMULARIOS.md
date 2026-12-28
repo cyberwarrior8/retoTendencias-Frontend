@@ -29,6 +29,8 @@ En una orden, el primer contrato o la primera recepción directa fija la ruta de
 
 En búsquedas y filtros se usa el marcador junto al control. La papelera aparece cuando los criterios coinciden con la copia. Guarda únicamente campos de consulta, sin resultados ni descargas. El panel y el reporte permiten completar un corte parcial antes de aplicar los filtros. Una consulta confirmada del reporte mantiene su propia selección de navegación.
 
+Las búsquedas del catálogo y del selector de insumos quitan los espacios exteriores y validan el texto antes de consultar. Un criterio inválido sigue disponible para corregirlo, sin resultados seleccionables. Si el departamento guardado deja de estar disponible, se debe elegir otro antes de consultar sus saldos. Tras un error de calendario, el reintento conserva el periodo solicitado.
+
 ## Comprobación
 
 Las pruebas unitarias de `forms.test.ts` cubren aislamiento, revisión, datos dañados, falta de espacio y borrado. Los recorridos de `entries`, `institutions`, `users`, `organization` y `periods` comprueban formularios incompletos, recuperación al abrir, recarga, rechazo, confirmación y cierre. Las pruebas de catálogo, clasificadores y techos verifican que cada formulario recupera sus propias opciones e importes. En requerimientos se restaura incluso una cifra sin terminar y se vuelven a calcular los totales. Ninguna decisión ni confirmación se emite al abrir el formulario. En Compras se comprueba la modalidad y se retoman importes, cantidades y fechas. Se excluyen archivos y operaciones pendientes de conciliación. Se emplean cuentas sintéticas y datos desechables.

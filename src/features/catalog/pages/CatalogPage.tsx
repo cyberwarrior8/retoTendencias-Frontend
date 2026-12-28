@@ -3,7 +3,7 @@ import { SymbolIcon } from "../../../shared/ui/Symbol";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { ApiError } from "../../../shared/api/client";
-import { catalogService, rejection, type Query, type References, type Request, type Result } from "../api/catalog";
+import { catalogTerm, termError, catalogService, rejection, type Query, type References, type Request, type Result } from "../api/catalog";
 import { ReferencesEditor, referenceLinks, type Kind } from "../components/References";
 import { Editor, type Mode } from "../components/Editor";
 import "./catalog.css";
@@ -32,9 +32,9 @@ export function CatalogPage() {
   const [query, search] = useState<Query>(() => {
     const saved = filters.saved;
     if (!saved || !["vigentes", "historial"].includes(saved.vista) ||
-      !["", "ACTIVO", "INACTIVO"].includes(saved.estado) || saved.texto?.length > 200 ||
+      !["", "ACTIVO", "INACTIVO"].includes(saved.estado) ||
       saved.fecha && !/^\d{4}-\d{2}-\d{2}$/.test(saved.fecha)) return initial;
-    return { pagina: 1, texto: saved.texto ?? "", fecha: saved.fecha ?? "", estado: saved.estado,
+    return { pagina: 1, texto: catalogTerm(saved.texto ?? "") ?? saved.texto, fecha: saved.fecha ?? "", estado: saved.estado,
       vista: saved.vista === "historial" ? "historial" : "vigentes" };
   });
   const [criteria, fill] = useState(query);
@@ -53,6 +53,7 @@ export function CatalogPage() {
 
   useEffect(() => () => lifetime.abort(), [lifetime]);
   useEffect(() => {
+    if (catalogTerm(query.texto) === null) return;
     let active = true;
     service.load(query).then(snapshot => { if (active) populate(snapshot); })
       .catch(() => { if (active) fail(true); });
@@ -96,6 +97,32 @@ export function CatalogPage() {
       region.current?.focus();
     }
   }
+  const term = catalogTerm(criteria.texto);
+  const filterForm = <form className="catalog-filters" onSubmit={event => {
+      event.preventDefault();
+      refresh({ ...criteria, texto: term ?? criteria.texto, pagina: 1 });
+    }}>
+      <label>Buscar por código o nombre<input name="texto" type="search" value={criteria.texto} maxLength={200}
+        aria-invalid={term === null} aria-describedby={term === null ? "catalog-term-error" : undefined}
+        onChange={event => fill({ ...criteria, texto: event.target.value })} /></label>
+      {term === null && <small role="alert" className="error" id="catalog-term-error">{termError}</small>}
+      <label>Vista<select name="vista" value={criteria.vista}
+        onChange={event => fill({ ...criteria, vista: event.target.value === "historial" ? "historial" : "vigentes" })}>
+        <option value="vigentes">Vigentes</option><option value="historial">Historial</option>
+      </select></label>
+      <label>Fecha de consulta<input name="fecha" type="date" max="9999-12-31" value={criteria.fecha}
+        onChange={event => fill({ ...criteria, fecha: event.target.value })} /></label>
+      <label>Filtrar por estado<select name="estado" value={criteria.estado}
+        onChange={event => fill({ ...criteria, estado: event.target.value })}>
+        <option value="">Todos</option><option value="ACTIVO">Activo</option><option value="INACTIVO">Inactivo</option>
+      </select></label>
+      <div className="actions">
+        <button><SymbolIcon name="search" />Buscar</button>
+        <SaveQuery name="filtros del catálogo" draft={filters}
+          fields={{ texto: term ?? criteria.texto, fecha: criteria.fecha, vista: criteria.vista, estado: criteria.estado }} />
+        <button type="button" className="link" onClick={() => refresh(initial)}>Limpiar filtros</button>
+      </div>
+    </form>;
   const page = data?.page;
   const refs = data?.refs;
   return <section ref={region} tabIndex={-1} className="surface catalog" aria-label={manage ? "Referencias del catálogo" : "Insumos"}>
@@ -107,10 +134,10 @@ export function CatalogPage() {
         <ul>{result.filas.map(row => <li key={row.fila}>Fila {row.fila} con código {row.codigo}. Revisión {row.revision}</li>)}</ul>
       </details>
     </div>}
-    {editable && manage ? <ReferencesEditor initialKind={manage} close={() => { administer(undefined); refresh(query); }} /> : failure ? <>
+    {editable && manage ? <ReferencesEditor initialKind={manage} close={() => { administer(undefined); refresh(query); }} /> : catalogTerm(query.texto) === null ? filterForm : failure ? <>
       <p role="alert">No se pudo consultar el catálogo. Revisa la conexión o los filtros.</p>
       <button onClick={() => { fail(false); search({ ...query }); }}>Reintentar consulta</button>
-      <button onClick={() => refresh(initial)}>Limpiar filtros</button>
+      {filterForm}
     </> : !page || !refs ? <p role="status">Consultando catálogo…</p> : mode ? <>
       {issue && <div role="alert">
         <p className="error">{issue.message}</p>
@@ -144,29 +171,7 @@ export function CatalogPage() {
             {name}<SymbolIcon name="arrow" />
           </button>)}</div>
       </section>}
-      <form className="catalog-filters" onSubmit={event => {
-        event.preventDefault();
-        refresh({ ...criteria, texto: criteria.texto.trim(), pagina: 1 });
-      }}>
-        <label>Buscar por código o nombre<input name="texto" type="search" value={criteria.texto} maxLength={200}
-          onChange={event => fill({ ...criteria, texto: event.target.value })} /></label>
-        <label>Vista<select name="vista" value={criteria.vista}
-          onChange={event => fill({ ...criteria, vista: event.target.value === "historial" ? "historial" : "vigentes" })}>
-          <option value="vigentes">Vigentes</option><option value="historial">Historial</option>
-        </select></label>
-        <label>Fecha de consulta<input name="fecha" type="date" max="9999-12-31" value={criteria.fecha}
-          onChange={event => fill({ ...criteria, fecha: event.target.value })} /></label>
-        <label>Filtrar por estado<select name="estado" value={criteria.estado}
-          onChange={event => fill({ ...criteria, estado: event.target.value })}>
-          <option value="">Todos</option><option value="ACTIVO">Activo</option><option value="INACTIVO">Inactivo</option>
-        </select></label>
-        <div className="actions">
-          <button><SymbolIcon name="search" />Buscar</button>
-          <SaveQuery name="filtros del catálogo" draft={filters}
-            fields={{ texto: criteria.texto, fecha: criteria.fecha, vista: criteria.vista, estado: criteria.estado }} />
-          <button type="button" className="link" onClick={() => refresh(initial)}>Limpiar filtros</button>
-        </div>
-      </form>
+      {filterForm}
       <p role="status">{page.total} {page.total === "1" ? "resultado" : "resultados"}. Vigencia al {page.fecha}
         {query.vista === "historial" && ". Incluye revisiones históricas y futuras."}</p>
       {!page.items.length && <p>No hay insumos con estos filtros. Prueba otra fecha o consulta el historial.</p>}

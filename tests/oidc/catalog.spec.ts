@@ -34,8 +34,15 @@ test("catálogo institucional de solo lectura en móvil", async ({ page }, info)
   await expect(button("Editar INS-0001")).toHaveCount(0);
   await inspect(page, info, "consulta");
   const query = page.getByLabel("Buscar por código o nombre");
-  await query.fill("INS-0001");
-  await button("Guardar filtros del catálogo para después").click();
+  const save = button("Guardar filtros del catálogo para después");
+  await query.fill("INS-\t0001");
+  await save.click();
+  await page.reload();
+  await expect(query).toHaveValue("INS-\t0001");
+  await expect(query).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("30.00 DOP")).toHaveCount(0);
+  await query.fill("\tINS-0001\t");
+  await save.click();
   await page.reload();
   await expect(query).toHaveValue("INS-0001");
   await expect(page.getByText("30.00 DOP")).toBeVisible();

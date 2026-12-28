@@ -29,6 +29,7 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
   const [periods, setPeriods] = useState<Period[]>([]);
   const [period, setPeriod] = useState("");
   const [afterCut, setAfterCut] = useState<"initial" | "updated" | "unavailable">("initial");
+  const retrySelection = useRef<[string?, string?] | null>(null);
   const calendarRead = useRef<AbortController | null>(null);
   const [preview, setPreview] = useState<Preview>();
   const [batch, setBatch] = useState<Batch>();
@@ -81,6 +82,7 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
 
   async function choose(nextYear?: string, nextPeriod?: string) {
     const signal = begin("Consultando periodos y elegibilidad…");
+    retrySelection.current = null;
     const samePeriod = !!preview && nextYear === year && nextPeriod === period;
     clearOperation();
     if (!samePeriod) {
@@ -122,6 +124,8 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
     } catch {
       if (!signal.aborted) {
         setPreview(undefined);
+        // El calendario puede fallar después de fijar el año y antes de leer el periodo guardado.
+        retrySelection.current = [nextYear, nextPeriod];
         setError("No se pudo consultar el periodo. Vuelve a actualizar la elegibilidad.");
       }
     } finally {
@@ -234,7 +238,7 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
         {selected && (years.length > 1 || periods.length > 1 || selection.saved) &&
           <SaveQuery name="periodo de consolidación" draft={selection} disabled={!!busy || pending}
             fields={{ ejercicioId: year, periodoId: period, moneda: selected.moneda }} />}
-        <button disabled={!!busy || pending} onClick={() => void choose(year || undefined, period || undefined)}>
+        <button disabled={!!busy || pending} onClick={() => void choose(...(retrySelection.current ?? [year || undefined, period || undefined]))}>
           Actualizar elegibilidad
         </button>
       </div>

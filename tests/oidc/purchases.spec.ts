@@ -62,6 +62,26 @@ test.describe("FE-06-01 · CU-050", () => {
     await expect(free.locator("strong").first()).toContainText(/D\d - Departamento A\d/);
     await search.fill("Departamento no registrado");
     await expect(page.getByText("Sin coincidencias.")).toBeVisible();
+    const viewport = page.viewportSize()!;
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.evaluate(() => {
+      const write = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === "pacc.formularios.v1" && this === sessionStorage) {
+          Storage.prototype.setItem = write;
+          throw new DOMException("Sin espacio", "QuotaExceededError");
+        }
+        write.call(this, key, value);
+      };
+    });
+    const save = button(page, "Guardar búsqueda de líneas publicadas para después");
+    const width = await search.evaluate(input => input.clientWidth);
+    await save.press("Enter");
+    await expect(page.getByRole("alert")).toContainText("No se pudo actualizar la copia");
+    expect(await search.evaluate(input => input.clientWidth)).toBe(width);
+    await save.press("Enter");
+    await button(page, "Eliminar la copia de búsqueda de líneas publicadas").press("Enter");
+    await page.setViewportSize(viewport);
     await search.fill("  departamento    A ");
     await expect(free).toBeVisible();
     await free.locator(".support-refs summary").press("Enter");
