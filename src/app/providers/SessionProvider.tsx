@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { User, UserManager } from "oidc-client-ts";
 import { ApiError, createClient, type AccessFailure } from "../../shared/api/client";
 import { readSession } from "../../shared/api/contract/session";
@@ -6,6 +6,7 @@ import type { PortalAccess } from "../../shared/auth/context";
 import { applyTheme, currentTheme, entryKey as themeKey, readTheme } from "../../shared/theme/preference";
 import { explicitEntry, forgetReturn, readReturn, rememberReturn } from "../../shared/auth/entry";
 import { clearExit, confirmExit, followExit, pendingExit, rememberExit, ticket, type Entry, type Ticket } from "../../shared/auth/logout";
+import { renewAccess } from "../../shared/auth/identity";
 import { continuity, forgetActivity, type Reminder } from "../../shared/auth/continuity";
 import { Dialog } from "../../shared/ui";
 import { Access } from "../../features/auth";
@@ -46,6 +47,7 @@ type Props = { manager: UserManager; base: string };
 
 export function SessionProvider({ manager, base }: Props) {
   const [state, render] = useState<Status | PortalAccess>("loading");
+  const [renamed, rename] = useState<string>();
   const [reminder, remind] = useState<Reminder>();
   const active = useRef<AbortController | null>(null);
 
@@ -57,6 +59,7 @@ export function SessionProvider({ manager, base }: Props) {
     active.current?.abort();
     active.current = null;
     remind(undefined);
+    rename(undefined);
     render(next);
   }
 
@@ -68,7 +71,9 @@ export function SessionProvider({ manager, base }: Props) {
     void manager.removeUser().catch(() => { /* El portal ya se desmontó. */ });
   }
 
-  async function restore() {
+  // Las vistas de edición usan esta referencia para invalidar lecturas al cambiar de sesión.
+  // Mostrar un recordatorio no debe reiniciar esos efectos ni perder las propuestas.
+  const restore = useCallback(async () => {
     reset("loading");
     const controller = new AbortController();
     active.current = controller;
@@ -167,16 +172,19 @@ export function SessionProvider({ manager, base }: Props) {
         if ((session.tenantId === "0") !== platform) return invalidate("forbidden");
         if (callback) finishClose();
         savedSelection(session);
-        const token = continuity({
+        const token = renewAccess ? continuity({
           user, session, signal, manager, base, entry, fresh: callback, reject: invalidate, remind,
-          accept: next => { current.current = ticket(next); },
-        });
+          accept: (next, name) => {
+            current.current = ticket(next);
+            rename(name === session.institucion ? undefined : name);
+          },
+        }) : user.access_token;
         if (!signal.aborted) render({ session, api: createClient(base, token, signal, invalidate, entry) });
       }
     } catch {
       if (!signal.aborted) reset("failed");
     }
-  }
+  }, [manager, base]);
 
   function disconnect() {
     channel.current?.close();
@@ -280,6 +288,7 @@ export function SessionProvider({ manager, base }: Props) {
   }
 
   useEffect(() => {
+    const unsubscribe = renewAccess ? undefined : manager.events.addAccessTokenExpired(() => invalidate("expired"));
     const resume = (event: PageTransitionEvent) => {
       if (event.persisted) void restore();
     };
@@ -287,10 +296,11 @@ export function SessionProvider({ manager, base }: Props) {
     void restore();
     return () => {
       disconnect();
+      unsubscribe?.();
       window.removeEventListener("pageshow", resume);
       active.current?.abort();
     };
-  }, [manager, base]);
+  }, [manager, base, restore]);
 
   if (typeof state === "string") {
     if (state === "closeExpired") return <Access status={state} login={() => { reset("loading"); void finishExit(); }} />;
@@ -299,7 +309,7 @@ export function SessionProvider({ manager, base }: Props) {
   }
   return (
     <Suspense fallback={<Access status="loading" />}>
-      <Portal {...state} refresh={restore} logout={logout}
+      <Portal {...state} renamed={renamed} refresh={restore} logout={logout}
         changeAccount={() => redirect()} />
       {reminder && <Dialog title={reminder.reason === "renewing" ? "Comprobando tu sesión" :
         reminder.reason === "failed" ? "No se pudo renovar la sesión" :

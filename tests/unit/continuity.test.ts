@@ -32,14 +32,14 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-function start(fresh = true) {
+function start(fresh = true, seconds = 240) {
   const controller = new AbortController();
   const reject = vi.fn(() => controller.abort());
   const accept = vi.fn();
   const remind = vi.fn<(event?: Reminder) => void>();
   const storeUser = vi.fn();
   const token = continuity({
-    base, session, user: user("inicial"), signal: controller.signal, entry: "institucion.A",
+    base, session, user: { ...user("inicial"), expires_at: Date.now() / 1000 + seconds } as User, signal: controller.signal, entry: "institucion.A",
     manager: { storeUser } as unknown as UserManager, fresh, reject, accept, remind,
   });
   return { token, controller, reject, accept, remind, storeUser };
@@ -105,4 +105,38 @@ it("al volver después del límite de inactividad se cierra antes de renovar", a
   await expect(token()).rejects.toThrow();
   expect(reject).toHaveBeenCalledWith("expired");
   expect(candidate).not.toHaveBeenCalled();
+});
+
+it("cerrar el aviso de jornada permite reintentar un fallo de renovación posterior", async () => {
+  vi.mocked(sessionStorage.getItem).mockReturnValue([now - 8 * hours + 70 * second, now].join(","));
+  vi.mocked(candidate).mockRejectedValueOnce(new Error("sin red"));
+  const { remind, reject } = start(false, 45);
+  await vi.advanceTimersByTimeAsync(10 * second);
+  const limit = remind.mock.lastCall![0]!;
+  expect(limit.reason).toBe("limit");
+  limit.dismiss();
+  await vi.advanceTimersByTimeAsync(20 * second);
+  expect(remind.mock.lastCall![0]?.reason).toBe("failed");
+  await vi.advanceTimersByTimeAsync(15 * second);
+  expect(reject).toHaveBeenCalledWith("expired");
+});
+
+it("una renovación correcta no vuelve a presentar el aviso de jornada ya leído", async () => {
+  vi.mocked(sessionStorage.getItem).mockReturnValue([now - 8 * hours + 70 * second, now].join(","));
+  const { remind, accept } = start(false, 75);
+  await vi.advanceTimersByTimeAsync(10 * second);
+  remind.mock.lastCall![0]!.dismiss();
+  await vi.advanceTimersByTimeAsync(40 * second);
+  expect(accept).toHaveBeenCalledOnce();
+  expect(remind.mock.calls.filter(([n]) => n?.reason === "limit")).toHaveLength(1);
+});
+
+it("solo activa la continuidad en producción con configuración explícita", async () => {
+  const { renewalEnabled } = await vi.importActual<typeof import("../../src/shared/auth/identity")>(
+    "../../src/shared/auth/identity");
+  expect(renewalEnabled(false)).toBe(false);
+  expect(renewalEnabled(false, "1")).toBe(false);
+  expect(renewalEnabled(false, "true")).toBe(true);
+  expect(renewalEnabled(true)).toBe(true);
+  expect(renewalEnabled(true, "false")).toBe(false);
 });

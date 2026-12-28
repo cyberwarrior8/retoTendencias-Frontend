@@ -1,5 +1,10 @@
 import { InMemoryWebStorage, type User, UserManager, WebStorageStateStore } from "oidc-client-ts";
 
+export function renewalEnabled(dev: boolean, configured?: string) {
+  return configured === undefined ? dev : configured === "true";
+}
+export const renewAccess = renewalEnabled(import.meta.env.DEV, import.meta.env.VITE_PACC_CONTINUIDAD);
+
 // Mantener solo lo necesario para recuperar esta pestaña hasta el vencimiento.
 class TabSession extends WebStorageStateStore {
   private transient?: Pick<User, "access_token" | "refresh_token" | "id_token">;
@@ -26,7 +31,7 @@ class TabSession extends WebStorageStateStore {
 
   override set(key: string, value: string) {
     const { access_token, expires_at, token_type, profile, id_token, refresh_token } = JSON.parse(value);
-    this.transient = { access_token, id_token, refresh_token };
+    this.transient = renewAccess ? { access_token, id_token, refresh_token } : undefined;
     return super.set(key, JSON.stringify({
       access_token, expires_at, token_type, profile: { sub: profile.sub, sid: profile.sid },
     }));
