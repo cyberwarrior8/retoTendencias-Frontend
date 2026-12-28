@@ -101,7 +101,7 @@ class Recorrido(EscenarioEjecucion):
                         self.assertTrue(any(line.startswith(f"institucion_{tenant}.institucion|1|")
                                             for line in original))
                     self.setup(browser, issuer, mailbox, keys, db)
-                    self.check(db)
+                    self.check(db, browser, issuer)
                     ui.panel(ui.login(browser, ORIGIN, issuer, "panel", *self.authority))
                     self.assertEqual(other_institutions(db), original)
                     print("Instituciones 101 y 202 sin cambios en", len(original), "tablas y vistas")
@@ -136,6 +136,8 @@ class Recorrido(EscenarioEjecucion):
             password = secrets.token_hex(24)
             self.tokens[actor] = sign_in(browser, issuer, email, temporary, new_password=password)["access_token"]
             self.session(actor, role)
+            if actor == A:
+                self.planner = (email, password)
             if actor == OTRO:
                 self.authority = (email, password)
             print("Alta y permisos", role)
@@ -162,7 +164,7 @@ class Recorrido(EscenarioEjecucion):
         self.assertEqual((session["tenantId"], session["rol"]), (self.tenant, role))
         self.subjects[account] = session["sujeto"]
 
-    def check(self, db):
+    def check(self, db, browser, issuer):
         options = self.request(A, 200, OPTIONS)
         [period] = options["periodos"]
         self.draft = {key: period[key] for key in ("ejercicioId", "periodoId", "anio")}
@@ -182,20 +184,30 @@ class Recorrido(EscenarioEjecucion):
             return PAPER | {"precioUnitario": "12.50", "cantidadT1": quantity,
                             "cantidadT2": "2", "cantidadT3": "3", "cantidadT4": "1"}
 
-        def capture(quantity, total):
+        def capture(quantity, total, via_portal=False):
             header = self.request(A, 201, ROUTE, "POST", operation(self.draft))
             path = ROUTE + "/" + header["requerimientoId"]
-            saved = self.request(A, 200, path + "/lineas", "PUT", save(1, paper(quantity)))
+            if via_portal:
+                page = ui.login(browser, ORIGIN, issuer, "requerimientos", *self.planner)
+                try:
+                    ui.first_item(page, path, paper(quantity))
+                finally:
+                    page.close()
+                saved = self.request(A, 200, path + "/lineas")
+            else:
+                saved = self.request(A, 200, path + "/lineas", "PUT", save(1, paper(quantity)))
             self.assertEqual(saved["montoAnual"], total)
             [detail] = saved["lineas"]
             return path, detail
 
         before = balances()
+        accepted, initial = capture("1", "87.50", via_portal=True)
+        self.assertEqual([initial[key] for key in ("codigoInsumo", "codigoUnspsc", "codigoAuxiliar", "codigoUnidad")],
+                         ["PAPEL", "14111507", "211101", "RES"])
         excluded, rejected_line = capture("3", "112.50")
         denied = self.request(A, 409, excluded + "/acciones", "POST", send(2))
         self.assertEqual(denied["code"], "PRESUPUESTO_INSUFICIENTE")
         self.assertEqual(balances(), before)
-        accepted, initial = capture("1", "87.50")
         self.assertNotEqual(initial["lineaId"], rejected_line["lineaId"])
         path = accepted + "/acciones"
         self.request(A, 200, path, "POST", send(2))
