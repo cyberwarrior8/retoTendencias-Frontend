@@ -74,6 +74,11 @@ it("la sesión institucional limita altas y cambios de estado antes del envío",
   const api = vi.fn();
   const signal = new AbortController().signal;
   const service = registry(api, session, signal);
+  expect(() => service.fiscalYear({ ...row, tenantId: "202" }, "DOP")).toThrow();
+  expect(() => service.fiscalYear({ ...row, activa: false }, "DOP")).toThrow();
+  expect(() => service.fiscalYear(row)).toThrow();
+  expect(() => service.fiscalYear({ ...row, anio: 9999 }, "DOP")).toThrow();
+  expect(() => registry(api, { ...session, permisos: [] }, signal).fiscalYear(row, "DOP")).toThrow();
   expect(() => service.save(null, example)).toThrow();
   expect(() => service.toggle({ ...row, tenantId: "202" })).toThrow();
   expect(() => service.toggle({ ...row, activa: false })).toThrow();
@@ -146,4 +151,28 @@ it("respeta los ejercicios históricos y permite renombrar sin reasignar monedas
   }
   expect(() => readInstitution({ ...example, moneda: "USD" }, "101")).toThrow();
   expect(() => readInstitution({ ...example, ejercicios: [...example.ejercicios, ...example.ejercicios] }, "101")).toThrow();
+});
+
+it("distingue preparación, activación y respuestas incompatibles sin redondear los identificadores", async () => {
+  const next = { anio: 2027, moneda: "DOP", ejercicioId: "9100000000000001" };
+  const prepared = { ...example, ejercicios: [next, ...example.ejercicios] };
+  const active = { ...prepared, ...next, revision: "9007199254740994" };
+  const send = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify(prepared)))
+    .mockResolvedValueOnce(new Response(JSON.stringify(active)))
+    .mockResolvedValueOnce(new Response(JSON.stringify(active)))
+    .mockResolvedValueOnce(new Response(JSON.stringify(prepared)));
+  vi.stubGlobal("fetch", send);
+  const session = { sujeto: "a", tenantId: "101", rol: "administrador", departamentoId: null,
+    permisos: ["instituciones.administrar"], institucion: row.nombre };
+  const signal = new AbortController().signal;
+  const service = registry(createClient("https://pacc.example.invalid/api/v1", "demo", signal, vi.fn()), session, signal);
+  const pending = await service.fiscalYear(row, "DOP");
+  expect(pending.anio).toBe(2026);
+  expect(() => service.fiscalYear(pending, "DOP")).toThrow();
+  expect(JSON.parse(send.mock.calls[0][1].body)).toEqual({ anio: 2027, moneda: "DOP", revisionEsperada: row.revision });
+  expect((await service.fiscalYear(pending)).anio).toBe(2027);
+  expect(JSON.parse(send.mock.calls[1][1].body)).toEqual({ ejercicioId: next.ejercicioId, revisionEsperada: row.revision });
+  await expect(service.fiscalYear(row, "DOP")).rejects.toThrow();
+  await expect(service.fiscalYear(pending)).rejects.toThrow();
+  expect(failure(new ApiError(409, { code: "EJERCICIO_PREPARADO" })).reload).toBe(true);
 });

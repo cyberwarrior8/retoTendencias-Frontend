@@ -84,3 +84,10 @@
 @container module (max-width: 32rem) {
   .institution-row:has(.institution-admin) { grid-template-columns: minmax(0, 1fr); }
 }
+
+.institution-row > .actions { flex-wrap: wrap; max-width: 22rem; }
+.institution-row > .actions button { white-space: normal; }
+@container module (max-width: 32rem) {
+  .institution-row > div:nth-child(2) { flex-wrap: wrap; }
+  .institution-row > .actions { max-width: none; }
+}

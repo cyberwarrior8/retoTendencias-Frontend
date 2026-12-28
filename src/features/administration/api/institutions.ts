@@ -62,6 +62,10 @@ export function readInstitution(value: unknown, scope: string): Institution {
   };
 }
 
+export function nextYear(row: Institution) {
+  return row.ejercicios.find(year => year.anio === row.anio + 1);
+}
+
 export function registry(api: ApiClient, session: Session, lifetime: AbortSignal) {
   const platform = session.tenantId === "0" && session.rol === "plataforma" &&
     session.permisos.includes("instituciones.plataforma");
@@ -98,8 +102,33 @@ export function registry(api: ApiClient, session: Session, lifetime: AbortSignal
     };
   }
 
+  function fiscalYear(row: Institution, money?: Schema["PreparacionEjercicio"]["moneda"]) {
+    const next = nextYear(row);
+    if (!canManage || !row.activa || (!platform && row.tenantId !== session.tenantId) ||
+        row.anio >= 9999 || (next ? money !== undefined : !money))
+      throw new Error("Ejercicio no disponible");
+    const url = "instituciones/" + row.tenantId + (next ? "/ejercicio-vigente" : "/ejercicios");
+    const input: Schema["PreparacionEjercicio"] | Schema["VigenciaEjercicio"] = next
+      ? { ejercicioId: next.ejercicioId, revisionEsperada: row.revision }
+      : { anio: row.anio + 1, moneda: money!, revisionEsperada: row.revision };
+    return api(url, value => {
+      const saved = readInstitution(value, row.tenantId);
+      const expected = next ?? row;
+      const supplied = nextYear(saved);
+      if (!saved.activa || saved.ejercicioId !== expected.ejercicioId || saved.anio !== expected.anio ||
+          saved.moneda !== expected.moneda || BigInt(saved.revision) !== BigInt(row.revision) + (next ? 1n : 0n) ||
+          (!next && supplied?.moneda !== money) || row.ejercicios.some(old =>
+            !saved.ejercicios.some(e => e.ejercicioId === old.ejercicioId && e.anio === old.anio && e.moneda === old.moneda)))
+        throw new Error("Respuesta del ejercicio incompatible");
+      return saved;
+    }, {
+      method: next ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, signal: signal(),
+      body: JSON.stringify(input), parseJson: parseExact,
+    });
+  }
+
   return {
-    platform, canManage,
+    platform, canManage, fiscalYear,
     prepare: (row: Institution, fields: { nombre: string; correo: string } | undefined) =>
       api(adminRoute(row) + "/clave", readPreview, post({ ...fields, revisionEsperada: row.administrador!.revision })),
     confirm: (row: Institution, proof: Confirmation) => api(adminRoute(row), value => {

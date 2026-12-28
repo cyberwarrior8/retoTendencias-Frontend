@@ -190,6 +190,26 @@ def budget(page, department):
         expect(card).to_contain_text(amount + ".00")
 
 
+def prepare(page, year):
+    button(page, "Preparar ejercicio").click()
+    with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/ejercicios")) as saved:
+        button(page, "Confirmar preparación").click()
+    if saved.value.status != 200:
+        raise AssertionError(saved.value.status)
+    row = page.get_by_role("article")
+    expect(row).to_contain_text(f"Vigente {year} DOP")
+    expect(row).to_contain_text(f"Preparado {year + 1} DOP")
+    return next(e["ejercicioId"] for e in saved.value.json()["ejercicios"] if e["anio"] == year + 1)
+
+
+def advance_window(page, eid, today):
+    combo(page, "Ejercicio fiscal").select_option(str(eid))
+    field(page, "Desde").fill(min(today, today.replace(month=12, day=20)).isoformat())
+    field(page, "Hasta").fill(f"{today.year + 1}-01-15")
+    button(page, "Crear periodo").click()
+    expect(page.get_by_role("article")).to_contain_text("Abierto")
+
+
 def period(page, year):
     field(page, "Desde").fill(year + "-01-01")
     field(page, "Hasta").fill(year + "-12-31")

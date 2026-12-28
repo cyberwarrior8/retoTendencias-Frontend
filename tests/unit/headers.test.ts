@@ -35,7 +35,9 @@ it("exige rol, permisos y departamento para editar y rechaza referencias de otro
   }
   for (const name of ["departamentos", "areas", "responsables"] as const)
     expect(() => readOptions({ ...data, [name]: [{ ...data[name][0], departamentoId: 12 }] }, actor)).toThrow();
-  expect(() => readOptions({ ...data, periodos: [{ ...data.periodos[0], desde: "2025-01-01" }] }, actor)).toThrow();
+  const advance = readOptions({ ...data, periodos: [{ ...data.periodos[0], desde: "2025-12-01" }] }, actor);
+  expect(advance.periodos[0]).toMatchObject({ anio: 2026, parent: "1001" });
+  expect(() => readOptions({ ...data, periodos: [{ ...data.periodos[0], desde: "2024-12-31" }] }, actor)).toThrow();
 });
 
 it("verifica la identidad, estado, ámbito y representación del importe sin perder centavos", () => {

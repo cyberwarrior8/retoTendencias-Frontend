@@ -42,7 +42,12 @@ it("mantiene la fecha civil desde el ejercicio 0001 hasta el 9999, con años bis
   expect(validDate("2026-01-01T04:00:00Z", 2026)).toBe(false);
   expect(interval(dates)).toBe("01/01/2026 – 31/12/2026");
   expect(validate(year, { ...dates, hasta: dates.desde })).toBeUndefined();
-  expect(validate(year, { ...dates, desde: "2025-12-31" })?.field).toBe("desde");
+  expect(validate(year, { ...dates, desde: "2025-12-31" })).toBeUndefined();
+  expect(validate(year, { ...dates, desde: "2024-12-31" })?.field).toBe("desde");
+  expect(validDate("0000-12-31", 1)).toBe(false);
+  expect(validDate("2027-01-01", 2026)).toBe(false);
+  expect(validDate("2024-02-29", 2025)).toBe(true);
+  expect(readPeriod({ ...open, desde: "2025-12-20" }, admin).anio).toBe(2026);
   expect(validate(year, { desde: dates.hasta, hasta: dates.desde })?.field).toBe("hasta");
 });
 
