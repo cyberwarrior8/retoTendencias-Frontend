@@ -37,19 +37,17 @@ El 28 de diciembre, con Gateway en Release, el lote `de86f726-5cb7-45f0-97af-727
 
 ## Reproducción
 
-Preparar el entorno local de integración del backend con Docker, Python, Playwright y `pypdf==7.2.0` en el entorno de pruebas. Compilar en Release, instalar las dependencias del portal y dejar libre el puerto 5210. Desde el repositorio del portal con los tres repositorios hermanos y las dependencias de Python del backend disponibles, ejecutar en PowerShell
+Preparar el entorno local de integración del backend con Docker, Python, Playwright y `pypdf==7.2.0` en el entorno de pruebas. Compilar en Release, instalar las dependencias del portal y dejar libre el puerto 5210. Desde el repositorio del portal con el backend en `../retoB` y sus dependencias de Python disponibles, ejecutar solo el lote B en PowerShell
 
 ```powershell
 $env:PACC_TEST_RELEASE = '1'
 $env:PACC_GATEWAY = '1'
 $env:PACC_BROWSER = 'msedge'
 $env:NO_PROXY = 'localhost,127.0.0.1'
-New-Item -ItemType Directory -Force -Path test-results | Out-Null
 python -B ../retoB/infra/dev.py init
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
-# El piloto de referencia se ejecuta de forma independiente.
-python -B ../reto-skill/orchestration/ensayo/conciliar.py --backend ../retoB --evidencia "test-results/piloto-$([guid]::NewGuid()).json"
 python -B tests/fixtures/recorrido.py ../retoB
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
 ```
 
-En una copia nueva, `init` prepara `.local/dev.env` para Docker Compose y el directorio de trabajo de los servicios. No publicar ese archivo ni el realm de desarrollo. El piloto requiere la revisión indicada de la skill. El recorrido adicional crea su propio entorno temporal. En otros sistemas elegir un canal de Chromium instalado. Las pruebas son locales y sintéticas. Siguen pendientes UAT con usuarios, interoperabilidad operativa, disponibilidad institucional y la definición de DEC-10. La aceptación académica corresponde a Raimond.
+En una copia nueva, `init` prepara `.local/dev.env` para Docker Compose y el directorio de trabajo de los servicios. No publicar ese archivo ni el realm de desarrollo. El lote B crea su propio entorno temporal. El lote A es una referencia histórica con backend `5e29e1e` y Skill `c176ef2`. Su conciliación de cuatro movimientos por reserva pertenece al reparto anterior. La participación departamental agrega un quinto movimiento en el caso con fuente del lote B. En otros sistemas elegir un canal de Chromium instalado. Las pruebas son locales y sintéticas. Siguen pendientes UAT con usuarios, interoperabilidad operativa, disponibilidad institucional y la definición de DEC-10. La aceptación académica corresponde a Raimond.
