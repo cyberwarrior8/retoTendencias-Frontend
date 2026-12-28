@@ -1,3 +1,4 @@
+import { completeAmount } from "../../../shared/decimal";
 import type { components } from "../../../shared/api/contract/openapi";
 import { id } from "../../../shared/api/contract/id";
 import { numberLiteral } from "../../../shared/api/contract/numbers";
@@ -131,9 +132,10 @@ export function validate(data: Execution, target: Target, form: Fields) {
     return { field: "numero", message: "Usa de 1 a 50 letras A-Z, dígitos, puntos, barras o guiones. Empieza por letra o dígito." };
   if (!validDate(form.fecha, data.year) || parent.origin && form.fecha < parent.origin.fecha)
     return { field: "fecha", message: "Usa una fecha del ejercicio " + data.year + " igual o posterior a la del origen." };
-  if (!money.test(form.importe) || scaled(form.importe) === 0n)
-    return { field: "importe", message: "Indica un importe positivo con dos decimales y punto." };
-  if (scaled(form.importe) > available(parent))
+  const amount = completeAmount(form.importe);
+  if (!money.test(amount) || scaled(amount) === 0n)
+    return { field: "importe", message: "Indica un importe positivo con punto y hasta dos decimales." };
+  if (scaled(amount) > available(parent))
     return { field: "importe", message: "El importe supera el saldo disponible del origen." };
   if (quantified(target.tipo)) {
     if (!quantity.test(form.cantidad) || scaled(form.cantidad, 4) === 0n)
@@ -150,7 +152,7 @@ export function validate(data: Execution, target: Target, form: Fields) {
 export function command(data: Execution, target: Target, form: Fields): Command {
   check(!validate(data, target, form));
   return { expedienteId: data.expedienteId, tipo: target.tipo, origenId: target.origenId,
-    moneda: data.moneda, importe: form.importe, numero: form.numero.toUpperCase(), fecha: form.fecha,
+    moneda: data.moneda, importe: completeAmount(form.importe), numero: form.numero.toUpperCase(), fecha: form.fecha,
     cantidad: quantified(target.tipo) ? display(scaled(form.cantidad, 4), 4) : null,
     ...(form.proveedor && { proveedor: form.proveedor }), ...(form.partidaId && { partidaId: form.partidaId }),
     referenciaOperacion: crypto.randomUUID() };

@@ -1,3 +1,4 @@
+import { completeAmount, displayQuantity } from "../../../shared/decimal";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../../shared/ui";
@@ -45,6 +46,11 @@ export function MovementDialog({ data, target, pending, busy, error, close, subm
       <input id={"movement-" + name} name={name} aria-describedby={"hint-" + name} aria-required={name !== "proveedor"}
         readOnly={disabled} type={date ? "date" : "text"} inputMode={name === "importe" || name === "cantidad" ? "decimal" : undefined}
         min={date ? parent?.fecha ?? data.year + "-01-01" : undefined} max={date ? data.year + "-12-31" : undefined}
+        onBlur={() => {
+          if (disabled) return;
+          if (name === "importe") update(previous => ({ ...previous, importe: completeAmount(previous.importe) }));
+          if (name === "cantidad") update(previous => ({ ...previous, cantidad: displayQuantity(previous.cantidad) }));
+        }}
         value={fields[name] ?? ""} aria-invalid={problem} onChange={e => {
           update({ ...fields, [name]: e.target.value });
           setIssue(undefined);
@@ -64,15 +70,18 @@ export function MovementDialog({ data, target, pending, busy, error, close, subm
       if (disabled) return;
       const invalid = validate(data, target, fields);
       setIssue(invalid);
-      if (!invalid) submit(command(data, target, fields));
-      else if (invalid.field) document.getElementById("movement-" + invalid.field)?.focus();
+      if (!invalid) {
+        const sent = command(data, target, fields);
+        update({ ...fields, importe: sent.importe, cantidad: displayQuantity(fields.cantidad) });
+        submit(sent);
+      } else if (invalid.field) document.getElementById("movement-" + invalid.field)?.focus();
     }}>
       <h3>{pending ? "Propuesta por verificar" : "Propuesta sin registrar"}</h3>
       <div className="movement-fields">
         {input("numero", "Número del documento", "Único por tipo en la institución. Se guarda en mayúsculas.")}
         {input("fecha", "Fecha del documento", "Desde " + (parent?.fecha ?? data.year + "-01-01") + " hasta " + data.year + "-12-31")}
-        {input("importe", "Importe en " + data.moneda, "Dos decimales, por ejemplo 1.00")}
-        {units && input("cantidad", "Cantidad en " + data.unit, "Hasta cuatro decimales, por ejemplo 0.7500")}
+        {input("importe", "Importe en " + data.moneda, "Hasta dos decimales. Por ejemplo, 15 o 15.50.")}
+        {units && input("cantidad", "Cantidad en " + data.unit, "Hasta cuatro decimales, por ejemplo 0.7501")}
         {target.tipo === "orden" && <>
           {input("proveedor", "Proveedor (opcional)", "Nombre exacto para los reportes. Máximo 120 caracteres.")}
           <div>

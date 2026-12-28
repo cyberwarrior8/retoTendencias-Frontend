@@ -1,3 +1,4 @@
+import { displayQuantity } from "../../../shared/decimal";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useState } from "react";
 import { reviewActions, reviewStates, type ReviewEvent } from "../api/reviews";
@@ -48,7 +49,7 @@ export function ReviewLines({ lines, currency }: { lines: Line[]; currency: stri
     {row.descripcionTecnica && <p>{row.descripcionTecnica}</p>}
     <dl className="line-codes">
       {quarters.map(q => <div key={q}>
-        <dt>Cantidad T{q} {row[`cantidadT${q}`]}</dt>
+        <dt>Cantidad T{q} {displayQuantity(row[`cantidadT${q}`])}</dt>
         <dd>{row[`importeT${q}`]} {currency}</dd>
       </div>)}
     </dl>

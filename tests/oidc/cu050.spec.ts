@@ -77,7 +77,7 @@ async function execute(page: Page, concurrent: Page) {
   await save(page, "Contrato CT-1");
   await draft(page, "Contrato CT-1", "recepción", "REC-1", "4.00", "0.75");
   await save(page, "Recepción REC-1");
-  await expect(entry(page, "Contrato CT-1")).toContainText("Disponible 3.51 DOP 0.7500 RES");
+  await expect(entry(page, "Contrato CT-1")).toContainText("Disponible 3.51 DOP 0.75 RES");
   await draft(page, "Recepción REC-1", "factura", "FAC-1", "3.00");
   await save(page, "Factura FAC-1");
   await draft(page, "Recepción REC-1", "factura", "fac-1", "1.00");

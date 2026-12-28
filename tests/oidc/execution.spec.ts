@@ -80,10 +80,11 @@ test.describe("FE-06-02 · ESC-034", () => {
     expect(bodies).toEqual([bodies[0], bodies[0]]);
     await fill(page, "Orden OC-1", "contrato", "CT-1", "7.51", "1.5");
     await save(page, "Contrato CT-1");
-    await fill(page, "Contrato CT-1", "recepción", "REC-1", "4.00", "0.75");
+    await fill(page, "Contrato CT-1", "recepción", "REC-1", "4.", "0.7500");
+    await expect(page.getByLabel("Importe en DOP")).toHaveValue("4.00");
     await save(page, "Recepción REC-1");
-    await expect(entry(page, "Contrato CT-1")).toContainText("Aplicado 4.00 DOP 0.7500 RES");
-    await expect(entry(page, "Contrato CT-1")).toContainText("Disponible 3.51 DOP 0.7500 RES");
+    await expect(entry(page, "Contrato CT-1")).toContainText("Aplicado 4.00 DOP 0.75 RES");
+    await expect(entry(page, "Contrato CT-1")).toContainText("Disponible 3.51 DOP 0.75 RES");
     await check(page, info, "parcial");
     await fill(page, "Contrato CT-1", "recepción", "REC-2", "3.51", "0.75");
     await save(page, "Recepción REC-2");
@@ -96,7 +97,7 @@ test.describe("FE-06-02 · ESC-034", () => {
 
   test("factura duplicada, pago sin respuesta y segundo pago rechazado por saldo", async ({ page, browser, baseURL }, info) => {
     await login(page, "compras-a", "BUYER");
-    await fill(page, "Recepción REC-1", "factura", "FAC-1", "4.00");
+    await fill(page, "Recepción REC-1", "factura", "FAC-1", "4.0");
     await save(page, "Factura FAC-1");
     await fill(page, "Recepción REC-2", "factura", "fac-1", "3.51");
     await conflict(page, "Número duplicado");
@@ -108,11 +109,20 @@ test.describe("FE-06-02 · ESC-034", () => {
     try {
       await login(other, "segundo-compras-a", "SECOND");
       await fill(other, "Factura FAC-1", "pago", "P-2", "3.00");
-      await fill(page, "Factura FAC-1", "pago", "P-1", "3.00");
+      await fill(page, "Factura FAC-1", "pago", "P-1", "3");
+      const amount = page.getByLabel("Importe en DOP");
+      for (const text of ["15", "15.", "15.0", "15.00"]) {
+        await amount.fill(text);
+        await expect(amount).toHaveValue(text);
+        await amount.press("Tab");
+        await expect(amount).toHaveValue("15.00");
+      }
+      await amount.fill("3.");
       let posts = 0;
       let interruptRead = true;
       await page.route(path, async route => {
         if (route.request().method() === "POST" && posts++ === 0) {
+          expect(route.request().postDataJSON().importe).toBe("3.00");
           expect((await route.fetch()).status()).toBe(200);
           return route.abort();
         }

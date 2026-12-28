@@ -294,6 +294,10 @@ test.describe("Detalle y envío en base desechable", () => {
     await draft(page);
     await add(page);
     const field = page.getByLabel("Cantidad T1");
+    await field.fill("7.0800");
+    await expect(field).toHaveValue("7.0800");
+    await field.press("Tab");
+    await expect(field).toHaveValue("7.08");
     await field.fill("7");
     const label = "Institución A renovada";
     await page.route("**/api/v1/sesion", async route => {
@@ -310,7 +314,7 @@ test.describe("Detalle y envío en base desechable", () => {
     expect(writes).toBe(0);
     await button(page, "Guardar detalle").click();
     await expect(page.getByRole("main").getByText(/Detalle guardado/)).toBeVisible();
-    await expect(field).toHaveValue("7.0000");
+    await expect(field).toHaveValue("7");
     expect(writes).toBe(1);
   });
 
