@@ -77,6 +77,19 @@ test.describe("FE-06-01 · CU-050", () => {
     await expect(page.getByLabel("Modalidad de contratación")).toHaveValue("CM");
     await button(page, "Cancelar").click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.route("**/api/v1/compras/modalidades", async route => {
+      const response = await route.fetch();
+      const methods = (await response.json()) as { codigo: string }[];
+      await route.fulfill({ response, json: methods.filter(method => method.codigo !== "CM") });
+    }, { times: 1 });
+    await button(page, "Actualizar compras").click();
+    await free.getByRole("button", { name: "Crear expediente", exact: true }).click();
+    const savedMethod = page.getByLabel("Modalidad de contratación");
+    await expect(savedMethod.locator("option:checked")).toHaveText("CM - No disponible");
+    await expect(savedMethod.locator("option:checked")).toBeDisabled();
+    await button(page, "Confirmar creación").click();
+    await expect(savedMethod).toHaveAccessibleDescription("Selecciona una modalidad vigente.");
+    await button(page, "Cancelar").click();
     await expect(line(page)).toContainText("Disponible");
     await expect(line(page).getByRole("button", { name: "Crear expediente", exact: true })).toBeEnabled();
     await button(page, "Expedientes (1)").click();

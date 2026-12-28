@@ -6,6 +6,8 @@ Las copias de esta pestaña sobreviven a una recarga durante la misma sesión. S
 
 Cuando dos periodos están abiertos en paralelo, cada copia nueva se vincula al periodo de la solicitud, incluso al entrar desde el calendario. La fecha de captura y el ejercicio vigente no cambian la asignación. Si hay otras copias de una misma revisión, se puede volver para editarlas. Para continuar sin aplicarlas hay que aceptar su descarte. Solo se retiran al confirmar el cambio.
 
+En una orden, el primer contrato o la primera recepción directa fija la ruta de ejecución. Si existe una copia de la ruta alternativa, hay que autorizar su descarte antes de registrar. Una respuesta interrumpida requiere comprobar el historial. Al subir un documento, la vigencia pasa al historial al confirmar el registro de la carga, aunque todavía falte transferir el archivo.
+
 ## Cobertura
 
 | Módulo | Acciones |

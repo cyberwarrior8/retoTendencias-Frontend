@@ -78,7 +78,11 @@ test("paso 1 · confirmar sin repetir el PUT y recuperar dos versiones", async (
   await button(page, "Subir archivo").click();
   await expect(page.getByRole("alert")).toContainText("vigencia");
   await page.getByLabel("Vigente hasta").fill("2001-12-31");
+  await page.route("**/api/v1/expedientes/*/cargas/*", route => route.abort(), { times: 1 });
   await button(page, "Subir archivo").click();
+  await expect(page.getByRole("alert")).toContainText("No se pudo verificar el resultado");
+  expect(await page.evaluate(() => sessionStorage.getItem("pacc.formularios.v1") ?? "")).not.toContain("2000-12-31");
+  await button(page, "Consultar intento").click();
   await expect(page.getByRole("alert")).toContainText("Carga pendiente");
   await expect(page.getByText(/Se conserva /)).toContainText("Acta 1.txt");
   await expect(page.locator("input[type=file]")).toHaveCount(0);
