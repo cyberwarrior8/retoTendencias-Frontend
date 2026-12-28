@@ -1,3 +1,4 @@
+import { SaveForLater, textFields, useFormDraft, useLastForm } from "../../../shared/ui/FormDraft";
 import { useState } from "react";
 import { ApiError } from "../../../shared/api/client";
 import { usePortal } from "../../../shared/auth/context";
@@ -18,6 +19,8 @@ export function ClassificationEditor({ service, catalog, year, done }: Props) {
   const [open, show] = useState(false);
   const [busy, wait] = useState(false);
   const [error, fail] = useState("");
+  const recent = useLastForm(["clasificador", year.ejercicioId]);
+  const copy = useFormDraft(["clasificador", year.ejercicioId, kind, target]);
   if (session.departamentoId !== null || !session.permisos.includes("techos.administrar")) return null;
   const items = (type: Kind) => catalog.items.filter(c => c.tipo === type);
   const combo = kind === "combinacion";
@@ -39,6 +42,7 @@ export function ClassificationEditor({ service, catalog, year, done }: Props) {
     fail("");
     try {
       await service.save(year, combo ? "clasificaciones" : "clasificadores/" + kind, target, body);
+      copy.forget();
       show(false);
       done(title + ". Cambio guardado para " + year.anio);
     } catch (e) {
@@ -48,9 +52,20 @@ export function ClassificationEditor({ service, catalog, year, done }: Props) {
     } finally { wait(false); }
   }
 
+  function openEditor() {
+    const dimension = recent?.dimension === "combinacion" ? "combinacion" :
+      dimensions.find(d => d === recent?.dimension) ?? kind;
+    const valid = dimension === "combinacion" ? catalog.links.some(c => c.clasificacionId === recent?.registro)
+      : items(dimension).some(row => row.id === recent?.registro);
+    choose(dimension);
+    select(valid && recent ? recent.registro : "");
+    fail("");
+    show(true);
+  }
+
   function field(type: Kind, fieldName: string, selected?: string | null) {
     return <label key={type}>{labels[type]}
-      <WrappedSelect required={type !== "proyecto"} name={fieldName} defaultValue={selected ?? ""}>
+      <WrappedSelect required={type !== "proyecto"} name={fieldName} defaultValue={copy.saved?.[fieldName] ?? selected ?? ""}>
         <option value="">{type === "proyecto" ? "Sin proyecto" : "Selecciona una opción"}</option>
         {items(type).map(row => <option key={row.id} value={row.id}>{hierarchy(catalog.items, row)}</option>)}
       </WrappedSelect>
@@ -58,9 +73,9 @@ export function ClassificationEditor({ service, catalog, year, done }: Props) {
   }
   return <div className="surface">
     <div className="toolbar"><h3>Administrar clasificadores</h3>
-      <button onClick={() => { select(""); fail(""); show(true); }}>Gestionar clasificadores</button>
+      <button onClick={openEditor}>Gestionar clasificadores</button>
     </div>
-    <small>Las ediciones crean una versión nueva y conservan la anterior.</small>
+    <small>Cada cambio crea una versión.</small>
     {open && <Dialog title={"Clasificadores " + year.anio} close={() => { if (!busy) show(false); }}>
       <form onSubmit={event => { event.preventDefault(); void save(event.currentTarget); }}>
         <fieldset disabled={busy} className="budget-editor">
@@ -81,20 +96,24 @@ export function ClassificationEditor({ service, catalog, year, done }: Props) {
           </WrappedSelect></label>
           <div key={kind + "/" + target} className="budget-filters">
             {combo ? <>
-              <label>Auxiliar del catálogo<WrappedSelect name="auxiliar" defaultValue={link?.codigoAuxiliar ?? ""} required>
+              <label>Auxiliar del catálogo<WrappedSelect name="auxiliar" defaultValue={copy.saved?.auxiliar ?? link?.codigoAuxiliar ?? ""} required>
                 <option value="">Selecciona un auxiliar</option>
                 {catalog.auxiliaries.map(a => <option key={a.codigo} value={a.codigo}>{name(a)}</option>)}
               </WrappedSelect></label>
               {parts.map(type => field(type, type, link?.[`${type}Id`]))}
             </> : <>
-              <label>Código<input name="codigo" required maxLength={100} pattern="\S+" defaultValue={current?.codigo} /></label>
-              <label>Nombre<input name="nombre" required maxLength={200} defaultValue={current?.nombre} /></label>
+              <label>Código<input name="codigo" placeholder="Ej. A01" required maxLength={100} pattern="\S+" defaultValue={copy.saved?.codigo ?? current?.codigo} /></label>
+              <label>Nombre<input name="nombre" required maxLength={200} defaultValue={copy.saved?.nombre ?? current?.nombre} /></label>
               {parent && field(parent, "padre", current?.padreId)}
             </>}
           </div>
           {error && <p role="alert">{error}</p>}
           <div className="actions">
             <button type="button" onClick={() => show(false)}>Cancelar</button>
+            <SaveForLater draft={copy} leave={() => show(false)} fields={form => ({
+              dimension: kind, registro: target,
+              ...textFields(form, ...(combo ? ["auxiliar", ...parts] : ["codigo", "nombre", "padre"])),
+            })} />
             <button className="primary">{target ? "Guardar nueva versión" : "Crear registro"}</button>
           </div>
         </fieldset>

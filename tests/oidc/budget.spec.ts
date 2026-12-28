@@ -162,7 +162,17 @@ test("GAP-02 · ocho dimensiones, sustitución y clasificación con auxiliar", a
     await dialog.getByLabel("Código", { exact: true }).fill("G2");
     await dialog.getByLabel("Nombre", { exact: true }).fill(type);
     if (type === "Subprograma") await select("Programa").selectOption({ label: "G2 - Programa" });
-    if (type === "Actividad") await select("Subprograma").selectOption({ label: branch });
+    if (type === "Actividad") {
+      await select("Subprograma").selectOption({ label: branch });
+      const id = await select("Subprograma").inputValue();
+      await dialog.getByRole("button", { name: "Guardar para después" }).click();
+      await expect(dialog).toHaveCount(0);
+      await page.getByRole("button", { name: "Gestionar clasificadores" }).click();
+      await expect(select("Dimensión")).toHaveValue("actividad");
+      await dialog.getByRole("button", { name: "Eliminar copia de esta sesión" }).press("Enter");
+      await expect(select("Subprograma")).toHaveValue(id);
+      await expect(dialog.getByLabel("Nombre", { exact: true })).toHaveValue(type);
+    }
     await save();
   }
   for (const type of ["Programa", "Subprograma", "Actividad"]) {
