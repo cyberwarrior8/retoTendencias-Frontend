@@ -86,7 +86,7 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
   const feedback = useRef<HTMLParagraphElement>(null);
   const fields = useRef<HTMLFieldSetElement>(null);
   const totals = useMemo(() => preview(lines), [lines]);
-  const dirty = !!source && source.lines !== lines;
+  const dirty = useMemo(() => !!source && source.lines !== lines && !sameLines(source.lines, lines), [source, lines]);
   const warning = receipt ? null : pending || busy && source
     ? "Hay una operación pendiente de comprobación. Al salir se perderá la referencia local. ¿Quieres salir?"
     : dirty || reason.trim() ? "Se perderán los cambios sin guardar del detalle. ¿Quieres salir?" : null;

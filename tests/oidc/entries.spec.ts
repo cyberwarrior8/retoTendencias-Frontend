@@ -452,3 +452,42 @@ test("06 · la salida se propaga a una copia de la pestaña y conserva la otra c
   await separate.reload();
   await expect(separate.locator("header")).toContainText("Institución B");
 });
+
+test("06 · la caducidad tras un cierre incierto no prueba la salida del proveedor", async ({ page }) => {
+  await page.goto("/plataforma#instituciones");
+  await access(page, "plataforma", "PLATFORM");
+  let count = 0;
+  await page.route("**/api/v1/sesion/cerrar", route => route.fulfill({ status: ++count === 1 ? 503 : 401 }));
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page.getByRole("heading")).toHaveText("No pudimos confirmar el cierre de sesión.");
+  await page.clock.setFixedTime(new Date(Date.now() + 86_400_000));
+  await page.getByRole("button", { name: "Reintentar" }).click();
+  await expect(page.getByRole("status")).toContainText("podría seguir activa");
+  await expect(page.locator("header, nav, #kc-form-login")).toHaveCount(0);
+  await page.getByRole("button", { name: "Volver al acceso" }).click();
+  await expect(page.locator("main[data-portal][data-entry=platform]")).toBeVisible();
+  await expect(page.locator("#institution")).toHaveCount(0);
+  expect(count).toBe(2);
+});
+
+test("06 · recargar un cierre pendiente conserva el tema de su propia pestaña", async ({ page, context }) => {
+  await page.goto("/#inicio");
+  await access(page, "admin-a", "ADMIN_A");
+  await page.getByRole("combobox", { name: "Tema" }).selectOption("dark");
+  const other = await context.newPage();
+  await other.goto("/#inicio");
+  await access(other, "planificador-b", "USER_B");
+  const picker = other.getByRole("combobox", { name: "Tema" });
+  await picker.selectOption("system");
+  await picker.selectOption("light");
+  await page.route("**/api/v1/sesion/cerrar", route => route.abort(), { times: 1 });
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page.getByRole("heading")).toHaveText("No pudimos confirmar el cierre de sesión.");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Reintentar" })).toBeVisible();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  await page.getByRole("button", { name: "Reintentar" }).click();
+  await expect(page.locator("#institution")).toBeVisible();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  await expect(other.locator("html")).toHaveCSS("color-scheme", "light");
+});

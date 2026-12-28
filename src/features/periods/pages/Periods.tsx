@@ -124,15 +124,16 @@ export function Periods({ selection, update, refreshAccess }: Props) {
     }
   }
 
-  if (unavailable && (!pending || !schedule)) return <section className="surface">
+  const unsaved = Object.values(drafts).some(d => d.desde || d.hasta);
+  if (unavailable && (!pending || !schedule)) return <section className="surface" data-unsaved={unsaved}>
     <p className="error" role="alert" tabIndex={-1} ref={status}>
       {request.saved ? "El servidor recibió el cambio. " : ""}No se pudo actualizar el calendario. Consulta el estado antes de continuar.
     </p>
     <button onClick={() => refresh({ ...request }, issue)}>Reintentar consulta</button>
   </section>;
-  if (!schedule) return <p role="status">Consultando el calendario…</p>;
+  if (!schedule) return <p role="status" data-unsaved={unsaved}>Consultando el calendario…</p>;
 
-  return <section className="surface periods" data-unsaved={Object.values(drafts).some(d => d.desde || d.hasta)}>
+  return <section className="surface periods" data-unsaved={unsaved}>
     <div className="toolbar">
       <h2>Calendario PACC</h2>
       <button disabled={busy} onClick={() => refresh({ id: year?.ejercicioId, previous: schedule.rows })}>Actualizar</button>
