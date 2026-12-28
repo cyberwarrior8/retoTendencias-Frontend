@@ -42,7 +42,8 @@ function changesInRecord() {
       if (field instanceof HTMLSelectElement) {
         const initial = field.dataset.initial ?? Array.from(field.options).find(o => o.defaultSelected)?.value ??
           field.options[0]?.value;
-        return field.value !== initial && (!field.hasAttribute("data-initial") || field.value !== "");
+        // Al renovar el catálogo el control puede mostrar un valor vacío hasta validar la selección.
+        return (field.dataset.current ?? field.value) !== initial;
       }
       return (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) &&
         field.value !== (field.dataset.initial ?? field.defaultValue).replace(/\r\n?/g, "\n");
