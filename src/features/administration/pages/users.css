@@ -87,10 +87,31 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   column-gap: 16px;
 }
-.permission-set:focus {
-  outline: 3px solid var(--accent);
-  outline-offset: 4px;
-  border-radius: var(--radius-sm);
+.permission-actions,
+.permission-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.permission-actions { margin-block: 12px 4px; }
+.permission-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.users details .permission-list { margin-top: 8px; }
+.permission-list li {
+  max-width: 100%;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--capsule);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: var(--small);
+  line-height: 1.4;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 .permission-set legend {
   font-weight: 600;

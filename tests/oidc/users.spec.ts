@@ -125,13 +125,24 @@ test("RF-002 y RF-003 · la cuenta con clave temporal guarda el acceso inicial s
   const role = page.getByRole("combobox", { name: "Rol inicial", exact: true });
   await expect(role).toHaveValue("");
   await expect(page.locator(".invitation-help")).toContainText("incluso antes del primer acceso");
-  await role.selectOption("consultor");
-  await page.getByRole("checkbox", { name: "Consultar usuarios" }).check();
+  await role.selectOption("director");
+  const permissions = page.getByRole("group", { name: "Permisos de Director" });
+  await permissions.locator("legend").click();
+  await expect(permissions).not.toBeFocused();
+  await button("Seleccionar todos").click();
+  const total = await permissions.getByRole("checkbox").count();
+  expect(total).toBeGreaterThan(1);
+  await expect(permissions.getByRole("status")).toHaveText(`${total} de ${total} seleccionados`);
+  await expect(permissions.getByRole("checkbox", { checked: true })).toHaveCount(total);
+  await inspect(page, info, "director-todos");
+  await button("Quitar selección").press("Enter");
+  await expect(permissions.getByRole("checkbox", { checked: true })).toHaveCount(0);
+  await button("Seleccionar todos").press("Enter");
   await role.selectOption("planificador");
   await expect(page.locator(".permission-set input:checked")).toHaveCount(0);
   await button("Generar contraseña temporal").click();
   await expect(page.getByRole("alert")).toContainText("Elige al menos un permiso");
-  await expect(page.locator(".permission-set")).toBeFocused();
+  await expect(page.locator(".permission-set input").first()).toBeFocused();
   await page.getByRole("checkbox", { name: "Editar requerimientos" }).check();
   await expect(page.getByRole("checkbox", { name: "Consultar requerimientos" })).toBeChecked();
   await expect(page.getByRole("alert")).toHaveCount(0);
@@ -154,6 +165,7 @@ test("RF-002 y RF-003 · la cuenta con clave temporal guarda el acceso inicial s
   expect(await response.json()).toMatchObject({ estado: "invitado", rol: "sin_rol", permisos: [], accesoInicial: expected });
   await expect(page.getByText("Usuario creado. Pendiente de cambio de contraseña.")).toBeVisible();
   await expect(detail).toContainText("Rol al activar");
+  await expect(detail.getByRole("listitem")).toHaveText(["Consultar requerimientos", "Editar requerimientos"]);
   await expect(detail).toContainText("Editar requerimientos");
   await expect(button("Editar rol y permisos")).toBeEnabled();
   await button("Editar perfil").click();
@@ -225,7 +237,7 @@ test("asigna, edita y retira el acceso de una cuenta pendiente sin emitir otra c
   await button("Actualizar").click();
   await refreshed;
   await button("Editar rol y permisos").click();
-  await expect(page.locator(".user-editor [role=status]")).toContainText("La matriz cambió");
+  await expect(page.getByRole("status").filter({ hasText: "La matriz cambió" })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Consultar requerimientos" })).toBeChecked();
   await expect(page.getByRole("checkbox", { name: "Editar requerimientos" })).toHaveCount(0);
   await page.route("**/api/v1/usuarios/*/acceso-inicial", route =>
@@ -355,10 +367,15 @@ test("RF-003 · cambiar rol, leer como consultor, retirar permisos y bloquear", 
   await page.setViewportSize({ width: 320, height: 720 });
   await appearance(page, "dark");
   await inspect(page, info, "permisos-movil");
-  for (const check of await page.getByRole("checkbox").all()) await check.check();
+  await button("Seleccionar todos").click();
+  const checks = page.locator(".permission-set input");
+  await expect(page.locator(".permission-set input:checked")).toHaveCount(await checks.count());
+  const labels = await page.locator(".permission-options label").allTextContents();
   await button("Guardar permisos").click();
   await expect(detail).toContainText("Editar requerimientos");
   await expect(detail).toContainText("Planificador");
+  await expect(detail.getByRole("listitem")).toHaveText(labels);
+  await inspect(page, info, "permisos-actuales-movil");
 });
 
 test("sin proveedor · 202, detalle, reintento y retirada con recuperación pendiente", async ({ page }, info) => {

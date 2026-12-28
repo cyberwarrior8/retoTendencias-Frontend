@@ -37,6 +37,7 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
     profile.departamentoId !== original.profile.departamentoId || grant.rol !== original.grant.rol ||
     grant.permisos.length !== original.grant.permisos.length || grant.permisos.some(p => !original.grant.permisos.includes(p));
   const role = roles.find(item => item.rol === grant.rol);
+  const allSelected = !!role?.permisos.length && role.permisos.every(permission => grant.permisos.includes(permission));
   const [local, invalid] = useState<Problem>();
   const failure = local ?? issue;
   const form = useRef<HTMLFormElement>(null);
@@ -44,7 +45,7 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
   useEffect(() => { title.current?.focus(); }, []);
   useEffect(() => {
     if (!failure || busy) return;
-    const field = failure.field === "permisos" ? form.current?.querySelector(".permission-set")
+    const field = failure.field === "permisos" ? form.current?.querySelector(".permission-set input:enabled")
       : failure.field && form.current?.elements.namedItem(failure.field);
     const target = field instanceof HTMLElement && !field.matches(":disabled, [readonly]")
       ? field : form.current?.querySelector("[role=alert]");
@@ -126,10 +127,16 @@ export function UserEditor({ edit, allowInitial, data, issue, clearIssue, busy, 
           {role ? "Los permisos se activarán al cambiar la contraseña en el primer inicio de sesión."
             : "Puedes elegir un rol ahora o más adelante, incluso antes del primer acceso."}
         </small>}
-        {role && <fieldset className="permission-set" tabIndex={-1} aria-describedby={failure?.field === "permisos" ? "user-error" : undefined}>
+        {role && <fieldset className="permission-set" aria-describedby={failure?.field === "permisos" ? "user-error" : undefined}>
           <legend>Permisos de {display(role.rol)}</legend>
           <small>Alcance {role.ambito === "institucion" ? "de toda la institución" : "del departamento"}.
             Cada acción requiere la consulta del módulo. Si quitas la consulta, también quitas sus acciones.</small>
+          {role.permisos.length > 0 && <div className="permission-actions">
+            <button type="button" onClick={() => selectAccess({
+              rol: role.rol, permisos: allSelected ? [] : [...role.permisos],
+            })}>{allSelected ? "Quitar selección" : "Seleccionar todos"}</button>
+            <small role="status">{role.permisos.filter(p => grant.permisos.includes(p)).length} de {role.permisos.length} seleccionados</small>
+          </div>}
           <div className="permission-options">{role.permisos.map(permission =>
             <label key={permission}>
               <input type="checkbox" value={permission} checked={grant.permisos.includes(permission)}
