@@ -21,7 +21,8 @@ function Options({ list, label, field, code, ready, codes, change }: {
   const choice = codes[field];
   const exists = list?.some(row => row.codigo === choice);
   return <label>{label}
-    <WrappedSelect name={field} data-initial={code ?? ""} required disabled={!ready} value={exists ? choice : ""}
+    <WrappedSelect name={field} data-initial={code ?? ""} data-current={choice}
+      required disabled={!ready} value={exists ? choice : ""}
       onChange={event => change({ ...codes, [field]: event.target.value })}>
       <option value="">{ready && choice && !exists ? choice + " sin vigencia. Reemplazar" : "Selecciona una opción"}</option>
       {list?.map(row => <option key={row.codigo} value={row.codigo}>{row.codigo} - {row.nombre}</option>)}
