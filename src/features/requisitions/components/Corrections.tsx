@@ -1,3 +1,4 @@
+import { SaveQuery, useFormDraft } from "../../../shared/ui/FormDraft";
 import { requestContext, shortKey, titleOf } from "../../../shared/references";
 import { RequestRefs } from "../../../shared/ui/References";
 import { useFiscalRefresh } from "../../periods";
@@ -25,7 +26,9 @@ export function Corrections({ returnToQueue, lifetime, verify, warn, close }: Pr
   const [rows, show] = useState<Ticket[]>();
   const [failure, fail] = useState(false);
   const [attempt, request] = useState(0);
-  const [filter, choose] = useState("");
+  const copy = useFormDraft(["consulta", "correcciones"]);
+  const [filter, choose] = useState(() =>
+    ["observado", "corregido", "rechazado"].find(state => state === copy.saved?.estado) ?? "");
   const heading = useRef<HTMLHeadingElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
   const [tick, check] = useState(0);
@@ -68,6 +71,7 @@ export function Corrections({ returnToQueue, lifetime, verify, warn, close }: Pr
           <option value="rechazado">Rechazado</option>
         </WrappedSelect>
       </label>
+      <SaveQuery name="filtro de correcciones" draft={copy} fields={{ estado: filter }} />
       <button disabled={!failure && !rows} onClick={reload}>Actualizar correcciones</button>
     </div>
     {failure ? <p role="alert" ref={alert} tabIndex={-1} className="error">No se pudieron consultar las correcciones. Vuelve a intentarlo.</p>

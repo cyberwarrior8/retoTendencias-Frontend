@@ -1,3 +1,4 @@
+import { SaveQuery, useFormDraft } from "../../../shared/ui/FormDraft";
 import { matchesRequest, requestContext, shortKey, titleOf } from "../../../shared/references";
 import { RequestRefs } from "../../../shared/ui/References";
 import { useFiscalRefresh } from "../../periods";
@@ -22,7 +23,8 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
   const [receipt, confirm] = useState<Receipt>();
   const [error, fail] = useState(false);
   const [page, select] = useState(1);
-  const [filter, type] = useState("");
+  const copy = useFormDraft(["consulta", "bandeja"]);
+  const [filter, type] = useState(copy.saved?.texto ?? "");
   const [attempt, refresh] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const size = 12;
@@ -104,9 +106,11 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
         <small>{!allowed(session).length ? "Solo consulta" : session.rol === "director"
           ? "Solicitudes de las áreas a tu cargo" : "Solicitudes aprobadas por el área"}</small>
       </div>
-      <label>Buscar por ID, año, periodo o departamento
-        <input type="search" value={filter} onChange={e => { type(e.target.value); select(1); }} disabled={busy} />
-      </label>
+      <div className="query-field">
+        <input type="search" aria-label="Buscar por ID, año, periodo o departamento" placeholder="ID, año, periodo o departamento"
+          value={filter} onChange={e => { type(e.target.value); select(1); }} disabled={busy} />
+        <SaveQuery name="búsqueda de aprobaciones" draft={copy} fields={{ texto: filter }} disabled={busy} />
+      </div>
     </div>
     {busy && <p aria-live="polite">Consultando solicitudes…</p>}
     {error && <p className="error" role="alert">No se pudo actualizar la bandeja. Vuelve a consultar la lista.</p>}

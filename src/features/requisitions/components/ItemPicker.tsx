@@ -1,3 +1,4 @@
+import { SaveQuery, useFormDraft } from "../../../shared/ui/FormDraft";
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../../shared/ui";
 import type { CatalogItem } from "../../catalog";
@@ -10,8 +11,11 @@ type Props = {
 };
 
 export function ItemPicker({ service, verify, close, currency, choose }: Props) {
-  const [text, input] = useState("");
-  const [query, search] = useState({ text: "", page: 1 });
+  const copy = useFormDraft(["consulta", "insumos", currency]);
+  const [text, input] = useState(copy.saved?.texto ?? "");
+  const [query, search] = useState(() => ({
+    text: [...text].length <= 200 && !/\p{Cc}/u.test(text) ? text.trim() : "", page: 1,
+  }));
   const [data, display] = useState<Awaited<ReturnType<Details["catalog"]>>>();
   const field = useRef<HTMLInputElement>(null);
   const [problem, explain] = useState("");
@@ -49,6 +53,7 @@ export function ItemPicker({ service, verify, close, currency, choose }: Props) 
       <small hidden id="item-search-hint">Ej. papel A4 o INS-0002</small>
       <div className="actions">
         <button type="button" onClick={close}>Cancelar</button>
+        <SaveQuery name="búsqueda de insumos" draft={copy} fields={{ texto: text }} />
         <button className="primary">Buscar</button>
       </div>
     </form>

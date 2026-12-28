@@ -135,3 +135,26 @@ export function SaveForLater({ draft, fields, leave, beforeSave, disabled, hasFi
     {problem && <span role="alert" className="error">{problem}</span>}
   </>;
 }
+
+// Un control de teclado para las consultas. Solo guarda los criterios, nunca resultados ni páginas.
+export function SaveQuery({ draft, fields, name, disabled }: {
+  draft: FormDraft; fields: Fields; name: string; disabled?: boolean;
+}) {
+  const [feedback, report] = useFeedback();
+  const [error, fail] = useState(false);
+  const saved = draft.saved;
+  const same = !!saved && Object.entries(fields).every(([key, value]) => saved[key] === value);
+  const label = same ? "Eliminar la copia de " + name : "Guardar " + name + " para después";
+  useEffect(() => { fail(false); }, [draft.save]);
+  return <span className="query-copy">
+    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={() => {
+      const ok = same ? draft.forget() : draft.save(fields);
+      fail(!ok);
+      if (ok) report(same ? "Copia eliminada." : "Guardado para esta sesión.");
+    }}>
+      <SymbolIcon name={same ? "trash" : "bookmark"} />
+    </button>
+    <span className="draft-feedback" aria-live="polite">{feedback}</span>
+    {error && <span className="error" role="alert">No se pudo actualizar la copia de esta sesión.</span>}
+  </span>;
+}

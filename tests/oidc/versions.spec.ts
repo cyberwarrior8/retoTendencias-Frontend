@@ -98,7 +98,14 @@ test.describe("FE-05-04 · vigencia del plan", () => {
     await expect(record(page)).toContainText("Consolidada. Revisión 1");
     await expect(publication(page)).toContainText(process.env.PACC_PUBLICATION!);
     await expect(page.locator(".versions-list > div")).toHaveCount(3);
-    await page.getByRole("combobox", { name: "Comparar desde" }).selectOption(v1);
+    const origin = page.getByRole("combobox", { name: "Comparar desde" });
+    await origin.selectOption(v1);
+    await button(page, "Guardar origen de comparación para después").click();
+    await page.reload();
+    await expect(origin).toHaveValue(v1);
+    await expect(diff).toHaveCount(0);
+    await button(page, "Eliminar la copia de origen de comparación").click();
+    await expect(origin).toHaveValue(v1);
     await page.getByRole("button", { name: /^Comparar con la versión/ }).click();
     await expect(diff).toContainText("Sin diferencias en grupos ni orígenes.");
   });

@@ -43,6 +43,16 @@ test.describe("FE-07-02 · ESC-044", () => {
     await field(page, "Proyecto").selectOption(filters.proyectoId);
     await field(page, "Proveedor").selectOption(filters.proveedor);
     await field(page, "Partida").selectOption(filters.partidaId);
+    await action(page, "Guardar filtros del reporte de compras para después").click();
+    await page.route(orders, route => route.abort(), { times: 1 });
+    await page.reload();
+    await action(page, "Reintentar consulta").click();
+    await expect(field(page, "Partida")).toHaveValue(filters.partidaId);
+    await expect(field(page, "Proveedor")).toHaveValue(filters.proveedor);
+    await expect(field(page, "Proyecto")).toHaveValue(filters.proyectoId);
+    await expect(field(page, "Departamento")).toHaveValue(filters.departamentoId);
+    await expect(field(page, "Trimestre")).toHaveValue("1");
+    await expect(page.getByLabel("Corte con zona horaria (opcional)")).toHaveValue(corte);
     await expect(download(page, "CSV")).toHaveCount(0);
     await field(page, "Partida").focus();
     await page.keyboard.press("Tab");

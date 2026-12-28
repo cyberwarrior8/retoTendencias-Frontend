@@ -1,3 +1,5 @@
+import { useFormDraft } from "../../../shared/ui/FormDraft";
+import { savedFilters } from "../model/filterCopy";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../../shared/auth/context";
 import { forgetSelection, savedSelection, saveSelection } from "../../../shared/auth/reportSelection";
@@ -16,13 +18,14 @@ export function Orders({ refreshAccess }: { refreshAccess: () => void }) {
   const { api, session } = usePortal();
   const service = useMemo(() => orders(api, session), [api, session]);
   const [options, setOptions] = useState<Options>();
+  const copy = useFormDraft(["consulta", "reporte-compras"]);
   const [filters, setFilters] = useState<Criteria>();
   const [choices, setChoices] = useState<Dimensions>();
   const [report, display] = useState<Report>();
   const [busy, wait] = useState(true);
   const [error, fail] = useState("");
   const [remembered, remember] = useState(true);
-  const retry = useRef<Request | undefined>(undefined);
+  const retry = useRef<{ request?: Request; userAction: boolean }>({ userAction: false });
   const active = useRef<AbortController | null>(null);
   const notice = useRef<HTMLParagraphElement>(null);
   const results = useRef<HTMLHeadingElement>(null);
@@ -34,7 +37,7 @@ export function Orders({ refreshAccess }: { refreshAccess: () => void }) {
     const { signal } = controller;
     active.current = controller;
     manual.current = userAction;
-    retry.current = request;
+    retry.current = { request, userAction };
     wait(true);
     fail("");
     display(undefined);
@@ -51,9 +54,18 @@ export function Orders({ refreshAccess }: { refreshAccess: () => void }) {
         forgetSelection();
         return;
       }
-      const next = request ? request.criteria : { ...defaults(latest, session.departamentoId), ...all };
-      if (request) check(latest.periodos.some(p => p.periodoId === next.periodoId && p.moneda === request.currency));
-      const response = await service.list(latest, next, request?.page ?? 1, signal);
+      const fields = userAction ? undefined : copy.saved;
+      const resumed = savedFilters(fields, latest, session.departamentoId);
+      const initial = { ...defaults(latest, session.departamentoId), ...all };
+      if (fields && !resumed) {
+        setOptions(latest);
+        setFilters(initial);
+        fail("Los filtros guardados ya no están disponibles. Revisa la selección.");
+        return;
+      }
+      const next = resumed ? { ...initial, periodoId: resumed.periodoId } : request?.criteria ?? initial;
+      if (!resumed && request) check(latest.periodos.some(p => p.periodoId === next.periodoId && p.moneda === request.currency));
+      const response = await service.list(latest, next, resumed ? 1 : request?.page ?? 1, signal);
       if (!await service.verify(signal)) {
         if (!signal.aborted) refreshAccess();
         return;
@@ -62,6 +74,15 @@ export function Orders({ refreshAccess }: { refreshAccess: () => void }) {
       const { criteria, page, period } = response;
       setOptions(latest);
       setChoices(response.choices);
+      if (resumed && fields) {
+        const proyectoId = response.choices.projects.find(p => p.id === fields.proyectoId)?.id ?? null;
+        const partidaId = response.choices.accounts.find(p => p.id === fields.partidaId)?.id ?? null;
+        setFilters({ ...resumed, proyectoId, partidaId, proveedor: fields.proveedor || null });
+        if (fields.proyectoId && !proyectoId || fields.partidaId && !partidaId)
+          fail("Una dimensión del reporte ya no está disponible. Revisa la selección.");
+        return;
+      }
+      if (userAction) copy.forget();
       setFilters(criteria);
       display(response);
       remember(saveSelection(session, { criteria, currency: period.moneda, page }));
@@ -94,6 +115,7 @@ export function Orders({ refreshAccess }: { refreshAccess: () => void }) {
   }
 
   function restart() {
+    copy.forget();
     forgetSelection();
     setFilters(undefined);
     setChoices(undefined);
@@ -108,11 +130,9 @@ export function Orders({ refreshAccess }: { refreshAccess: () => void }) {
       <h2>{session.institucion}</h2>
       <small>{session.departamentoId ? "Departamento " + session.departamentoId : "Consulta institucional"}
         </small><small>El trimestre corresponde a la fecha del documento. Los proyectos provienen del plan y pueden compartir documentos.</small>
-      <small>El corte se fija al consultar. Quítalo para incluir movimientos nuevos.
-        {remembered && " Al recargar se recupera la última consulta."}</small>
       {!remembered && <p role="alert">Falta espacio para recordar la selección al recargar esta pestaña.</p>}
     </div>
-    {options && filters && <PanelFilters options={options} filters={filters} busy={busy}
+    {options && filters && <PanelFilters copy={copy} options={options} filters={filters} busy={busy}
       scoped={!!session.departamentoId} change={base => edit({ ...filters, ...base })}
       dimensions={<DimensionFilters value={filters} change={edit} choices={choices} busy={busy} />}
       apply={() => void load({ criteria: filters, page: 1,
@@ -124,7 +144,7 @@ export function Orders({ refreshAccess }: { refreshAccess: () => void }) {
       <p role="alert" className="error" ref={notice} tabIndex={-1}>{error}</p>
       <div className="actions">
         <button onClick={restart}>Restablecer filtros</button>
-        <button onClick={() => void load(retry.current)}>Reintentar consulta</button>
+        <button onClick={() => void load(retry.current.request, retry.current.userAction)}>Reintentar consulta</button>
       </div>
     </div> : !filters ? <div>
       <button onClick={restart}>Actualizar opciones</button>

@@ -36,6 +36,32 @@ button.draft-pause, button.draft-remove {
 @container module (max-width: 16rem) {
   .draft-actions { width: 100%; }
 }
+.query-copy {
+  min-width: 0;
+  max-width: 100%;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-self: end;
+  align-items: center;
+  gap: 6px;
+}
+.query-copy > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding-inline: 0;
+}
+.query-copy > .error { overflow-wrap: anywhere; }
+.query-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 24rem);
+  min-width: 0;
+}
+.query-field > input { flex: 1; min-width: 0; }
+.query-field .query-copy { align-self: center; }
 
 .related-copies {
   border-inline-start: 3px solid var(--accent);

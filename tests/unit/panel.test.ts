@@ -1,3 +1,4 @@
+import { filterFields, savedFilters } from "../../src/features/reports/model/filterCopy";
 import { afterEach, expect, test, vi } from "vitest";
 import { navigation } from "../../src/app/routes/protected";
 import { createClient } from "../../src/shared/api/client";
@@ -128,4 +129,20 @@ test("el importe pendiente de iniciar concilia por alcance y admite líneas sin 
   expect(readPanel(response(altered), chosen, filters).total.importePendienteInicio).toBe("0.00");
   expect(() => readPanel({ ...response(planned), trimestres: [{ trimestre: 3, total: altered }] }, chosen, filters)).toThrow();
   expect(() => readPanel({ ...response(planned), departamentos: [{ ...dept, total: altered }] }, chosen, filters)).toThrow();
+});
+
+test("restaura un corte sin terminar solo si se conservan el periodo, la moneda y el ámbito", () => {
+  const edited = { ...filters, departamentoId: "11", corte: "2026-12-31T" };
+  const fields = filterFields(edited, options);
+  expect(savedFilters(fields, options, "11")).toEqual(edited);
+  expect(savedFilters(fields, options, null)).toEqual(edited);
+  expect(savedFilters(fields, options, "12")).toBeUndefined();
+  expect(savedFilters({ ...fields, departamentoId: "" }, options, "11")).toBeUndefined();
+  const invalid: Record<string, string>[] = [
+    { moneda: "USD" }, { departamentoId: "12" }, { periodoId: "1" }, { trimestre: "5" },
+  ];
+  for (const change of invalid) {
+    expect(savedFilters({ ...fields, ...change }, options, null)).toBeUndefined();
+  }
+  expect(savedFilters(filterFields(filters, options), options, null)).toEqual(filters);
 });

@@ -1,3 +1,4 @@
+import { SaveQuery, useFormDraft } from "../../../shared/ui/FormDraft";
 import { matchesRequest, requestContext, shortKey, titleOf } from "../../../shared/references";
 import { SymbolIcon } from "../../../shared/ui/Symbol";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -49,7 +50,8 @@ export function Drafts({ period, refreshAccess, children, warn }: Props) {
   const [opened, open] = useState<{ options: Options; row?: Header }>();
   const [rows, show] = useState<Header[]>();
   const searchInput = useRef<HTMLInputElement>(null);
-  const [query, search] = useState("");
+  const copy = useFormDraft(["consulta", "borradores"]);
+  const [query, search] = useState(copy.saved?.texto ?? "");
   const filtered = rows?.filter(row => matchesRequest(row, query));
   const [error, fail] = useState("");
   const [busy, wait] = useState(false);
@@ -122,6 +124,7 @@ export function Drafts({ period, refreshAccess, children, warn }: Props) {
         <input ref={searchInput} type="search" aria-label="Buscar borradores" placeholder="Departamento, fecha, ejercicio o ID" aria-describedby="draft-scope"
           value={query} onChange={e => search(e.target.value)} />
       </div>
+      <SaveQuery name="búsqueda de borradores" draft={copy} fields={{ texto: query }} />
       <span aria-live="polite">{filtered?.length} de {rows.length}</span>
       <small hidden id="draft-scope">Por departamento, fecha, ejercicio o ID</small>
     </div>}

@@ -1,3 +1,4 @@
+import { SaveQuery, useFormDraft } from "../../../shared/ui/FormDraft";
 import { interval, stateNames, useFiscalRefresh } from "../../periods";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useEffect, useRef, useState } from "react";
@@ -22,6 +23,7 @@ const failures: Record<string, string> = {
 
 export function Consolidation({ warn }: { warn: (value: string | null) => void }) {
   const { api, session } = usePortal();
+  const selection = useFormDraft(["consulta", "periodo-consolidacion"]);
   const [years, setYears] = useState<Year[]>([]);
   const [year, setYear] = useState("");
   const [periods, setPeriods] = useState<Period[]>([]);
@@ -92,7 +94,9 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
       const entries = await service.years();
       if (signal.aborted) return;
       setYears(entries);
-      const fiscal = nextYear ? entries.find(row => row.ejercicioId === nextYear) : entries[0];
+      const saved = !nextYear ? selection.saved : undefined;
+      const fiscal = nextYear ? entries.find(row => row.ejercicioId === nextYear)
+        : entries.find(row => row.ejercicioId === saved?.ejercicioId && row.moneda === saved.moneda) ?? entries[0];
       if (!fiscal) {
         setPreview(undefined);
         setPeriods([]);
@@ -104,7 +108,9 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
       const rows = await service.periods(fiscal);
       if (signal.aborted) return;
       setPeriods(rows);
-      const pick = nextPeriod ? rows.find(row => row.periodoId === nextPeriod) : rows[0];
+      const pick = nextPeriod ? rows.find(row => row.periodoId === nextPeriod)
+        : rows.find(row => row.periodoId === saved?.periodoId && row.ejercicioId === saved.ejercicioId &&
+          row.moneda === saved.moneda) ?? rows[0];
       if (!pick) {
         setPreview(undefined);
         setPeriod("");
@@ -225,6 +231,9 @@ export function Consolidation({ warn }: { warn: (value: string | null) => void }
             {periods.map(p => <option key={p.periodoId} value={p.periodoId}>{periodLabel(p)}</option>)}
           </WrappedSelect>
         </label>
+        {selected && (years.length > 1 || periods.length > 1 || selection.saved) &&
+          <SaveQuery name="periodo de consolidación" draft={selection} disabled={!!busy || pending}
+            fields={{ ejercicioId: year, periodoId: period, moneda: selected.moneda }} />}
         <button disabled={!!busy || pending} onClick={() => void choose(year || undefined, period || undefined)}>
           Actualizar elegibilidad
         </button>
