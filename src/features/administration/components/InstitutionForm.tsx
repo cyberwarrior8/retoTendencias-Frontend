@@ -1,3 +1,4 @@
+import { confirmDiscard } from "../../../shared/ui/unsavedChanges";
 import { FileInput } from "../../../shared/ui/FileInput";
 import { SaveForLater, useFormDraft } from "../../../shared/ui/FormDraft";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -32,6 +33,7 @@ export function InstitutionForm({ row, editable, directory, close, save, apply }
   const [busy, setBusy] = useState(false);
   const [issue, setIssue] = useState<Failure>();
   const [fileError, setFileError] = useState("");
+  const unsaved = editable && (changed || busy || !!fileError);
   const focusError = useRef(false);
   const title = useRef<HTMLHeadingElement>(null);
   const panel = useRef<HTMLFormElement>(null);
@@ -123,7 +125,7 @@ export function InstitutionForm({ row, editable, directory, close, save, apply }
   const region = regionField(form.parametros);
   const logoError = fileError || issue?.fields?.logoPng;
   return (
-    <form data-unsaved={changed} onSubmit={submit} noValidate className="institution-form surface" ref={panel}>
+    <form data-unsaved={unsaved} onSubmit={submit} noValidate className="institution-form surface" ref={panel}>
       <h2 tabIndex={-1} ref={title}>{row ? (editable ? "Editar institución" : "Detalles de la institución") : "Nueva institución"}</h2>
       <p>{row ? <><strong>{row.nombre}</strong><small>{row.activa ? "Activa" : "Inactiva"}. Revisión {row.revision}</small></>
         : "El primer ejercicio activa la institución."}</p>
@@ -202,7 +204,9 @@ export function InstitutionForm({ row, editable, directory, close, save, apply }
         </details>
       </fieldset>
       <div className="actions">
-        <button type="button" className={issue?.reload ? "danger" : ""} disabled={busy} onClick={() => close(!!issue?.reload)}>
+        <button type="button" className={issue?.reload ? "danger" : ""} disabled={busy} onClick={() => {
+          if (issue?.reload || confirmDiscard(unsaved)) close(!!issue?.reload);
+        }}>
           {issue?.reload ? "Descartar y actualizar" : editable ? "Cancelar" : "Volver"}
         </button>
         {editable && !issue?.reload && <SaveForLater draft={copy} disabled={busy} leave={() => close(false)}

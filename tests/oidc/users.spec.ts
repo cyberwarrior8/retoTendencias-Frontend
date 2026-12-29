@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { access, appearance } from "./support";
+import { access, answerExit, appearance } from "./support";
 
 // Los recorridos con efectos sobre el proveedor solo se habilitan para un entorno desechable.
 const mode = process.env.PACC_USERS_DEMO;
@@ -92,7 +92,7 @@ test("RF-002 · alta real, duplicado, cambio de departamento y desactivación", 
   await expect(page.getByLabel("Correo electrónico")).toBeFocused();
   await expect(page.getByRole("alert")).toContainText("Ya existe una cuenta");
   await expect(personName(page)).toHaveValue("Paula Herrera");
-  await button("Cancelar").click();
+  await answerExit(page, () => button("Cancelar").click(), true);
   await page.getByRole("article", { name: "Paula Herrera" }).getByRole("button").click();
   await button("Editar perfil").click();
   await expect(page.getByLabel("Correo electrónico")).toHaveAttribute("readonly", "");
@@ -437,7 +437,10 @@ test("administrador departamental y rechazo de asignación", async ({ page }) =>
   await expect(page.getByRole("combobox", { name: /^Rol(?: inicial)?$/ })).toHaveCount(0);
   await expect(page.getByRole("option", { name: "D1 - Departamento A1" })).toHaveCount(1);
   await expect(page.getByRole("option", { name: /Departamento 12|Departamento A2/ })).toHaveCount(0);
-  await button("Cancelar").click();
+  await personName(page).fill("Propuesta de invitación");
+  await answerExit(page, () => button("Cancelar").click());
+  await expect(personName(page)).toHaveValue("Propuesta de invitación");
+  await answerExit(page, () => button("Cancelar").click(), true);
   await planner();
   await expect(button("Asignar rol y permisos")).toHaveCount(0);
   await page.unrouteAll({ behavior: "wait" });
