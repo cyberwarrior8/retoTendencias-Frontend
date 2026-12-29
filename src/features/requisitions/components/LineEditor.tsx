@@ -91,6 +91,7 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
   const title = useRef<HTMLHeadingElement>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
   const fields = useRef<HTMLFieldSetElement>(null);
+  const empty = useRef<HTMLParagraphElement>(null);
   const totals = useMemo(() => preview(lines), [lines]);
   const dirty = !!source && source.lines !== lines;
   const matchesCopy = useMemo(() => !!copy.saved && !!editor.resumed &&
@@ -188,9 +189,10 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
               Línea {index + 1}. {item.codigoInsumo} - {item.nombreInsumo}
             </option>)}
           </WrappedSelect>
-        </label> : <p>El detalle está vacío.</p>}
+        </label> : <p ref={empty} tabIndex={-1}>El detalle está vacío.</p>}
+        {catalog && <button className={lines.length ? "" : "primary"}
+          disabled={locked || lines.length >= 5000} onClick={() => open("add")}>Agregar línea</button>}
         {writer && !correction && <button disabled={locked || dirty} onClick={() => showImport(true)}>Importar líneas</button>}
-        {catalog && <button disabled={locked || lines.length >= 5000} onClick={() => open("add")}>Agregar línea</button>}
       </div>
       {line && <>
         <fieldset disabled={locked} ref={fields}>
@@ -218,7 +220,7 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
       {!locked && (writer || !correction && canSend(session)) && related.notice}
       <div className="actions">
         {writer && !pending && !stale && <SaveForLater draft={copy} fields={keep} disabled={busy} leave={close} />}
-        {writer && <button disabled={!dirty || locked || related.blocked} className={dirty ? "primary" : ""}
+        {writer && <button disabled={!dirty || locked || related.blocked} className={dirty && (lines.length || !catalog) ? "primary" : ""}
           onClick={() => editor.start()}>Guardar detalle</button>}
         {!correction && canSend(session) && <button className={!dirty && lines.length ? "primary" : ""}
           disabled={dirty || locked || related.blocked || !lines.length} onClick={() => open("send")}>Enviar a revisión</button>}
@@ -235,7 +237,12 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
       <p>Se quitará la línea {row + 1} del insumo {line.codigoInsumo}. Guarda el detalle para aplicar el cambio.</p>
       <div className="actions">
         <button onClick={cancel}>Cancelar</button>
-        <button className="danger" onClick={() => { change(lines.filter((_, i) => i !== row), row); cancel(); }}>Quitar línea</button>
+        <button className="danger" onClick={() => {
+          change(lines.filter((_, i) => i !== row), row);
+          cancel();
+          // Al desaparecer el botón Eliminar, continuar antes de las acciones disponibles.
+          if (lines.length === 1) requestAnimationFrame(() => empty.current?.focus());
+        }}>Quitar línea</button>
       </div>
     </Dialog>}
     {modal === "send" && source && <Dialog title="Enviar a revisión" close={cancel}>

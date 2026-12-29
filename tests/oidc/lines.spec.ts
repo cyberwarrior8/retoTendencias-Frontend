@@ -40,6 +40,41 @@ async function draft(page: Page, missing = false) {
   await button(page, "Detalle trimestral").click();
 }
 
+async function emptyDetail(page: Page, info: TestInfo, width: number) {
+  await page.setViewportSize({ width, height: 800 });
+  const message = page.getByText("El detalle está vacío.", { exact: true });
+  const addLine = button(page, "Agregar línea");
+  const importLines = button(page, "Importar líneas");
+  await expect(message).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Línea seleccionada" })).toHaveCount(0);
+  await expect(addLine).toBeEnabled();
+  await expect(importLines).toBeEnabled();
+  await expect(addLine).toHaveClass(/primary/);
+  await expect(importLines).not.toHaveClass(/primary/);
+  const note = (await message.boundingBox())!;
+  const first = (await addLine.boundingBox())!;
+  const second = (await importLines.boundingBox())!;
+  expect(note.y + note.height).toBeLessThan(first.y);
+  if (width === 320) {
+    expect(first.x).toBe(second.x);
+    expect(first.width).toBe(second.width);
+    expect(first.y + first.height).toBeLessThan(second.y);
+  } else {
+    expect(first.y).toBe(second.y);
+    expect(first.x + first.width).toBeLessThan(second.x);
+  }
+  await inspect(page, info, "detalle-vacio-" + width);
+  await addLine.focus();
+  await page.keyboard.press("Tab");
+  await expect(importLines).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(addLine).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(addLine).toBeFocused();
+}
+
 async function add(page: Page, code = "PAPEL") {
   await button(page, "Agregar línea").click();
   const search = page.getByRole("textbox", { name: "Nombre o código", exact: true });
@@ -105,9 +140,17 @@ test.describe("Detalle y envío en base desechable", () => {
   test("ESC-013/017/024 · precisión, recarga, saldo y respuesta interrumpida", async ({ page }, info) => {
     await planner(page);
     await draft(page);
+    await emptyDetail(page, info, 1280);
     await add(page);
-    await button(page, "Eliminar línea").click();
-    await button(page, "Quitar línea").click();
+    await expect(page.getByText("El detalle está vacío.")).toHaveCount(0);
+    await expect(page.getByRole("combobox", { name: "Línea seleccionada" })).toBeVisible();
+    await button(page, "Eliminar línea").press("Enter");
+    await button(page, "Quitar línea").press("Enter");
+    await expect(page.getByText("El detalle está vacío.")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(button(page, "Agregar línea")).toBeFocused();
+    await emptyDetail(page, info, 320);
+    await page.setViewportSize({ width: 1280, height: 800 });
     await expect(button(page, "Guardar detalle")).toBeDisabled();
     await expect(page.getByText("Vista previa con cambios sin guardar")).toHaveCount(0);
     await add(page);
