@@ -91,7 +91,7 @@ test("la vista previa suma 125 000 por moneda sin contar el borrador ni repetir 
   expect(() => readPreview({ ...input, requerimientos: [...rows, rows[0]] }, scope)).toThrow();
 });
 
-test("mantiene la precisión de cantidades y del departamento excluido sin exponer sus importes", () => {
+test("mantiene la precisión de cantidades y del identificador del departamento excluido", () => {
   const raw = JSON.stringify({ ...version, exclusiones: [
     { requerimiento: "otro", estado: "borrador", revision: 2, lineas: 1, departamentoId: version.versionId },
   ] }).replaceAll('"9223372036854775807"', "9223372036854775807");
@@ -101,6 +101,12 @@ test("mantiene la precisión de cantidades y del departamento excluido sin expon
   expect(() => readSnapshot({ ...version, grupos: [{ ...group, origenes: [
     { ...source, cantidad: "1.00001" },
   ] }] }, scope)).toThrow();
+});
+
+test("el motivo de exclusión distingue el reenvío pendiente de las aprobaciones", () => {
+  expect(exclusionReason("observado")).toContain("cambios");
+  expect(exclusionReason("corregido")).toBe("Falta reenviar la solicitud corregida a revisión.");
+  expect(exclusionReason("en_revision")).toBe("Falta la aprobación del área y de Presupuesto.");
   expect(exclusionReason("aprobado_area")).toBe("Falta la aprobación de Presupuesto.");
   expect(exclusionReason("rechazado")).toContain("rechazada");
 });

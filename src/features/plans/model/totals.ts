@@ -42,7 +42,7 @@ export function exclusionReason(state: string) {
     case "borrador": return "La solicitud aún no se ha enviado a revisión.";
     case "en_revision": return "Falta la aprobación del área y de Presupuesto.";
     case "observado": return "Se solicitaron cambios en la solicitud.";
-    case "corregido": return "Las correcciones están pendientes de aprobación.";
+    case "corregido": return "Falta reenviar la solicitud corregida a revisión.";
     case "aprobado_area": return "Falta la aprobación de Presupuesto.";
     case "rechazado": return "La solicitud fue rechazada.";
     default: return "Sin aprobación presupuestaria.";

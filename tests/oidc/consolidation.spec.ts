@@ -275,11 +275,13 @@ test("el periodo coincide con el calendario y la elegibilidad prevalece al cambi
   await expect(generate).toHaveCount(0);
 });
 
-test("no genera un corte cuando solo quedan borradores", async ({ page }) => {
+test("no genera un corte si falta enviar un borrador o reenviar su corrección", async ({ page }) => {
+  let corrected = false;
   await page.route("**/consolidaciones/elegibilidad", async route => {
     const response = await route.fetch();
     const data = await response.json();
     data.requerimientos = data.requerimientos.filter((item: { elegible: boolean }) => !item.elegible);
+    if (corrected) data.requerimientos[0].estado = "corregido";
     await route.fulfill({ response, json: data });
   });
   await page.goto("/#consolidacion");
@@ -289,6 +291,10 @@ test("no genera un corte cuando solo quedan borradores", async ({ page }) => {
   await page.getByLabel("Estado del requerimiento").selectOption("borrador");
   await expect(page.locator(".plan-subtotal")).toContainText("Solicitudes visibles 1 de 1");
   await expect(page.locator(".plan-rows")).toContainText("La solicitud aún no se ha enviado a revisión.");
+  corrected = true;
+  await page.getByText("Actualizar elegibilidad").click();
+  await expect(page.locator(".plan-rows")).toContainText("Falta reenviar la solicitud corregida a revisión.");
+  await expect(page.getByRole("button", { name: "Generar consolidado" })).toBeDisabled();
 });
 
 test("sin el rol administrador la ruta queda restringida", async ({ page }) => {
