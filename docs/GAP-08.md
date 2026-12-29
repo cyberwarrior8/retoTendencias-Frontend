@@ -23,7 +23,7 @@ El código INS-0001 pertenece a las dos instituciones de control con precios dif
 
 ## Lote B · Institución nueva GAP08
 
-La ejecución original se conserva como referencia histórica. Para repetir el recorrido completo usar el [backend 25b9251](https://github.com/cyberwarrior8/retoTendencias-Backend/tree/25b9251c9a3b9774eaa60a439eeb154bf5ee837d) con este portal y sus pruebas.
+El [backend 25b9251](https://github.com/cyberwarrior8/retoTendencias-Backend/tree/25b9251c9a3b9774eaa60a439eeb154bf5ee837d) queda como referencia histórica. Las dos modalidades de la muestra ampliada se verificaron con el [backend d6ca063](https://github.com/cyberwarrior8/retoTendencias-Backend/tree/d6ca0632e9e3636c9c667cb5fbef751737b5e995), que incluye la preparación y activación de ejercicios consecutivos.
 
 En la corrida del 27 de diciembre de 2026, institución 304, lote `682361ce-7796-4e19-b7db-c589423f7f00`, versión 1, corte 02:06:17 UTC, control `592e10f3-527e-4dda-9342-6c005a8b2de6`. La línea `ec433d7f-ea29-4e7c-be77-80b96cae56e5` aportó los cuatro orígenes a los grupos 1, 2, 3 y 4 del ensayo.
 
@@ -56,6 +56,8 @@ El 28 de diciembre, con Gateway en Release, el lote `ce155ae8-bc8e-4053-90c3-bba
 Preparar el entorno local de integración del backend con Docker, Python, Playwright y `pypdf==7.2.0` en el entorno de pruebas. Compilar en Release, instalar las dependencias del portal y dejar libre el puerto 5210. Desde el repositorio del portal con el backend en `../retoB` y sus dependencias de Python disponibles, ejecutar solo el lote B en PowerShell
 
 ```powershell
+$api = (Resolve-Path ../retoB).Path
+$env:PYTHONPATH = (@("$api/tests/Pacc.IntegrationTests", "$api/infra", "$api/.local/python", $env:PYTHONPATH) | Where-Object { $_ }) -join [IO.Path]::PathSeparator
 $env:PACC_TEST_RELEASE = '1'
 $env:PACC_GATEWAY = '1'
 $env:PACC_BROWSER = 'msedge'
@@ -63,6 +65,9 @@ $env:NO_PROXY = 'localhost,127.0.0.1'
 python -B ../retoB/infra/dev.py init
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 python -B tests/fixtures/recorrido.py ../retoB
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
+# Segundo ensayo, opcional. Abre otra base y prepara el año siguiente.
+python -B tests/fixtures/recorrido.py ../retoB --anticipado
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 ```
 
