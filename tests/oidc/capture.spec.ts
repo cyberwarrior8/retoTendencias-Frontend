@@ -238,8 +238,11 @@ test("QA-02-01 · CU-020 del formulario y la plantilla al saldo y al cierre", as
   await manual(page);
   const snapshots = { manual: await reopen(page, id, "manual") };
   await send(page, true);
+  await expect(button(page, "En revisión")).toHaveAttribute("aria-pressed", "true");
   await expect(draft(page, id)).toBeVisible();
-  await button(page, "Volver a borradores").click();
+  await button(page, "Borradores").click();
+  await expect(newDraft).toBeEnabled();
+  await expect(draft(page, id)).toHaveCount(0);
   for (const name of ["csv", "xlsx", "doble"] as const) {
     const key = await create(page);
     await batch(page, name);

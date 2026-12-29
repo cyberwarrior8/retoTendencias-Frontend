@@ -196,7 +196,9 @@ export function Portal({ session, api, refresh, logout, changeAccount, renamed }
           ) : current.id === "correcciones" ? (
             <CorrectionsPage warn={warn} refreshAccess={refresh} />
           ) : current.id === "requerimientos" ? (
-            <Drafts warn={warn} period={period?.tenantId === session.tenantId ? period.periodoId : undefined} refreshAccess={refresh}>
+            <Drafts warn={warn} period={period?.tenantId === session.tenantId ? period.periodoId : undefined}
+              key={JSON.stringify([session.tenantId, session.sujeto, session.rol, session.departamentoId, session.permisos])}
+              refreshAccess={refresh}>
               {period?.tenantId === session.tenantId && <CaptureWindow period={period} update={setPeriod} />}
             </Drafts>
           ) : (

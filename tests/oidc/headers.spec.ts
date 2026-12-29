@@ -34,6 +34,7 @@ test("la consulta de borradores no solicita opciones de escritura", async ({ pag
   const { button } = await open(page, true);
   await expect(page.getByText(/Solo consulta/)).toBeVisible();
   await expect(button("Nuevo requerimiento")).toHaveCount(0);
+  await expect(button("En revisión")).toHaveCount(0);
   await expect(button("Abrir borrador")).toHaveCount(0);
   expect(writes).toBe(0);
 });
@@ -240,6 +241,11 @@ test.describe("Cabeceras en una base desechable", () => {
     await search.fill(fullId + "0");
     await expect(draftRow).toHaveCount(0);
     await search.fill(fullId);
+    await ui.button("En revisión").press("Enter");
+    await expect(page.getByText("No hay envíos en revisión en tu ámbito.")).toBeVisible();
+    await expect(ui.button("En revisión")).toHaveAttribute("aria-pressed", "true");
+    await ui.button("Borradores").press("Enter");
+    await expect(search).toHaveValue(fullId);
     await ui.button("Abrir borrador").click();
     await expect(area).toHaveValue("15");
     await expect(owner).toHaveValue(responsible);
