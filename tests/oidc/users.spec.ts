@@ -342,6 +342,7 @@ test("RF-003 · cambiar rol, leer como consultor, retirar permisos y bloquear", 
   try {
     await viewer.goto(new URL("/#usuarios", page.url()).href);
     await access(viewer, "planificador-a", "USER_A", { open: "usuarios" });
+    await expect(plannerRow(viewer)).toBeVisible();
     await expect(viewer.getByRole("button", { name: "Crear usuario" })).toHaveCount(0);
     await expect(viewer.getByRole("article", { name: "Paula Benítez" })).toHaveCount(0);
     await plannerRow(viewer).getByRole("button").click();
