@@ -1,4 +1,5 @@
 """GAP-08 · Acciones del administrador en una copia vacía del portal."""
+from pathlib import Path
 import re
 
 from playwright.sync_api import expect
@@ -110,10 +111,21 @@ def create_user(page, role, email, department):
 
 def catalog(page):
     button(page, "Clasificación UNSPSC").click()
-    for family, code in [("unspsc", "14111507"), ("auxiliares", "211101"), ("unidades", "RES")]:
+    for family, code, name in [
+        ("unspsc", "14111507", "Papel de impresión"),
+        ("unspsc", "44103103", "Tóner para impresoras"),
+        ("unspsc", "44121704", "Bolígrafos"),
+        ("unspsc", "43211503", "Computadoras portátiles"),
+        ("auxiliares", "211101", "Útiles de oficina"),
+        ("auxiliares", "211102", "Consumibles de impresión"),
+        ("auxiliares", "261301", "Equipo informático"),
+        ("unidades", "RES", "Resma"),
+        ("unidades", "UND", "Unidad"),
+        ("unidades", "CAJ", "Caja"),
+    ]:
         combo(page, "Tipo de referencia").select_option(family)
         page.get_by_label("Código de referencia").fill(code)
-        field(page, "Nombre de referencia").fill("Referencia " + code)
+        field(page, "Nombre de referencia").fill(name)
         button(page, "Guardar referencia").click()
         expect(button(page, "Editar referencia " + code)).to_be_enabled()
     button(page, "Volver a insumos").click()
@@ -126,6 +138,29 @@ def catalog(page):
     field(page, "Vigente desde").fill("2000-01-01")
     button(page, "Guardar insumo").click()
     expect(button(page, "Editar PAPEL")).to_be_enabled()
+    button(page, "Importar archivo").click()
+    page.get_by_label("Archivo CSV o XLSX").set_input_files(Path(__file__).with_name("muestra-insumos-gap08.csv"))
+    button(page, "Validar e importar").click()
+    expect(page.get_by_text("Operación confirmada. 3 filas aplicadas")).to_be_visible()
+
+
+def check_picker(page):
+    dialog = page.get_by_role("dialog", name="Insumos vigentes")
+    choices = dialog.locator(".line-choice")
+    expect(choices).to_have_count(3)
+    for code, value in [("PAPEL", "12.50 DOP"), ("INS-0002", "45.00 DOP"), ("INS-0006", "3.35 DOP")]:
+        expect(choices.filter(has_text=code)).to_contain_text(value)
+    search = dialog.get_by_label("Nombre o código")
+    for text, code in [("negro", "INS-0002"), ("INS-0006", "INS-0006"), ("INS-0003", None)]:
+        search.fill(text)
+        button(dialog, "Buscar").click()
+        if code:
+            expect(choices).to_have_count(1)
+            expect(choices).to_contain_text(code)
+        else:
+            expect(dialog.get_by_role("status")).to_contain_text("0 resultados")
+            expect(choices).to_have_count(0)
+    print("DOC-02-01 · tres insumos vigentes. Búsqueda parcial, código y vigencia futura verificados")
 
 
 def first_item(page, path, item):
@@ -144,6 +179,7 @@ def first_item(page, path, item):
 
     open_detail()
     button(page, "Agregar línea").click()
+    check_picker(page)
     page.get_by_label("Nombre o código").fill(item["codigoInsumo"])
     button(page, "Buscar").click()
     page.get_by_role("button", name=re.compile(r"^PAPEL\b")).click()

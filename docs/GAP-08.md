@@ -6,6 +6,21 @@ AC-01, AC-02 y AC-06 · [DOC-02-01 y DOC-05-02](https://github.com/Camelliafara/
 
 [Informe generado](evidencia/GAP-08-piloto.json). En la institución 101, los departamentos 11 y 12 aportaron 75.00 y 25.00. El control de 112.50 no obtuvo saldo. El lote `74926646-5742-4906-97b3-ce698499586d` publicó la versión 1 el 27 de diciembre de 2026 a las 01:58:41 UTC. Se conciliaron siete techos, cuatro grupos sin duplicados, cuatro orígenes en el simulador DGCP y ocho archivos de reporte. La factura de 25.00 recibió dos pagos por 6.25 y 3.75. Se comprobaron el corte anterior y el posterior.
 
+## DOC-02-01 · Muestra para Agregar línea
+
+Usar la institución nueva del lote B. El administrador registra las referencias de la tabla en Catálogo según [el alta de GAP-03](../tests/fixtures/recorrido_ui.py). Crea PAPEL en pantalla y carga las tres filas de [muestra-insumos-gap08.csv](../tests/fixtures/muestra-insumos-gap08.csv) mediante **Importar archivo**. Los nombres de los auxiliares son sintéticos. Las tres filas se tomaron de la [plantilla PACC-CAT-V1](https://github.com/Camelliafara/reto-skill/blob/193212d/orchestration/referencia/PLANTILLA_INSUMOS_PACC_V1_SINTETICA.csv) con las fechas de vigencia de esta tabla. El piloto v1 conserva sus datos y totales de control.
+
+| Código | Categoría de compra | Auxiliar | Unidad | DOP | Vigente desde |
+|---|---|---|---|---:|---|
+| PAPEL | 14111507 Papel de impresión | 211101 Útiles de oficina | RES Resma | 12.50 | 2000-01-01 |
+| INS-0002 | 44103103 Tóner para impresoras | 211102 Consumibles de impresión | UND Unidad | 45.00 | 2000-01-01 |
+| INS-0006 | 44121704 Bolígrafos | 211101 Útiles de oficina | CAJ Caja | 3.35 | 2000-01-01 |
+| INS-0003 | 43211503 Computadoras portátiles | 261301 Equipo informático | UND Unidad | 950.00 | 2099-01-01 |
+
+Como planificador, abrir **Mis requerimientos**, **Detalle trimestral** y **Agregar línea**. En la fecha del ensayo aparecen tres opciones. Buscar `negro` devuelve el tóner, `INS-0006` devuelve la caja de bolígrafos e `INS-0003` no aparece. El ensayo comprueba que esta última fila existe y se ofrece al llegar su fecha. Seleccionar PAPEL para continuar el recorrido con los techos del lote B. Los artículos adicionales no se incorporan al presupuesto.
+
+El código INS-0001 pertenece a las dos instituciones de control con precios diferentes. A fecha 2027-01-01, la institución nueva no obtiene ese código. Se comparan también las tablas y vistas de ambas instituciones antes y después de la prueba. Para repetir, usar el comando del lote B con o sin `--anticipado` en una base desechable.
+
 ## Lote B · Institución nueva GAP08
 
 La ejecución original se conserva como referencia histórica. Para repetir el recorrido completo usar el [backend 25b9251](https://github.com/cyberwarrior8/retoTendencias-Backend/tree/25b9251c9a3b9774eaa60a439eeb154bf5ee837d) con este portal y sus pruebas.

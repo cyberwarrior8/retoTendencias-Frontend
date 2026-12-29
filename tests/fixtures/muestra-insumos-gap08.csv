@@ -1,0 +1,4 @@
+version_plantilla,codigo_insumo,nombre_insumo,descripcion_tecnica,codigo_unspsc,codigo_auxiliar,codigo_unidad,precio_referencia,estado,vigente_desde
+PACC-CAT-V1,INS-0002,Tóner negro láser multifuncional,Cartucho de tóner monocromático de alto rendimiento para impresora departamental,44103103,211102,UND,45.00,ACTIVO,2000-01-01
+PACC-CAT-V1,INS-0003,Computadora portátil corporativa 16GB,Equipo portátil profesional 16GB RAM SSD 512GB con garantía 3 años,43211503,261301,UND,950.00,ACTIVO,2099-01-01
+PACC-CAT-V1,INS-0006,Caja de bolígrafos punto medio azul,Caja de 12 unidades de bolígrafo tinta azul trazo 1.0mm,44121704,211101,CAJ,3.35,ACTIVO,2000-01-01
