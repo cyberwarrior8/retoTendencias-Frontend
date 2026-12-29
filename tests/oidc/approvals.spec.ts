@@ -70,6 +70,12 @@ test.describe("FE-05-02 · bandejas sobre un corte sintético", () => {
     await suspend();
     await open(page, "director-a", "AREA_DEMO");
     await expect(page.getByText("5 solicitudes pendientes")).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Departamento", exact: true })).toHaveCount(0);
+    const year = page.getByRole("combobox", { name: "Ejercicio fiscal", exact: true });
+    const period = page.getByRole("combobox", { name: "Periodo", exact: true });
+    await year.selectOption({ index: 1 });
+    const [selected] = await period.selectOption({ index: 1 });
+    await expect(period.locator("option:checked")).toContainText(/\d\d\/\d\d\/\d{4}/);
     await entry(page, 0).click();
     await expect(page.locator(".approval-detail")).toContainText("Periodo suspendido. Solo consulta.");
     await expect(page.locator(".approval-overview")).toBeVisible();
@@ -91,6 +97,8 @@ test.describe("FE-05-02 · bandejas sobre un corte sintético", () => {
     await submit(page);
     await confirmed(page, 0, "Aprobado por el área. Revisión 4 por 20.03 DOP");
     expect([posts, lookups]).toEqual([1, 1]);
+    await expect(period).toHaveValue(selected);
+    await expect(page.getByText("4 solicitudes pendientes")).toBeVisible();
 
     for (const i of [1, 2]) {
       await choose(page, i, "AprobarArea");
@@ -136,6 +144,76 @@ test.describe("FE-05-02 · bandejas sobre un corte sintético", () => {
     await choose(page, 4, "Rechazar", "Fuera del programa");
     await submit(page);
     await confirmed(page, 4, "Rechazado");
+  });
+
+  test("REV-11/12 · filtros combinados, recarga y cambio de ámbito", async ({ page }, info) => {
+    // Ampliar únicamente la lectura con otra unidad y otra ventana.
+    // El expediente que se abre y el resto de las decisiones pertenecen al ensayo real.
+    const path = "**/api/v1/requerimientos/aprobados-area";
+    await page.route(path, async route => {
+      const response = await route.fetch();
+      const rows = await response.json();
+      const base = rows.find((row: { requerimientoId: string }) => row.requerimientoId === ids[0]);
+      const extra = { ...base, requerimientoId: "OTRA-UNIDAD", departamentoId: 12,
+        contexto: { ...base.contexto, departamento: "D2 - Departamento A2" } };
+      const future = { ...extra, requerimientoId: "ANTICIPADO", anio: base.anio + 1, periodoId: 987654,
+        contexto: { ...extra.contexto, desde: base.anio + "-11-01", hasta: base.anio + "-12-15" } };
+      await route.fulfill({ response, json: [...rows, extra, future] });
+    });
+    await open(page, "presupuesto-a", "BUDGET_DEMO");
+    await expect(page.getByText("5 solicitudes pendientes")).toBeVisible();
+    const year = page.getByRole("combobox", { name: "Ejercicio fiscal", exact: true });
+    const period = page.getByRole("combobox", { name: "Periodo", exact: true });
+    const unit = page.getByRole("combobox", { name: "Departamento", exact: true });
+    const text = page.getByRole("searchbox");
+    await unit.selectOption("12");
+    await expect(page.getByText("2 solicitudes pendientes")).toBeVisible();
+    await year.selectOption({ index: 1 });
+    await expect(period.locator("option")).toHaveCount(2);
+    await period.selectOption("987654");
+    await expect(period.locator("option:checked")).toContainText("15/12/");
+    await expect(page.getByRole("article")).toContainText("ANTICIPADO");
+    await text.fill(ids[0]);
+    await expect(page.getByText(/No hay coincidencias/)).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 760 });
+    await inspect(page, info, "aprobaciones-filtros-320");
+    const [chosenYear] = await year.selectOption({ index: 2 });
+    await expect(period).toHaveValue("");
+    await expect(period.locator('option[value="987654"]')).toHaveCount(0);
+    const [chosenPeriod] = await period.selectOption({ index: 1 });
+    await unit.selectOption("11");
+    await expect(page.getByRole("article")).toHaveCount(1);
+    await button(page, "Guardar búsqueda de aprobaciones para después").click();
+    await page.reload();
+    await expect(entry(page, 0)).toBeVisible();
+    await entry(page, 0).click();
+    await button(page, "Volver a la bandeja").click();
+    await expect(entry(page, 0)).toBeVisible();
+    await expect(year).toHaveValue(chosenYear);
+    await expect(period).toHaveValue(chosenPeriod);
+    await expect(unit).toHaveValue("11");
+    await expect(text).toHaveValue(ids[0]);
+    await button(page, "Limpiar filtros").press("Enter");
+    await expect(text).toBeFocused();
+    await expect(page.getByRole("article")).toHaveCount(5);
+    await page.setViewportSize({ width: 1280, height: 820 });
+    await unit.selectOption("12");
+    await inspect(page, info, "aprobaciones-filtros");
+    await page.unroute(path);
+    await button(page, "Actualizar bandeja").click();
+    await expect(page.getByText("3 solicitudes pendientes")).toBeVisible();
+    await expect(unit).toHaveCount(0);
+    await text.fill(ids[1]);
+    await access(page, "director-departamento-12", "AREA_12_DEMO", { change: true, open: "bandeja" });
+    await expect(page.getByText("No hay solicitudes pendientes en tu ámbito.")).toBeVisible();
+    await expect(text).toHaveValue("");
+    await expect(year.locator("option")).toHaveCount(1);
+    await expect(period.locator("option")).toHaveCount(1);
+    await expect(unit).toHaveCount(0);
+    await access(page, "planificador-b", "USER_B", { change: true });
+    await expect(page.locator("header")).toContainText("Institución B");
+    await expect(page.getByRole("link", { name: "Aprobaciones", exact: true })).toHaveCount(0);
+    await expect(page.locator("main")).not.toContainText(ids[0]);
   });
 
   test("ESC-021/023/024 · dos aprobadores, saldo consumido y reintento idéntico", async ({ page, browser }, info) => {

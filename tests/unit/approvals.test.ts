@@ -3,6 +3,7 @@ import { navigation } from "../../src/app/routes/protected";
 import { ApiError } from "../../src/shared/api/client";
 import { parseExact } from "../../src/shared/api/contract/numbers";
 import { approvals, readFile, readQueue, readReceipt } from "../../src/features/approvals/api/approvals";
+import { choices, criteria, matches, reconcile } from "../../src/features/approvals/model/filters";
 import { allowed, command, failure, locationIssue, locationLabel, stage, validateReason } from "../../src/features/approvals/model/decisions";
 
 const read = ["sesion.consultar", "requerimientos.consultar", "aprobaciones.consultar"];
@@ -115,4 +116,29 @@ it("exige una ubicación real solo para solicitar cambios y conserva los 1 000 c
   expect(command("3", "Observar", "📦".repeat(1000), quantity).ubicacion).toEqual(quantity);
   expect(() => command("3", "Observar", "x".repeat(1001), quantity)).toThrow();
   expect(command("3", "Observar", "  Revisar  ", { seccion: "cabecera" }).motivo).toBe("Revisar");
+});
+
+it("acota el periodo por ejercicio, diferencia nombres repetidos y retira filtros sin opciones", () => {
+  const context = { desde: "2026-11-01", hasta: "2026-12-15", departamento: "Archivo" };
+  const submitted = (values: Partial<typeof row> & { contexto?: typeof context }) =>
+    ({ ...row, ...values, estado: "aprobado_area" });
+  const rows = readQueue([
+    submitted({ contexto: context }),
+    submitted({ requerimientoId: "R2", anio: 2027, periodoId: 2, departamentoId: 12, contexto: context }),
+    submitted({ requerimientoId: "R3", anio: 2027, periodoId: 3, contexto: context }),
+    submitted({ requerimientoId: "R4", periodoId: 4, departamentoId: 13 }),
+  ], budget);
+  const options = choices(rows, "2027", true);
+  expect(options.years).toEqual(["2027", "2026"]);
+  expect(options.periods.map(item => item.label)).toEqual([
+    "01/11/2026 – 15/12/2026 (ID 2)", "01/11/2026 – 15/12/2026 (ID 3)",
+  ]);
+  expect(options.departments.map(item => item.label)).toEqual(["Archivo (ID 11)", "Archivo (ID 12)", "Departamento 13"]);
+  expect(choices(rows, "2026", true).periods.at(-1)?.label).toBe("Periodo 4");
+  expect(choices(rows, "", false).departments).toEqual([]);
+  const filter = criteria({ anio: "2027", departamento: "12", periodo: "2", texto: "archivo" });
+  expect(rows.filter(item => matches(item, filter))).toEqual([rows[1]]);
+  expect(reconcile(rows, { ...filter, periodo: "1" }, true)).toEqual({ ...filter, periodo: "" });
+  expect(reconcile([rows[0]], filter, true)).toEqual(criteria({ texto: "archivo" }));
+  expect(reconcile(rows, filter, false).departamento).toBe("");
 });

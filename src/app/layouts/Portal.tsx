@@ -155,7 +155,8 @@ export function Portal({ session, api, refresh, logout, changeAccount, renamed }
               changeAccount();
             }} />
           ) : current.id === "bandeja" ? (
-            <ApprovalQueue warn={warn} refreshAccess={refresh} />
+            <ApprovalQueue warn={warn} refreshAccess={refresh}
+              key={JSON.stringify([session.tenantId, session.sujeto, session.rol, session.departamentoId, session.permisos])} />
           ) : current.id === "catalogo" ? (
             <CatalogPage />
           ) : current.id === "auditoria" ? (

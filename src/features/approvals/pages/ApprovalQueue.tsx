@@ -1,5 +1,6 @@
 import { SaveQuery, useFormDraft } from "../../../shared/ui/FormDraft";
-import { matchesRequest, requestContext, shortKey, titleOf } from "../../../shared/references";
+import { requestContext, shortKey, titleOf } from "../../../shared/references";
+import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { RequestRefs } from "../../../shared/ui/References";
 import { useFiscalRefresh } from "../../periods";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -9,6 +10,7 @@ import { reviewStates } from "../../requisitions";
 import { approvals, type Entry, type Receipt } from "../api/approvals";
 import { DecisionPanel } from "../components/DecisionPanel";
 import { allowed, stage } from "../model/decisions";
+import { choices, criteria, matches, reconcile, type Criteria } from "../model/filters";
 import "./approvals.css";
 
 type Props = { refreshAccess: () => void; warn: (message: string | null) => void };
@@ -24,7 +26,14 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
   const [error, fail] = useState(false);
   const [page, select] = useState(1);
   const copy = useFormDraft(["consulta", "bandeja"]);
-  const [filter, type] = useState(copy.saved?.texto ?? "");
+  const [filter, setFilter] = useState(() => criteria(copy.saved));
+  const institution = session.departamentoId === null;
+  const options = useMemo(() => choices(rows ?? [], filter.anio, institution), [rows, filter.anio, institution]);
+  const search = useRef<HTMLInputElement>(null);
+  function change(values: Partial<Criteria>) {
+    setFilter(previous => ({ ...previous, ...values }));
+    select(1);
+  }
   const [attempt, refresh] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const size = 12;
@@ -43,6 +52,7 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
       const list = await service.queue();
       if (sequence.current === request) {
         show(list);
+        setFilter(current => reconcile(list, current, institution));
         fail(false);
       }
       return list;
@@ -50,7 +60,7 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
       if (sequence.current === request) fail(true);
       throw error;
     }
-  }, [service]);
+  }, [service, institution]);
 
   const [tick, check] = useState(0);
   useFiscalRefresh(() => check(n => n + 1));
@@ -84,7 +94,7 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
   if (opened) return <DecisionPanel entry={opened} current={current} readQueue={readQueue}
     service={service} verify={verify} warn={warn} close={reload} />;
 
-  const matching = rows?.filter(row => matchesRequest(row, filter));
+  const matching = rows?.filter(row => matches(row, filter));
   const pages = Math.ceil((matching?.length ?? 0) / size);
   const visiblePage = Math.min(page, Math.max(1, pages));
   const busy = !rows && !error;
@@ -106,9 +116,36 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
         {!allowed(session).length && <small>Solo consulta</small>}
       </div>
       <div className="query-field">
-        <input type="search" aria-label="Buscar por ID, año, periodo o departamento" placeholder="Ej. 2027"
-          value={filter} onChange={e => { type(e.target.value); select(1); }} disabled={busy} />
-        <SaveQuery name="búsqueda de aprobaciones" draft={copy} fields={{ texto: filter }} disabled={busy} />
+        <input type="search" ref={search} aria-label="Buscar por ID, año, periodo o departamento" placeholder="Buscar solicitud"
+          value={filter.texto} onChange={e => change({ texto: e.target.value })} disabled={busy} />
+        <SaveQuery name="búsqueda de aprobaciones" draft={copy} fields={filter} disabled={busy} />
+      </div>
+      <div className="approval-selectors">
+        <label>Ejercicio fiscal
+          <WrappedSelect value={filter.anio} disabled={busy || !options.years.length}
+            onChange={e => change({ anio: e.target.value, periodo: "" })}>
+            <option value="">Todos los ejercicios</option>
+            {options.years.map(year => <option key={year} value={year}>{year}</option>)}
+          </WrappedSelect>
+        </label>
+        <label>Periodo
+          <WrappedSelect value={filter.periodo} disabled={busy || !options.periods.length}
+            onChange={e => change({ periodo: e.target.value })}>
+            <option value="">Todos los periodos</option>
+            {options.periods.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </WrappedSelect>
+        </label>
+        {!!options.departments.length && <label>Departamento
+          <WrappedSelect value={filter.departamento} disabled={busy}
+            onChange={e => change({ departamento: e.target.value })}>
+            <option value="">Todos los departamentos</option>
+            {options.departments.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </WrappedSelect>
+        </label>}
+        <button className="link" disabled={busy || !Object.values(filter).some(Boolean)} onClick={() => {
+          change(criteria());
+          search.current?.focus();
+        }}>Limpiar filtros</button>
       </div>
     </div>
     {busy && <p aria-live="polite">Consultando solicitudes…</p>}
@@ -133,7 +170,6 @@ export function ApprovalQueue({ refreshAccess, warn }: Props) {
       </article>)}
     {pages > 1 && <Pager page={visiblePage} total={pages} change={select} />}
     <div className="actions">
-      {filter && <button onClick={() => { type(""); select(1); }}>Limpiar búsqueda</button>}
       <button disabled={busy} onClick={refreshAccess}>Actualizar acceso</button>
     </div>
   </section>;
