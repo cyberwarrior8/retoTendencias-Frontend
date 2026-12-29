@@ -54,6 +54,7 @@ test.describe("CU-030 · cadena de revisión", () => {
     test("paso " + stage + " · UX-04 · motivos independientes y cancelación", async ({ page }) => {
       await login(page, account, key);
       await review(page).click();
+      await expect(page.getByRole("heading", { name: "Revisar solicitud", exact: true })).toBeFocused();
       const posts: string[] = [];
       page.on("request", request => {
         if (request.method() === "POST" && request.url().endsWith("/acciones")) posts.push(request.url());
@@ -68,8 +69,10 @@ test.describe("CU-030 · cadena de revisión", () => {
         await expect(reason).toBeFocused();
         await expect(reason).toHaveAttribute("aria-invalid", "true");
         await expect(page.getByRole("dialog")).toHaveCount(0);
-        await reason.pressSequentially(note);
+        await page.keyboard.type(note[0]);
+        await expect(reason).toHaveAttribute("aria-invalid", "false");
         await expect(reason).toBeFocused();
+        await page.keyboard.type(note.slice(1));
         await expect(reason).toHaveValue(note);
         await button(page, "Revisar decisión").click();
         if (choice === "Observar") {
@@ -214,7 +217,9 @@ test.describe("CU-030 · cadena de revisión", () => {
       const response = await conflict;
       expect(response.status()).toBe(409);
       expect(await response.json()).toMatchObject({ code: "REVISION_OBSOLETA" });
-      await expect(other.getByRole("alert")).toContainText("Tu propuesta no se aplicó");
+      const warning = other.getByRole("alert");
+      await expect(warning).toContainText("Tu propuesta no se aplicó");
+      await expect(warning).toBeFocused();
       await expect(other.locator(".approval-overview")).toContainText("Aprobado por Presupuesto. Revisión 9");
       await expect(other.locator(".approval-previous")).toContainText("Propuesta desfasada");
       await history(other, 9, "Aprobación de Presupuesto", process.env.CU030_BUDGET_ID!, "Reserva de 16.00");
