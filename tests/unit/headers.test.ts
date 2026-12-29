@@ -137,3 +137,21 @@ it("expone las claves de responsables que se leen igual al colapsar espacios y c
   ]);
   expect(comparedLabels("1", "José Mora", "5", "Jose Mora")).toEqual(["José Mora", "Jose Mora"]);
 });
+
+it("limita la selección automática al ejercicio elegido y conserva el año fiscal de la captura anticipada", () => {
+  const next = { ejercicioId: 1002, anio: 2027, moneda: "DOP", periodoId: 22,
+    desde: "2026-11-01", hasta: "2026-12-15" };
+  const parallel = readOptions({ ...data, periodos: [...data.periodos, next] }, actor);
+  const blank = initial(parallel);
+  expect(blank.periodoId).toBe("");
+  const future = select(blank, "ejercicioId", "1002", parallel);
+  expect(future.periodoId).toBe("22");
+  expect(attempt(parallel, future).data).toMatchObject({ anio: 2027, periodoId: "22", ejercicioId: "1002" });
+  expect(select(future, "ejercicioId", "1001", parallel).periodoId).toBe(scope.periodoId);
+  const overlap = readOptions({ ...data, periodos: [...data.periodos, next, { ...next, periodoId: 23 }] }, actor);
+  const explicit = select(blank, "ejercicioId", "1002", overlap);
+  expect(explicit.periodoId).toBe("");
+  expect(choices(overlap, explicit).periodoId.map(p => p.id)).toEqual(["22", "23"]);
+  expect(() => attempt(overlap, explicit)).toThrow();
+  expect(() => attempt(refs, future)).toThrow();
+});

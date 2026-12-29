@@ -78,6 +78,9 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
   }, [service, tick, busy, pending]);
 
   const unavailable = source && !refs.periodos.some(p => p.id === source.periodoId && p.parent === source.ejercicioId);
+  // Una actualización del calendario nunca traslada una propuesta a otro periodo.
+  const closed = !source && !!draft.ejercicioId && !refs.periodos.some(p =>
+    p.parent === draft.ejercicioId && (!draft.periodoId || p.id === draft.periodoId));
   const correction = opened && opened.estado !== "borrador";
   const retryAllowed = pending && refs.periodos.some(p => p.id === String(pending.request.data.periodoId) &&
     p.parent === String(pending.request.data.ejercicioId));
@@ -203,7 +206,7 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
 
   return <form data-unsaved={!!warning} className="surface draft-editor" ref={form} noValidate onSubmit={event => {
     event.preventDefault();
-    if (pending || busy || stale || unavailable || related.blocked) return;
+    if (pending || busy || stale || unavailable || closed || related.blocked) return;
     const invalid = validate(refs, draft);
     if (invalid) { report(""); fail(invalid); return; }
     if (canFinish()) void save(attempt(refs, draft, source));
@@ -219,7 +222,8 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
     {source && <Summary row={source} />}
     {correction && <p>Guardar la cabecera deja la solicitud en Observado. Confirma la corrección desde el expediente.</p>}
     {unavailable && !issue && <p className="error">El periodo ya no admite captura. Puedes consultar la cabecera.</p>}
-    {!source && !refs.periodos.length && <p>No hay periodos abiertos dentro del plazo fiscal.</p>}
+    {closed && <p role="alert" className="error">El periodo ya no admite captura. Actualiza las opciones o elige otro periodo abierto.</p>}
+    {!source && !closed && !refs.periodos.length && <p role="status">No hay periodos abiertos dentro del plazo fiscal.</p>}
     {!source && !refs.departamentos.length && <p>No hay un departamento disponible para tu cuenta.</p>}
     {!!(issue || notice) && <p ref={feedback} tabIndex={-1} role={issue ? "alert" : "status"} className={issue ? "error" : ""}>
       {issue?.message ?? notice}
@@ -280,7 +284,7 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
         onClick={() => showDetail(source.requerimientoId)}>Detalle trimestral</button>}
       <button type="button" disabled={busy} onClick={() => reload()}>Actualizar opciones</button>
       {(!unavailable || dirty || copy.saved) && <SaveForLater draft={copy} fields={draft} disabled={busy} beforeSave={canFinish} leave={close} />}
-      {!unavailable && <button className="primary" disabled={busy || related.blocked || !refs.periodos.length || !refs.departamentos.length}>
+      {!unavailable && <button className="primary" disabled={busy || closed || related.blocked || !refs.periodos.length || !refs.departamentos.length}>
         {correction ? "Guardar cabecera" : "Guardar borrador"}
       </button>}
     </div>}

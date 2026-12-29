@@ -80,7 +80,7 @@ test.describe("Cabeceras en una base desechable", () => {
     await ui.button("Nuevo requerimiento").click();
     await expect(area).toHaveValue("15");
     await year.selectOption("991");
-    await period.selectOption("992");
+    await expect(period).toHaveValue("992");
     await period.selectOption("");
     await period.selectOption("992");
     await ui.button("Guardar para después").click();
@@ -109,6 +109,44 @@ test.describe("Cabeceras en una base desechable", () => {
     await expect(area).toHaveValue("");
     await expect(year).toHaveValue("");
     await expect(ui.button("Eliminar copia de esta sesión")).toHaveCount(0);
+  });
+
+  test("REV-09 · al vencer la captura no se traslada la propuesta a otro ejercicio", async ({ page }) => {
+    const ui = await open(page);
+    let count = 2;
+    await page.route(options, async route => {
+      const response = await route.fetch();
+      const refs = await response.json();
+      const year = refs.periodos[0].anio;
+      for (let i = 0; i < count; i++) refs.periodos.push({
+        ejercicioId: 991, periodoId: 992 + i, anio: year + 1, moneda: "DOP",
+        desde: year + "-11-01", hasta: year + "-12-" + (15 + i),
+      });
+      await route.fulfill({ response, json: refs });
+    });
+    await ui.button("Nuevo requerimiento").click();
+    const year = ui.select("Ejercicio fiscal");
+    const period = ui.select("Periodo");
+    await year.selectOption("991");
+    await expect(period).toHaveValue("");
+    await expect(period.locator("option")).toHaveCount(3);
+    await period.selectOption("993");
+    await expect(period.locator("option:checked")).toContainText("16");
+    await ui.select("Área").selectOption("15");
+    count = 0;
+    await ui.button("Actualizar opciones").click();
+    await expect(page.getByText(/El periodo ya no admite captura/)).toBeVisible();
+    await expect(ui.save).toBeDisabled();
+    await expect(year).toHaveValue("991");
+    await expect(period).toHaveValue("993");
+    await expect(ui.select("Área")).toHaveValue("15");
+    count = 1;
+    await ui.button("Actualizar opciones").click();
+    await expect(period.locator('option[value="992"]')).toHaveCount(1);
+    await expect(ui.save).toBeDisabled();
+    await period.selectOption("992");
+    await expect(ui.save).toBeEnabled();
+    await expect(period.locator("option:checked")).toContainText("15");
   });
 
   test("RF-008 · dependencias, validación, recarga y conflicto entre sesiones", async ({ page, browser }, info) => {
@@ -142,7 +180,8 @@ test.describe("Cabeceras en una base desechable", () => {
     const responsible = await owner.inputValue();
     const selectedProject = await project.inputValue();
     await year.selectOption("991");
-    for (const field of [period, project, fund]) await expect(field).toHaveValue("");
+    await expect(period).toHaveValue("992");
+    for (const field of [project, fund]) await expect(field).toHaveValue("");
     await expect(area).toHaveValue("15");
     await expect(owner).toHaveValue(responsible);
     await year.selectOption(annual);
@@ -327,6 +366,7 @@ test.describe("Cabeceras en una base desechable", () => {
       await admin.getByRole("button", { name: "Confirmar" }).click();
       await expect(admin.getByRole("article")).toContainText("Suspendido");
       await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+      await expect(page.getByText(/El periodo ya no admite captura/)).toBeVisible();
       await expect(ui.save).toBeDisabled();
       await expect(ui.select("Proyecto")).toHaveValue(project);
       await ui.button("Actualizar opciones").click();

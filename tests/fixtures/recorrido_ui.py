@@ -245,7 +245,7 @@ def parallel_drafts(page, current, upcoming, area):
     expect(combo(page, "Área")).to_have_value(str(area))
     combo(page, "Área").select_option("")
     combo(page, "Ejercicio fiscal").select_option(str(upcoming["ejercicioId"]))
-    combo(page, "Periodo").select_option(str(upcoming["periodoId"]))
+    expect(combo(page, "Periodo")).to_have_value(str(upcoming["periodoId"]))
     expect(combo(page, "Proyecto")).to_have_value(project)
     expect(combo(page, "Área")).to_have_value("")
     warnings = []
@@ -261,7 +261,7 @@ def parallel_drafts(page, current, upcoming, area):
     if len(warnings) != 3 or any("otro periodo" not in warning for warning in warnings):
         raise AssertionError("Falta avisar de cambios pendientes en otro periodo")
     combo(page, "Ejercicio fiscal").select_option(str(current["ejercicioId"]))
-    combo(page, "Periodo").select_option(str(current["periodoId"]))
+    expect(combo(page, "Periodo")).to_have_value(str(current["periodoId"]))
     expect(combo(page, "Área")).to_have_value("")
     combo(page, "Área").select_option(str(area))
     expect(combo(page, "Área")).to_have_value(str(area))
