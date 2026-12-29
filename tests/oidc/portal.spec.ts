@@ -39,7 +39,17 @@ for (const { user, key, expected } of accounts) {
       await link.press("Enter");
       await expect(link).toHaveAttribute("aria-current", "page");
       await expect(page.locator("h1")).toHaveText(await link.innerText());
-      await expect(page.locator("main h2").first(), id).toBeVisible();
+      if (id === "requerimientos" && (user === "director-a" || user === "planificador-a")) {
+        const views = page.getByRole("group", { name: "Estado de mis requerimientos" });
+        const drafts = views.getByRole("button", { name: "Borradores", pressed: true });
+        const review = views.getByRole("button", { name: "En revisión", pressed: false });
+        await expect(drafts).toBeVisible();
+        await expect(drafts).toBeEnabled();
+        await expect(review).toBeVisible();
+        await expect(review).toBeEnabled();
+      } else {
+        await expect(page.locator("main h2").first(), id).toBeVisible();
+      }
       await expect(page.locator("main").getByText(/^(Consultando|Cargando).*…$/)).toHaveCount(0);
       // La región de errores de descarga permanece montada para anunciar también el reintento.
       await expect(page.locator('main [role="alert"]:not(.order-export > .order-status:empty)'), id).toHaveCount(0);

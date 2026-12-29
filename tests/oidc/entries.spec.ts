@@ -336,7 +336,9 @@ test("la plataforma solo ofrece apariencia y cierre de sesión incluso desde la 
   await settings(page);
   await expect(page.getByRole("button", { name: "Cambiar cuenta" })).toHaveCount(0);
   await expect(page.locator(".preference-row h2")).toHaveText(["Apariencia", "Sesión"]);
-  await expect(page.getByText("Usa otra cuenta en este mismo acceso.")).toHaveCount(0);
+  await expect(page.locator("#account-change")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Cerrar sesión" })).toHaveAccessibleDescription(
+    "Se cerrará en todas las pestañas que comparten esta sesión.");
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   const portal = page.locator("main[data-portal]");
   await expect(portal).toHaveAttribute("data-entry", "platform");
@@ -368,7 +370,19 @@ test("13 · la configuración recuerda el tema y conserva ambas entradas", async
   await expect(gear).toHaveAttribute("aria-current", "page");
   await expect(picker).toHaveValue("light");
   await expect(page.locator(".preference-row h2")).toHaveText(["Apariencia", "Cuenta", "Sesión"]);
+  const change = page.getByRole("button", { name: "Cambiar cuenta" });
+  const close = page.getByRole("button", { name: "Cerrar sesión" });
+  await expect(change).toHaveAccessibleDescription("Identifícate con otra cuenta en esta pestaña. Entrarás en Mi acceso.");
+  await expect(close).toHaveAccessibleDescription("Se cerrará en todas las pestañas que comparten esta sesión.");
   if (process.env.PACC_CAPTURAS === "1") await page.screenshot({ path: info.outputPath("ajustes-institucion.png") });
+  await page.setViewportSize({ width: 320, height: 720 });
+  await expect(page.locator("#account-change")).toBeVisible();
+  await expect(page.locator("#session-close")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const scan = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(scan.violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
+  await page.screenshot({ path: info.outputPath("configuracion-institucion-320.png"), fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 800 });
   await picker.focus();
   await picker.press("ArrowDown");
   await expect(picker).toHaveValue("dark");
@@ -527,6 +541,10 @@ test("06 · solo se descartan los cambios tras la confirmación y el cierre se e
   await page.getByRole("button", { name: "Descartar y continuar" }).click();
   await expect(page.locator("h1")).toHaveText("Configuración");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Cambiar cuenta" })).toHaveAccessibleDescription(
+    /Se eliminarán las copias temporales de esta pestaña\./);
+  await expect(page.getByRole("button", { name: "Cerrar sesión" })).toHaveAccessibleDescription(
+    /Se eliminarán las copias temporales\./);
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page.locator("header, nav, dialog")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Cerrando sesión…" })).toBeVisible();

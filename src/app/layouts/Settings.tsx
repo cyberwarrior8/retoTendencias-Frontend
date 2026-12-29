@@ -17,16 +17,24 @@ export function Settings({ theme, changeAccount, logout, back }: {
         {theme}
       </div>
       {changeAccount && <div className="preference-row">
-        <h2>Cuenta</h2>
-        <button type="button" onClick={changeAccount}><SymbolIcon name="swap" />Cambiar cuenta</button>
+        <div>
+          <h2>Cuenta</h2>
+          <p id="account-change">Identifícate con otra cuenta en esta pestaña. Entrarás en Mi acceso.
+            {hasCopies && " Se eliminarán las copias temporales de esta pestaña."}</p>
+        </div>
+        <button type="button" aria-describedby="account-change" onClick={changeAccount}>
+          <SymbolIcon name="swap" />Cambiar cuenta
+        </button>
       </div>}
       <div className="preference-row">
         <div>
           <h2>Sesión</h2>
-          <p>{hasCopies ? "Se cerrará en todas las pestañas de esta sesión y se eliminarán las copias temporales."
-            : "Se cerrará en todas las pestañas de esta sesión."}</p>
+          <p id="session-close">Se cerrará en todas las pestañas que comparten esta sesión.
+            {hasCopies && " Se eliminarán las copias temporales."}</p>
         </div>
-        <button type="button" className="danger" onClick={logout}><SymbolIcon name="exit" />Cerrar sesión</button>
+        <button type="button" className="danger" aria-describedby="session-close" onClick={logout}>
+          <SymbolIcon name="exit" />Cerrar sesión
+        </button>
       </div>
     </section>
     <button type="button" className="link" onClick={back}><SymbolIcon name="back" />Volver</button>
