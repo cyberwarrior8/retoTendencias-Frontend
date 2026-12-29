@@ -105,6 +105,18 @@ it("separa consulta de envío, verifica el ámbito y evita llamadas no autorizad
   expect(api).not.toHaveBeenCalled();
 });
 
+it("solo acepta envíos del departamento asignado al planificador", async () => {
+  const signal = new AbortController().signal;
+  const api = vi.fn();
+  const service = detailService(api, actor, signal, headers(api, actor, signal));
+  await service.queue();
+  const [path, decode] = api.mock.calls[0];
+  expect(path).toBe("requerimientos/en-revision");
+  const sent = { ...header, revisionActual: header.revision, estado: "en_revision", instante: "2026-11-20T10:30:00Z" };
+  expect(decode([sent])).toMatchObject([{ requerimientoId: "R-1", departamentoId: "11" }]);
+  expect(() => decode([sent, { ...sent, requerimientoId: "R-2", departamentoId: "12" }])).toThrow();
+});
+
 it("localiza línea y campo, muestra el nivel de techo y distingue respuestas inciertas", () => {
   expect(rejection(new ApiError(422, { code: "LINEA_INVALIDA", errors: { "lineas[2].cantidadT3": ["Corrige T3"] } })))
     .toMatchObject({ message: "Corrige T3", row: 2, field: "cantidadT3" });

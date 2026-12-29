@@ -1,6 +1,6 @@
 import { SaveForLater } from "../../../shared/ui/FormDraft";
 import { lineFields } from "../model/lineDraft";
-import { requestContext, shortKey } from "../../../shared/references";
+import { shortKey } from "../../../shared/references";
 import { RequestRefs } from "../../../shared/ui/References";
 import { useFiscalRefresh } from "../../periods";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
@@ -9,7 +9,6 @@ import { usePortal } from "../../../shared/auth/context";
 import { Dialog } from "../../../shared/ui";
 import { canWrite } from "../api/headers";
 import type { Details } from "../api/lines";
-import type { Ticket } from "../api/corrections";
 import { canSend, editedLines, fromCatalog, preview, quarters, sameLines } from "../model/lines";
 import { caption, comparedLabels, editable, labels } from "../model/headers";
 import { lineCount, Summary } from "./HeaderFields";
@@ -20,47 +19,6 @@ import { useLines } from "./useLines";
 import "./lines.css";
 
 type Nav = { service: Details; verify: () => Promise<boolean>; close: () => void };
-
-export function Queue({ service, verify, close, history }: Nav & { history?: (row: Ticket) => void }) {
-  const [rows, show] = useState<Awaited<ReturnType<Details["queue"]>>>();
-  const [error, fail] = useState(false);
-  const [attempt, refresh] = useState(0);
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    let active = true;
-    heading.current?.focus();
-    async function load() {
-      if (!await verify() || !active) return;
-      const result = await service.queue();
-      if (active) show(result);
-    }
-    load().catch(() => { if (active) fail(true); });
-    return () => { active = false; };
-  }, [attempt, service, verify]);
-  return <section className="surface draft-list">
-    <div className="toolbar">
-      <h2 tabIndex={-1} ref={heading}>Requerimientos en revisión</h2>
-      <button onClick={close}>Volver a borradores</button>
-    </div>
-    {error ? <p role="alert" className="error">No se pudo consultar la lista.</p>
-      : !rows ? <p role="status">Consultando envíos…</p> : !rows.length && <p>No hay envíos en revisión en tu ámbito.</p>}
-    {rows?.map(row => <article key={row.requerimientoId}>
-      <div>
-        <strong>{requestContext(row)}</strong>
-        <small>Solicitud {shortKey(row.requerimientoId)}. Revisión {row.revisionActual}</small>
-        <RequestRefs row={row} />
-        <small>{lineCount(Number(row.numeroLineas))}. Total anual {row.montoAnual} {row.moneda}</small>
-      </div>
-      <strong>En revisión</strong>
-      {history && <button onClick={() => history(row)}>Ver historial</button>}
-    </article>)}
-    <div className="actions">
-      <button disabled={!rows && !error} onClick={() => {
-        show(undefined); fail(false); refresh(n => n + 1);
-      }}>Actualizar envíos</button>
-    </div>
-  </section>;
-}
 
 type DialogName = "add" | "replace" | "delete" | "send" | "exit";
 

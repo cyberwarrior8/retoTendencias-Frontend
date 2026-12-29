@@ -176,6 +176,12 @@ test.describe("Detalle y envío en base desechable", () => {
     await first.fill(savedQuantity);
     await button(page, "Volver a borradores").click();
     await expect(button(page, "Actualizar lista")).toBeEnabled();
+    const draftSearch = page.getByRole("searchbox", { name: "Buscar borradores" });
+    await draftSearch.fill("D1");
+    await button(page, "Detalle trimestral").first().click();
+    await button(page, "Volver a borradores").click();
+    await expect(draftSearch).toHaveValue("D1");
+    await draftSearch.clear();
     await button(page, "Detalle trimestral").first().click();
     await expect(price).toHaveValue("10.015");
     await expect(price).toHaveAttribute("aria-invalid", "true");
@@ -249,9 +255,16 @@ test.describe("Detalle y envío en base desechable", () => {
     expect([writes, recovered]).toEqual([1, 1]);
     await button(page, "Ver en revisión").click();
     await expect(page.getByRole("article")).toContainText("20.03 DOP");
+    await expect(button(page, "En revisión")).toHaveAttribute("aria-pressed", "true");
+    await expect(button(page, "Ver solicitud")).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 720 });
     await inspect(page, info, "revision");
-    await button(page, "Volver a borradores").click();
+    await button(page, "Borradores").press("Enter");
+    await expect(button(page, "Borradores")).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText("Aún no hay borradores en tu ámbito.")).toBeVisible();
+    await expect(page.getByRole("article")).toHaveCount(0);
+    await button(page, "En revisión").press("Enter");
+    await expect(page.getByRole("article")).toContainText("20.03 DOP");
   });
 
   test("el precio de catálogo en otra moneda no se copia en el requerimiento", async ({ page }) => {

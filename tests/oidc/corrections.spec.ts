@@ -100,11 +100,25 @@ test.describe("Correcciones en una base desechable", () => {
     await page.reload();
     await page.getByRole("link", { name: "Mis requerimientos" }).click();
     await button(page, "En revisión").click();
-    await card(page, "AREA").getByRole("button", { name: "Ver historial" }).click();
+    const search = page.getByRole("searchbox", { name: "Buscar envíos en revisión" });
+    const id = process.env.PACC_CASE_AREA!;
+    await search.fill(id + "-inexistente");
+    await expect(page.getByRole("article")).toHaveCount(0);
+    await button(page, "Limpiar búsqueda").click();
+    await expect(search).toBeFocused();
+    await search.fill(id);
+    await card(page, "AREA").getByRole("button", { name: "Ver solicitud" }).click();
+    await expect(page.getByRole("heading", { name: "Historial de revisiones" })).toBeVisible();
     await expect(timeline(page).getByRole("listitem")).toHaveCount(6);
     for (const text of ["Aclarar las cantidades", "El lote cubre las necesidades", "Revisar la respuesta"])
       await expect(timeline(page)).toContainText(text);
     await button(page, "Volver a envíos en revisión").click();
+    await expect(search).toHaveValue(id);
+    await expect(button(page, "En revisión")).toHaveAttribute("aria-pressed", "true");
+    await expect(card(page, "AREA")).toHaveCount(1);
+    await button(page, "Borradores").click();
+    await button(page, "En revisión").click();
+    await expect(search).toHaveValue(id);
     await expect(card(page, "AREA")).toHaveCount(1);
   });
 
@@ -177,6 +191,10 @@ test.describe("Correcciones en una base desechable", () => {
       await open(foreign, undefined, true);
       await expect(foreign.getByRole("status")).toContainText("No hay solicitudes");
       await expect(foreign.getByRole("article")).toHaveCount(0);
+      await foreign.getByRole("link", { name: "Mis requerimientos" }).click();
+      await button(foreign, "En revisión").click();
+      await expect(foreign.getByText("No hay envíos en revisión en tu ámbito.")).toBeVisible();
+      await expect(card(foreign, "AREA")).toHaveCount(0);
     } finally { await foreign.close(); }
   });
 
