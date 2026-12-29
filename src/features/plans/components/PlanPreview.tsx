@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { reviewStates } from "../../requisitions";
 import type { Preview } from "../api/consolidation";
-import { displayAmount, listed, summarize } from "../model/totals";
+import { displayAmount, exclusionReason, listed, summarize } from "../model/totals";
 import { cents } from "../api/values";
 
 type Props = { preview: Preview; year: number; frozen?: boolean; children?: ReactNode };
@@ -71,7 +71,7 @@ export function PlanPreview({ preview, year, frozen, children }: Props) {
             <small>Revisión {row.revision}, {row.numeroLineas === 1 ? "1 línea" : row.numeroLineas + " líneas"}</small>
           </div>
           <div>{row.elegible ? <strong>{displayAmount(cents(row.montoAnual!), moneda)}</strong> :
-            <><strong>Excluido</strong><small>Sin aprobación presupuestaria</small></>}</div>
+            <><strong>Excluido</strong><small>{exclusionReason(row.estado)}</small></>}</div>
         </li>)}</ul>}
     </>}
   </section>;

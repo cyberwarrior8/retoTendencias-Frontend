@@ -167,3 +167,14 @@ it("reanuda líneas incompletas sin importes calculados ni autorización de env�
   expect(resumeLines(lineFields([line, line], 0, ""), source.lines)).toBeUndefined();
   expect(resumeLines({ lineas: "{" }, source.lines)).toBeUndefined();
 });
+
+it("recupera nombres actuales para el mismo insumo y conserva los de la nueva línea sin enviarlos", () => {
+  const next = fromCatalog({ ...paper, nombreUnidad: "Resma", nombreAuxiliar: "Útiles", nombreUnspsc: "Papel" },
+    "DOP", "DOP");
+  const fields = lineFields([{ ...line, nombreUnidad: "Nombre anterior" }, next], 0, "");
+  const restored = resumeLines(fields, [{ ...line, nombreUnidad: "Nombre vigente" }])!;
+  expect(restored.lines[0].nombreUnidad).toBe("Nombre vigente");
+  expect(restored.lines[1]).toMatchObject({ nombreUnidad: "Resma", nombreAuxiliar: "Útiles", nombreUnspsc: "Papel" });
+  expect(input(restored.lines[1])).toEqual(input(fromCatalog(paper, "DOP", "DOP")));
+  expect(sameLines([line], [restored.lines[0]])).toBe(true);
+});

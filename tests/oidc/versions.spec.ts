@@ -56,6 +56,10 @@ test.describe("FE-05-04 · vigencia del plan", () => {
     await expect(diff).toContainText(process.env.PACC_CONTRIBUTION!);
     const groups = diff.getByRole("article");
     await expect(groups).toHaveCount(2);
+    await expect(groups.first()).toContainText("Categoría de compra (UNSPSC)");
+    await expect(groups.first()).not.toContainText("Nombre no disponible");
+    await diff.locator(".category-help summary").press("Enter");
+    await expect(diff.getByText(/UNSPSC es un estándar/)).toBeVisible();
     await expect(groups.locator(".reference bdi")).toHaveCount(2);
     await groups.first().locator(".support-refs summary").press("Enter");
     await expect(groups.first().getByRole("button", { name: "Copiar Departamento" })).toBeVisible();

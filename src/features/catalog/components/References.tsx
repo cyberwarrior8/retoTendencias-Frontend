@@ -1,3 +1,5 @@
+import { catalogLabel, categoryLabel } from "../../../shared/catalogLabels";
+import { CategoryHelp } from "../../../shared/ui/PurchaseCategory";
 import { DraftDefaults, SaveForLater, SaveQuery, textFields, useFormDraft, useFormReader } from "../../../shared/ui/FormDraft";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../../shared/api/client";
@@ -8,13 +10,13 @@ import { usePortal } from "../../../shared/auth/context";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 
 const families = {
-  unspsc: ["UNSPSC", "[0-9]{8}", "8 dígitos"],
+  unspsc: [categoryLabel, "[0-9]{8}", "8 dígitos"],
   auxiliares: ["Auxiliar presupuestario", "[A-Z0-9.\\-]{2,20}", "2 a 20 letras mayúsculas, dígitos, puntos o guiones"],
   unidades: ["Unidad de medida", "[A-Z0-9]{2,16}", "2 a 16 letras mayúsculas o dígitos"],
 } as const;
 export type Kind = keyof typeof families;
 export const referenceLinks = [
-  ["unspsc", "Clasificación UNSPSC"],
+  ["unspsc", categoryLabel],
   ["auxiliares", "Auxiliares presupuestarios"],
   ["unidades", "Unidades de medida"],
 ] as const satisfies readonly (readonly [Kind, string])[];
@@ -97,6 +99,7 @@ export function ReferencesEditor({ initialKind, close }: { initialKind: Kind; cl
       <h2 ref={heading} tabIndex={-1}>{referenceLinks.find(([key]) => key === kind)?.[1]}</h2>
       <button disabled={busy} onClick={close}>Volver a insumos</button>
     </div>
+    {kind === "unspsc" && <CategoryHelp />}
     {error && <p role="alert">{error}</p>}
     {status && <p role="status" ref={confirmation} tabIndex={-1}>{status}</p>}
     <div className="catalog-filters">
@@ -148,7 +151,7 @@ export function ReferencesEditor({ initialKind, close }: { initialKind: Kind; cl
     </form>}
     {filtered && <p>{filtered.length === 1 ? "1 referencia" : filtered.length + " referencias"}. Las inactivas se conservan en el historial.</p>}
     {filtered?.map(row => <article className="toolbar" key={row.codigo}>
-      <div><strong>{row.codigo} - {row.nombre}</strong><p>{row.activo ? "Activa" : "Inactiva"}. Revisión {row.revision}</p></div>
+      <div><strong>{catalogLabel(row.nombre, row.codigo)}</strong><p>{row.activo ? "Activa" : "Inactiva"}. Revisión {row.revision}</p></div>
       <button disabled={busy} onClick={e => { opener.current = e.currentTarget; edit(row); fail(""); report(""); }}>Editar referencia {row.codigo}</button>
     </article>)}
   </>;

@@ -157,9 +157,9 @@ test.describe("Detalle y envío en base desechable", () => {
     const price = page.getByLabel("Precio unitario");
     const save = button(page, "Guardar detalle");
     const alert = page.getByRole("alert");
-    await expect(page.getByText("14111507")).toBeVisible();
-    await expect(page.getByText("211101")).toBeVisible();
-    await expect(page.getByText("RES", { exact: true })).toBeVisible();
+    await expect(page.locator("fieldset .line-codes dd")).toHaveText(["Papel (14111507)", "Resma (RES)", "Útiles (211101)", "1"]);
+    await page.locator("fieldset .category-help summary").press("Enter");
+    await expect(page.getByText("UNSPSC es un estándar para clasificar productos y servicios.")).toBeVisible();
     await expect(button(page, "Enviar a revisión")).toBeDisabled();
     await expect(price).toHaveAttribute("placeholder", "Ej. 1250.50");
     await expect(page.getByLabel("Cantidad T2")).toHaveAttribute("placeholder", "Ej. 12.5");

@@ -26,6 +26,7 @@ export function fromCatalog(item: CatalogItem, priceCurrency: string | null, cur
   return {
     codigoInsumo: item.codigo, revisionInsumo: item.revision, nombreInsumo: item.nombre,
     codigoAuxiliar: item.codigoAuxiliar, codigoUnspsc: item.codigoUnspsc, codigoUnidad: item.codigoUnidad,
+    nombreUnspsc: item.nombreUnspsc, nombreAuxiliar: item.nombreAuxiliar, nombreUnidad: item.nombreUnidad,
     rubro: current?.rubro ?? "", lineaId: current?.lineaId,
     descripcionTecnica: current ? current.descripcionTecnica : item.descripcionTecnica,
     precioUnitario: current?.precioUnitario ?? (priceCurrency === currency ? item.precioReferencia : ""),

@@ -128,20 +128,36 @@ test("una recuperación tolera el cambio de rótulos entre despliegues y conserv
   const request = command(administrator, list, origin, "Recuperar", "Repetir el corte");
   const before = readSnapshot(snapshot, period);
   const receipt = { ...snapshot, versionId: max, recuperadaDe: "1", referenciaOperacion: request.data.referenciaOperacion };
-  const labeled = { ...group, departamento: "D1 - Compras", origenes: [
-    { ...line, proyecto: "PR1 - Equipamiento", fuente: null },
-  ] };
+  const labeled = { ...group, departamento: "D1 - Compras", nombreUnidad: "Resma", nombreAuxiliar: "Útiles",
+    nombreUnspsc: "Papel", origenes: [
+      { ...line, nombreInsumo: "Hoja", proyecto: "PR1 - Equipamiento", fuente: null },
+    ] };
   const named = readSnapshot({ ...snapshot, grupos: [labeled] }, period);
   for (const original of [before, named]) {
-    for (const candidate of [group, labeled, { ...labeled, departamento: "D1 - Servicios", origenes: [
-      { ...line, proyecto: "PR1 - Equipos", fuente: null },
+    for (const candidate of [group, labeled, { ...labeled, nombreUnidad: "Resmas",
+      nombreUnspsc: "Papel blanco", nombreAuxiliar: "Oficina", departamento: "D1 - Servicios", origenes: [
+      { ...line, nombreInsumo: "Papel blanco", proyecto: "PR1 - Equipos", fuente: null },
     ] }]) {
       expect(readConfirmation({ ...receipt, grupos: [candidate] }, request, "admin", original)).toMatchObject({ versionId: max });
     }
-    for (const change of [{ precioUnitario: "1.01" }, { cantidad: "2" }, { proyectoId: 123 }, { fuenteId: 456 }]) {
+    for (const change of [{ codigoInsumo: "OTRO" }, { revisionInsumo: 3 },
+      { precioUnitario: "1.01" }, { cantidad: "2" }, { proyectoId: 123 }, { fuenteId: 456 }]) {
       expect(() => readConfirmation({ ...receipt, grupos: [
         { ...labeled, origenes: [{ ...labeled.origenes[0], ...change }] },
       ] }, request, "admin", original)).toThrow();
     }
   }
+});
+
+test("una recuperación permite renombrar el departamento de la exclusión sin alterar la solicitud", () => {
+  const request = command(administrator, list, origin, "Recuperar", "Repetir el corte");
+  const row = { requerimiento: "OTRO", revision: 1, estado: "borrador", lineas: 1 };
+  const original = readSnapshot({ ...snapshot, exclusiones: [row] }, period);
+  const receipt = { ...snapshot, versionId: max, recuperadaDe: "1", referenciaOperacion: request.data.referenciaOperacion };
+  const recover = (patch: object) => readConfirmation({ ...receipt, exclusiones: [
+    { ...row, departamentoId: 11, departamento: "D1 - Compras", ...patch },
+  ] }, request, "admin", original);
+  expect(recover({})).toMatchObject({ versionId: max });
+  for (const patch of [{ revision: 2 }, { estado: "en_revision" }, { requerimiento: "OTRA" }, { lineas: 2 }])
+    expect(() => recover(patch)).toThrow();
 });

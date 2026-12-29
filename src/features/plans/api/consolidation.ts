@@ -58,7 +58,7 @@ export function readSnapshot(value: unknown, scope: Scope) {
       const prior = revisions.get(source.requerimientoId);
       requireValue(!contributions.has(item) && (!prior || prior === revision) &&
         quarter(source.trimestre) === trimestre && text(source.codigoInsumo) &&
-        typeof source.cantidad === "string" && /^\d+(\.\d+)?$/.test(source.cantidad) &&
+        typeof source.cantidad === "string" && /^\d{1,30}(\.\d{1,4})?$/.test(source.cantidad) &&
         typeof source.precioUnitario === "string" && /^\d+(\.\d+)?$/.test(source.precioUnitario));
       contributions.add(item);
       revisions.set(source.requerimientoId, revision);
@@ -75,7 +75,8 @@ export function readSnapshot(value: unknown, scope: Scope) {
     requireValue(text(row.requerimiento) && !revisions.has(row.requerimiento) && states.includes(row.estado) &&
       row.estado !== "aprobado_presupuesto");
     revisions.set(row.requerimiento, "");
-    return { ...row, revision: key(row.revision), lineas: count(row.lineas) };
+    return { ...row, revision: key(row.revision), lineas: count(row.lineas),
+      departamentoId: row.departamentoId == null ? null : key(row.departamentoId) };
   });
   const duplicados = data.duplicados.map(row => {
     requireValue(contributions.delete(identity(row)) && revisions.get(row.requerimientoId) === key(row.revision));

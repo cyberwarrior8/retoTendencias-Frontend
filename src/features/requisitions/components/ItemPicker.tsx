@@ -1,3 +1,5 @@
+import { catalogLabel, categoryLabel } from "../../../shared/catalogLabels";
+import { CategoryHelp } from "../../../shared/ui/PurchaseCategory";
 import { SaveQuery, useFormDraft } from "../../../shared/ui/FormDraft";
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../../shared/ui";
@@ -59,10 +61,13 @@ export function ItemPicker({ service, verify, close, currency, choose }: Props) 
       !data ? <p role="status">Consultando…</p> : <>
         <p role="status">{data.total === "1" ? "1 resultado" : data.total + " resultados"}. Página {query.page} al {data.fecha}</p>
         {data.moneda !== currency && <p role="status">{data.moneda ? "El catálogo está en " + data.moneda : "La moneda de referencia no está disponible"}. Indica el precio en {currency} para este ejercicio. No hay conversión automática.</p>}
+        {!!data.items.length && <CategoryHelp />}
         {data.items.map(item => <button className="line-choice" type="button" key={item.codigo}
           onClick={() => choose(item, data.moneda)}>
           <strong>{item.codigo} - {item.nombre}</strong>
-          <small>Revisión {item.revision}</small><small>{item.precioReferencia} {data.moneda} por {item.codigoUnidad}</small>
+          <small>{categoryLabel} {catalogLabel(item.nombreUnspsc, item.codigoUnspsc)}</small>
+          <small>Revisión {item.revision}</small>
+          <small>{item.precioReferencia} {data.moneda} por {catalogLabel(item.nombreUnidad, item.codigoUnidad)}</small>
         </button>)}
         {(query.page > 1 || BigInt(data.total) > 20n) && <div className="actions">
           <button disabled={query.page === 1} onClick={() => find(query.page - 1)}>Anterior</button>

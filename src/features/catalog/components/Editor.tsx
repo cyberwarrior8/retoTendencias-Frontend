@@ -1,3 +1,5 @@
+import { catalogLabel, categoryLabel } from "../../../shared/catalogLabels";
+import { CategoryHelp } from "../../../shared/ui/PurchaseCategory";
 import { FileInput } from "../../../shared/ui/FileInput";
 import { SaveForLater, textFields, type FormDraft } from "../../../shared/ui/FormDraft";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
@@ -27,7 +29,7 @@ function Options({ list, label, field, code, ready, codes, change }: {
       required disabled={!ready} value={exists ? choice : ""}
       onChange={event => change({ ...codes, [field]: event.target.value })}>
       <option value="">{ready && choice && !exists ? choice + " sin vigencia. Reemplazar" : "Selecciona una opción"}</option>
-      {list?.map(row => <option key={row.codigo} value={row.codigo}>{row.codigo} - {row.nombre}</option>)}
+      {list?.map(row => <option key={row.codigo} value={row.codigo}>{catalogLabel(row.nombre, row.codigo)}</option>)}
     </WrappedSelect>
   </label>;
 }
@@ -89,7 +91,10 @@ export function Editor({ copy, mode, loadReferences, date, locked, cancel, send 
         <label>Código del insumo<input name="codigo" data-initial={baseline.codigo} placeholder="Ej. INS-0002" defaultValue={item?.codigo ?? fields?.codigo} required readOnly={!!item}
           pattern="[A-Z0-9_\-]{2,32}" title="De 2 a 32 letras mayúsculas, dígitos, guion o guion bajo" /></label>
         <label>Nombre del insumo<textarea className="catalog-name" rows={1} name="nombre" data-initial={baseline.nombre} placeholder="Ej. Papel reciclado A4" defaultValue={fields?.nombre ?? item?.nombre} required /></label>
-        <Options {...selection} label="UNSPSC" field="unspsc" code={baseline.unspsc} list={refs?.unspsc} />
+        <div>
+          <Options {...selection} label={categoryLabel} field="unspsc" code={baseline.unspsc} list={refs?.unspsc} />
+          <CategoryHelp />
+        </div>
         <Options {...selection} label="Auxiliar presupuestario" field="auxiliar" code={baseline.auxiliar} list={refs?.auxiliares} />
         <Options {...selection} label="Unidad de medida" field="unidad" code={baseline.unidad} list={refs?.unidades} />
         <label>Precio de referencia<input name="precio" data-initial={baseline.precio} placeholder="0.00" inputMode="decimal" required
