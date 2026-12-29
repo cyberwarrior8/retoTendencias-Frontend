@@ -178,6 +178,24 @@ class Recorrido(EscenarioEjecucion):
         self.subjects[account] = session["sujeto"]
 
     def check(self, db, browser, issuer):
+        # Los dos catálogos de control ya contienen INS-0001 con precios distintos.
+        # Buscar en la misma fecha evita confundir la separación institucional con la vigencia.
+        self.assertEqual(db.sql("""SELECT tenant_id,precio_referencia::numeric(18,2) FROM pacc.insumo
+            WHERE tenant_id IN (101,202) AND codigo_insumo='INS-0001' AND vigente_desde<='2027-01-01'
+            ORDER BY tenant_id"""), "101|12.50\n202|30.00")
+        catalog = "/api/v1/catalogo/insumos"
+        foreign = self.request(A, 200, catalog + "?fecha=2027-01-01&codigo=INS-0001")
+        self.assertEqual(foreign["items"], [])
+        current = self.request(A, 200, catalog)
+        self.assertEqual({i["codigo"]: (i["codigoUnspsc"], i["codigoAuxiliar"], i["codigoUnidad"], i["precioReferencia"])
+                          for i in current["items"]}, {
+            "PAPEL": ("14111507", "211101", "RES", "12.50"),
+            "INS-0002": ("44103103", "211102", "UND", "45.00"),
+            "INS-0006": ("44121704", "211101", "CAJ", "3.35"),
+        })
+        [future_item] = self.request(A, 200, catalog + "?fecha=2099-01-01&codigo=INS-0003")["items"]
+        self.assertEqual((future_item["nombre"], future_item["precioReferencia"]),
+                         ("Computadora portátil corporativa 16GB", "950.00"))
         options = self.request(A, 200, OPTIONS)
         if self.anticipado:
             current, period = sorted(options["periodos"], key=lambda row: row["anio"])
