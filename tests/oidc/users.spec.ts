@@ -473,7 +473,7 @@ test("una respuesta incierta conserva la edición sin reenviarla", async ({ page
   await button("Guardar perfil").click();
   await expect(page.getByRole("alert")).toContainText("Otra persona");
   const refreshed = page.waitForResponse("**/api/v1/usuarios");
-  await answerExit(page, () => button("Cancelar").click(), true);
+  await button("Cancelar").click();
   expect((await refreshed).status()).toBe(200);
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
 });
