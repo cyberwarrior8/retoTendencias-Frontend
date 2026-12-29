@@ -68,6 +68,8 @@ export function select(data: Values, field: Field, value: string, options: Optio
     const valid = choices(options, next);
     for (const child of children)
       if (!valid[child].some(option => option.id === next[child])) next[child] = "";
+    if (field === "ejercicioId" && valid.periodoId.length === 1)
+      next.periodoId = valid.periodoId[0].id;
   }
   return next;
 }
