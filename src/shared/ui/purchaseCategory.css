@@ -1,0 +1,15 @@
+.layout .category-help {
+  margin-block: 4px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.layout .category-help summary {
+  width: fit-content;
+  padding-block: 8px;
+  font-size: var(--small);
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+.layout .category-help p { margin: 0 0 12px; }

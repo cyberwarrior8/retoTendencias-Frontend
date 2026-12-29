@@ -132,6 +132,15 @@
 .plan-excluded { background: var(--control); color: var(--ink); }
 .plan-result summary strong { font-variant-numeric: tabular-nums; margin-inline-end: 8px; }
 .plan-result summary small { margin-top: 4px; }
+.plan-quantity {
+  display: inline-block;
+  max-width: 100%;
+  margin-inline: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+@container module (max-width: 38rem) {
+  .plan-quantity { display: block; margin: 4px 0; }
+}
 @container module (max-width: 52rem) {
   .plan-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

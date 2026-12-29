@@ -42,7 +42,7 @@ async function reopen(page: Page, id: string, name: string) {
   await draft(page, id).getByRole("button", { name: "Detalle trimestral" }).click();
   const response = await data;
   expect(response.status()).toBe(200);
-  await expect(page.locator("fieldset .line-codes dd")).toHaveText(["1", "14111507", "211101", "RES"]);
+  await expect(page.locator("fieldset .line-codes dd")).toHaveText(["Papel (14111507)", "Resma (RES)", "Útiles (211101)", "1"]);
   await expect(page.locator(".line-quarters strong")).toHaveText(["5.01", "15.02", "0.00", "0.00"]);
   await expect(page.locator(".line-total")).toContainText((name === "doble" ? "40.06" : "20.03") + " DOP");
   await expect(page.getByLabel("Rubro")).toHaveValue("Oficina");

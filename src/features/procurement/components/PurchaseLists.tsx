@@ -1,3 +1,5 @@
+import { categoryLabel } from "../../../shared/catalogLabels";
+import { CategoryHelp } from "../../../shared/ui/PurchaseCategory";
 import { SaveQuery, useFormDraft } from "../../../shared/ui/FormDraft";
 import { labelKey, titleOf, periodDates } from "../../../shared/references";
 import { References } from "../../../shared/ui/References";
@@ -51,6 +53,7 @@ export function PurchaseLists({ data, enabled, disabled, select, start }: Props)
           draft={files ? filesCopy : linesCopy} fields={{ texto: query }} disabled={disabled} />
       </div>
     </div>
+    {!files && !!groups.length && <CategoryHelp />}
     {!files && !!data.lines.length && !data.methods.length && <p>No hay modalidades vigentes para crear un expediente.</p>}
     {!rows && <p>{query.trim() ? "Sin coincidencias." : files ? "Aún no hay expedientes." : "Aún no hay líneas publicadas."}</p>}
     {files ? records.slice(offset, offset + size).map(r =>
@@ -68,7 +71,7 @@ export function PurchaseLists({ data, enabled, disabled, select, start }: Props)
         <div>
           <strong>{l.rubro}, {titleOf(l.contexto?.departamento, "Departamento " + l.departamentoId)} en T{l.trimestre}</strong>
           <small>Ejercicio {l.anio}, {periodDates(l.contexto) || "Periodo " + l.periodoId}, versión {l.versionId}</small>
-          <small>UNSPSC {l.codigoUnspsc}, unidad {l.codigoUnidad}, auxiliar {l.codigoAuxiliar}</small>
+          <small>{categoryLabel} {l.codigoUnspsc}, unidad {l.codigoUnidad}, auxiliar {l.codigoAuxiliar}</small>
           <small>Corte {l.corte} con {l.origenes} {l.origenes === 1 ? "origen" : "orígenes"}</small>
           <References values={{ Periodo: l.periodoId, Departamento: l.departamentoId, Grupo: l.grupoId }} />
         </div>

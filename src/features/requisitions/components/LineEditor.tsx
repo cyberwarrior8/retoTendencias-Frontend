@@ -144,7 +144,7 @@ export function LineEditor({ service, id, verify, close, queue, warn, correction
         {lines.length > 0 ? <label>Línea seleccionada
           <WrappedSelect disabled={busy} value={row} onChange={e => editor.select(Number(e.target.value))}>
             {lines.map((item, index) => <option key={index} value={index}>
-              Línea {index + 1}. {item.codigoInsumo} - {item.nombreInsumo}
+              Línea {index + 1}. {item.nombreInsumo} ({item.codigoInsumo})
             </option>)}
           </WrappedSelect>
         </label> : <p ref={empty} tabIndex={-1}>El detalle está vacío.</p>}

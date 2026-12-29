@@ -60,7 +60,7 @@ test("recupera el resultado del corte y concilia cada aporte sin repetir la vers
   await expect(preview).toHaveCount(0);
   await view.getByLabel("Trimestre").selectOption("1");
   await view.getByRole("combobox", { name: "Departamento" }).selectOption("11");
-  await view.getByLabel("UNSPSC").selectOption("14111507");
+  await view.getByRole("combobox", { name: "Categoría de compra (UNSPSC)", exact: true }).selectOption("14111507");
   await view.getByLabel("Rubro").selectOption("Taller");
   await expect(view.locator(".plan-group")).toHaveCount(1);
   await expect(view.getByRole("status")).toContainText("2.50 DOP");
@@ -288,7 +288,7 @@ test("no genera un corte cuando solo quedan borradores", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Generar consolidado" })).toBeDisabled();
   await page.getByLabel("Estado del requerimiento").selectOption("borrador");
   await expect(page.locator(".plan-subtotal")).toContainText("Solicitudes visibles 1 de 1");
-  await expect(page.locator(".plan-rows")).toContainText("Sin aprobación presupuestaria");
+  await expect(page.locator(".plan-rows")).toContainText("La solicitud aún no se ha enviado a revisión.");
 });
 
 test("sin el rol administrador la ruta queda restringida", async ({ page }) => {

@@ -1,3 +1,4 @@
+import { displayQuantity } from "../../../shared/decimal";
 import type { Preview } from "../api/consolidation";
 import { cents } from "../api/values";
 
@@ -25,4 +26,25 @@ export function displayAmount(amount: bigint, currency: string) {
 
 export function listed(values: string[]) {
   return Array.from(new Set(values)).sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+}
+
+// Un grupo comparte unidad y trimestre. Sumar diezmilésimas evita redondeos intermedios.
+export function totalQuantity(rows: { cantidad: string }[]) {
+  const total = rows.reduce((sum, { cantidad }) => {
+    const [units, decimals = ""] = cantidad.split(".");
+    return sum + BigInt(units + decimals.padEnd(4, "0"));
+  }, 0n);
+  return displayQuantity(String(total / 10000n) + "." + String(total % 10000n).padStart(4, "0"));
+}
+
+export function exclusionReason(state: string) {
+  switch (state) {
+    case "borrador": return "La solicitud aún no se ha enviado a revisión.";
+    case "en_revision": return "Falta la aprobación del área y de Presupuesto.";
+    case "observado": return "Se solicitaron cambios en la solicitud.";
+    case "corregido": return "Las correcciones están pendientes de aprobación.";
+    case "aprobado_area": return "Falta la aprobación de Presupuesto.";
+    case "rechazado": return "La solicitud fue rechazada.";
+    default: return "Sin aprobación presupuestaria.";
+  }
 }

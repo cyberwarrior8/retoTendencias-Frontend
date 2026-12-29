@@ -1,3 +1,5 @@
+import { CategoryHelp } from "../../../shared/ui/PurchaseCategory";
+import { catalogLabel, categoryLabel } from "../../../shared/catalogLabels";
 import { useState } from "react";
 import { displayQuantity } from "../../../shared/decimal";
 import { amount, calculate, quarters, type Field, type Issue, type Line } from "../model/lines";
@@ -34,13 +36,14 @@ export function LineFields({ line, currency, editable, dirty, issue, previewIssu
   }
 
   return <>
-    <h3>{line.codigoInsumo} - {line.nombreInsumo}</h3>
+    <h3>{catalogLabel(line.nombreInsumo, line.codigoInsumo)}</h3>
     <dl className="line-codes">
+      <div><dt>{categoryLabel}</dt><dd>{catalogLabel(line.nombreUnspsc, line.codigoUnspsc)}</dd></div>
+      <div><dt>Unidad de medida</dt><dd>{catalogLabel(line.nombreUnidad, line.codigoUnidad)}</dd></div>
+      <div><dt>Auxiliar presupuestario</dt><dd>{catalogLabel(line.nombreAuxiliar, line.codigoAuxiliar)}</dd></div>
       <div><dt>Revisión del insumo</dt><dd>{line.revisionInsumo}</dd></div>
-      <div><dt>UNSPSC</dt><dd>{line.codigoUnspsc}</dd></div>
-      <div><dt>Auxiliar</dt><dd>{line.codigoAuxiliar}</dd></div>
-      <div><dt>Unidad</dt><dd>{line.codigoUnidad}</dd></div>
     </dl>
+    <CategoryHelp />
     <div className="line-fields">
       <div>
         <label>Rubro<input {...field("rubro")} required /></label>

@@ -110,7 +110,7 @@ def create_user(page, role, email, department):
 
 
 def catalog(page):
-    button(page, "Clasificación UNSPSC").click()
+    button(page, "Categoría de compra (UNSPSC)").click()
     for family, code, name in [
         ("unspsc", "14111507", "Papel de impresión"),
         ("unspsc", "44103103", "Tóner para impresoras"),
@@ -132,7 +132,7 @@ def catalog(page):
     button(page, "Nuevo insumo").click()
     field(page, "Código del insumo").fill("PAPEL")
     field(page, "Nombre del insumo").fill("Resma de ensayo")
-    for label, code in [("UNSPSC", "14111507"), ("Auxiliar presupuestario", "211101"), ("Unidad de medida", "RES")]:
+    for label, code in [("Categoría de compra (UNSPSC)", "14111507"), ("Auxiliar presupuestario", "211101"), ("Unidad de medida", "RES")]:
         combo(page, label).select_option(code)
     field(page, "Precio de referencia").fill("12.50")
     field(page, "Vigente desde").fill("2000-01-01")
@@ -174,7 +174,9 @@ def first_item(page, path, item):
 
     def derived():
         codes = page.locator("fieldset .line-codes")
-        expect(codes.locator("dd")).to_have_text(["1", "14111507", "211101", "RES"])
+        expect(codes.locator("dd")).to_have_text([
+            "Papel de impresión (14111507)", "Resma (RES)", "Útiles de oficina (211101)", "1"
+        ])
         expect(codes.locator("input, textarea, select, [contenteditable=true]")).to_have_count(0)
 
     open_detail()

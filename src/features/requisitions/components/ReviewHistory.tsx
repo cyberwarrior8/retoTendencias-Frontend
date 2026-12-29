@@ -1,3 +1,5 @@
+import { CategoryHelp } from "../../../shared/ui/PurchaseCategory";
+import { catalogLabel, categoryLabel } from "../../../shared/catalogLabels";
 import { displayQuantity } from "../../../shared/decimal";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useState } from "react";
@@ -39,13 +41,15 @@ export function ReviewLines({ lines, currency }: { lines: Line[]; currency: stri
     <label>Línea consultada
       <WrappedSelect value={index} onChange={e => select(Number(e.target.value))}>
         {lines.map((line, i) => <option key={line.lineaId} value={i}>
-          Línea {i + 1}. {line.codigoInsumo} - {line.nombreInsumo}
+          Línea {i + 1}. {catalogLabel(line.nombreInsumo, line.codigoInsumo)}
         </option>)}
       </WrappedSelect>
     </label>
-    <strong>{row.codigoInsumo} - {row.nombreInsumo}</strong>
-    <small>Rubro {row.rubro ?? "pendiente"}, insumo en revisión {row.revisionInsumo}, unidad {row.codigoUnidad}</small>
-    <small>UNSPSC {row.codigoUnspsc}, auxiliar {row.codigoAuxiliar}</small>
+    <strong>{catalogLabel(row.nombreInsumo, row.codigoInsumo)}</strong>
+    <small>Rubro {row.rubro ?? "pendiente"}, revisión del insumo {row.revisionInsumo}</small>
+    <small>{categoryLabel} {catalogLabel(row.nombreUnspsc, row.codigoUnspsc)}</small>
+    <small>Unidad {catalogLabel(row.nombreUnidad, row.codigoUnidad)}, auxiliar {catalogLabel(row.nombreAuxiliar, row.codigoAuxiliar)}</small>
+    <CategoryHelp />
     {row.descripcionTecnica && <p>{row.descripcionTecnica}</p>}
     <dl className="line-codes">
       {quarters.map(q => <div key={q}>

@@ -1,3 +1,5 @@
+import { catalogLabel, categoryLabel } from "../../../shared/catalogLabels";
+import { CategoryHelp } from "../../../shared/ui/PurchaseCategory";
 import { References } from "../../../shared/ui/References";
 import { useState } from "react";
 import { Pager } from "../../../shared/ui";
@@ -54,12 +56,13 @@ export function ImportRows({ report, problem }: { report?: Report; problem?: Rej
           <div><small>Valor recibido</small><code>{error.valor || "Vacío"}</code></div>
         </article>)}
     </>}
+    {!!report?.rows.length && <CategoryHelp />}
     {report?.rows.slice(first, first + size).map(row => <article className="import-row" key={row.fila}>
       <div><strong>Fila {row.fila}</strong><small>{row.lineaId ? "Aplicada" : "Validada"}</small></div>
       <div>
-        <strong>{row.codigoInsumo} - {row.nombreInsumo}</strong>
+        <strong>{catalogLabel(row.nombreInsumo, row.codigoInsumo)}</strong>
         <small>Revisión {row.revisionInsumo}, unidad {row.codigoUnidad}</small>
-        <small>UNSPSC {row.codigoUnspsc}, auxiliar {row.codigoAuxiliar}</small>
+        <small>{categoryLabel} {row.codigoUnspsc}, auxiliar {row.codigoAuxiliar}</small>
         {row.lineaId && <References values={{ Línea: row.lineaId }} />}
       </div>
       <div><small>Importe anual</small><strong>{row.importeAnual}</strong></div>

@@ -1,3 +1,5 @@
+import { catalogLabel, categoryLabel } from "../../../shared/catalogLabels";
+import { CategoryHelp } from "../../../shared/ui/PurchaseCategory";
 import { SaveQuery, useFormDraft } from "../../../shared/ui/FormDraft";
 import { SymbolIcon } from "../../../shared/ui/Symbol";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -18,9 +20,10 @@ const guidance: Record<string, string> = {
   LIMITE_FILAS: "El archivo supera 5 000 filas.",
   ARCHIVO_INVALIDO: "Revisa el formato, las columnas y la versión de la plantilla.",
 };
-const name = (list: References["unidades"], code: string) => {
+const name = (list: References["unidades"], code: string, stored?: string | null) => {
   const entry = list.find(item => item.codigo === code);
-  return entry ? code + " - " + entry.nombre : code + " Sin vigencia";
+  return entry ? catalogLabel(entry.nombre, code)
+    : <>{typeof stored === "string" && stored.trim() ? stored : "Nombre no disponible"} <span>{code} Sin vigencia</span></>;
 };
 
 export function CatalogPage() {
@@ -180,6 +183,7 @@ export function CatalogPage() {
         <p role="status">{page.total} {page.total === "1" ? "resultado" : "resultados"}. Vigencia al {page.fecha}
           {query.vista === "historial" && ". Incluye revisiones históricas y futuras."}</p>
         {!page.items.length && <p>No hay insumos con estos filtros.</p>}
+        {!!page.items.length && <CategoryHelp />}
         {page.items.map(row => <article key={row.codigo + "/" + row.revision}>
           <div className="toolbar">
             <div>
@@ -190,9 +194,9 @@ export function CatalogPage() {
           </div>
           {row.descripcionTecnica && <p>{row.descripcionTecnica}</p>}
           <dl>
-            <div><dt>UNSPSC</dt><dd>{name(refs.unspsc, row.codigoUnspsc)}</dd></div>
-            <div><dt>Auxiliar</dt><dd>{name(refs.auxiliares, row.codigoAuxiliar)}</dd></div>
-            <div><dt>Unidad</dt><dd>{name(refs.unidades, row.codigoUnidad)}</dd></div>
+            <div><dt>{categoryLabel}</dt><dd>{name(refs.unspsc, row.codigoUnspsc, row.nombreUnspsc)}</dd></div>
+            <div><dt>Auxiliar</dt><dd>{name(refs.auxiliares, row.codigoAuxiliar, row.nombreAuxiliar)}</dd></div>
+            <div><dt>Unidad</dt><dd>{name(refs.unidades, row.codigoUnidad, row.nombreUnidad)}</dd></div>
           </dl>
           <div className="toolbar">
             <span>{row.vigente ? "Vigente" : "No vigente"}. Fecha de efecto {row.vigenteDesde}</span>

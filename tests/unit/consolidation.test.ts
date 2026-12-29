@@ -1,4 +1,4 @@
-import { displayAmount, summarize } from "../../src/features/plans/model/totals";
+import { displayAmount, summarize, totalQuantity, exclusionReason } from "../../src/features/plans/model/totals";
 import { expect, test } from "vitest";
 import { navigation } from "../../src/app/routes/protected";
 import { parseExact } from "../../src/shared/api/contract/numbers";
@@ -89,4 +89,18 @@ test("la vista previa suma 125 000 por moneda sin contar el borrador ni repetir 
   expect(summarize(requerimientos.filter(row => row.departamentoId === "11")).amount).toBe(8000000n);
   expect(() => readPreview({ ...input, moneda: "USD" }, scope)).toThrow();
   expect(() => readPreview({ ...input, requerimientos: [...rows, rows[0]] }, scope)).toThrow();
+});
+
+test("mantiene la precisión de cantidades y del departamento excluido sin exponer sus importes", () => {
+  const raw = JSON.stringify({ ...version, exclusiones: [
+    { requerimiento: "otro", estado: "borrador", revision: 2, lineas: 1, departamentoId: version.versionId },
+  ] }).replaceAll('"9223372036854775807"', "9223372036854775807");
+  expect(readSnapshot(parseExact(raw), scope).exclusiones[0].departamentoId).toBe(version.versionId);
+  expect(totalQuantity([{ cantidad: "90071992547409.1234" }, { cantidad: "0.0007" }])).toBe("90071992547409.1241");
+  expect(totalQuantity([{ cantidad: "1.1" }, { cantidad: "1.9000" }])).toBe("3");
+  expect(() => readSnapshot({ ...version, grupos: [{ ...group, origenes: [
+    { ...source, cantidad: "1.00001" },
+  ] }] }, scope)).toThrow();
+  expect(exclusionReason("aprobado_area")).toBe("Falta la aprobación de Presupuesto.");
+  expect(exclusionReason("rechazado")).toContain("rechazada");
 });

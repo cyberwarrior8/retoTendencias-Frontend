@@ -27,7 +27,7 @@ test("catálogo institucional de solo lectura en móvil", async ({ page }, info)
   const button = await open(page, "planificador-b", "USER_B");
   await appearance(page, "dark");
   await expect(page.getByText("30.00 DOP")).toBeVisible();
-  for (const name of ["Clasificación UNSPSC", "Auxiliares presupuestarios", "Unidades de medida"])
+  for (const name of ["Categoría de compra (UNSPSC)", "Auxiliares presupuestarios", "Unidades de medida"])
     await expect(button(name)).toHaveCount(0);
   await expect(button("Nuevo insumo")).toHaveCount(0);
   await expect(button("Importar archivo")).toHaveCount(0);
@@ -100,7 +100,7 @@ test.describe("Cambios de catálogo en base desechable", () => {
     await expect(page).toHaveURL(/#catalogo$/);
     await expect(name).toHaveValue("Hojas · A4 / B5");
     await expect(page.getByLabel("Descripción técnica")).toHaveCSS("min-height", "100px");
-    await page.getByLabel("UNSPSC").selectOption("14111507");
+    await page.getByRole("combobox", { name: "Categoría de compra (UNSPSC)", exact: true }).selectOption("14111507");
     await page.getByLabel("Auxiliar presupuestario").selectOption("211101");
     await page.getByLabel("Unidad de medida").selectOption("RES");
     await page.getByLabel("Precio de referencia").fill("9999999999999999.99");
@@ -114,7 +114,7 @@ test.describe("Cambios de catálogo en base desechable", () => {
     await expect(name).toHaveValue("Hojas · A4 / B5");
     await expect(page.getByLabel("Precio de referencia")).toHaveValue("9999999999999999.99");
     await expect(page.getByLabel("Unidad de medida")).toHaveValue("RES");
-    await expect(page.getByLabel("UNSPSC")).toHaveValue("14111507");
+    await expect(page.getByRole("combobox", { name: "Categoría de compra (UNSPSC)", exact: true })).toHaveValue("14111507");
     await inspect(page, info, "alta");
     await button("Guardar insumo").click();
     await expect(page.getByText("9999999999999999.99 DOP")).toBeVisible();
@@ -227,12 +227,16 @@ test("GAP-03 · alta, selección, baja e historial de referencias", async ({ pag
   await expect(page.getByRole("combobox", { name: "Filtrar por estado", exact: true })).toHaveValue("");
   await page.setViewportSize({ width: 320, height: 740 });
   await inspect(page, info, "accesos");
-  for (const [family, code, name] of [["unspsc", "10101010", "Clasificación UNSPSC"],
+  for (const [family, code, name] of [["unspsc", "10101010", "Categoría de compra (UNSPSC)"],
     ["auxiliares", "A.10", "Auxiliares presupuestarios"], ["unidades", "UND", "Unidades de medida"]]) {
     await button(name).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name, exact: true })).toBeFocused();
     await expect(page.getByLabel("Tipo de referencia")).toHaveValue(family);
+    if (family === "unspsc") {
+      await page.locator(".category-help summary").press("Enter");
+      await expect(page.getByText("UNSPSC es un estándar para clasificar productos y servicios.")).toBeVisible();
+    }
     await expect(page.getByLabel("Código de referencia")).toHaveAttribute("placeholder", /^Ej\. /);
     await page.getByLabel("Código de referencia").fill(code);
     await page.getByLabel("Nombre de referencia").fill("Referencia " + code);
@@ -249,7 +253,7 @@ test("GAP-03 · alta, selección, baja e historial de referencias", async ({ pag
   await button("Nuevo insumo").click();
   await page.getByLabel("Código del insumo").fill("PRUEBA-GAP");
   await page.getByLabel("Nombre del insumo").fill("Insumo de ensayo");
-  await page.getByLabel("UNSPSC").selectOption("10101010");
+  await page.getByRole("combobox", { name: "Categoría de compra (UNSPSC)", exact: true }).selectOption("10101010");
   await page.getByLabel("Auxiliar presupuestario").selectOption("A.10");
   await page.getByLabel("Unidad de medida").selectOption("UND");
   await page.getByLabel("Precio de referencia").fill("1.00");
@@ -260,7 +264,7 @@ test("GAP-03 · alta, selección, baja e historial de referencias", async ({ pag
   await second("Nuevo insumo").click();
   await other.getByLabel("Nombre del insumo").fill("Borrador de la segunda sesión");
   await other.getByLabel("Unidad de medida").selectOption("UND");
-  await button("Clasificación UNSPSC").click();
+  await button("Categoría de compra (UNSPSC)").click();
   await page.getByLabel("Tipo de referencia").selectOption("unidades");
   await expect(page.getByRole("heading", { name: "Unidades de medida" })).toBeVisible();
   await button("Editar referencia UND").click();

@@ -2280,6 +2280,9 @@ export interface components {
             importeAnterior: null | string;
             importePosterior: null | string;
             cambioProcedencia: boolean;
+            nombreUnspsc?: null | string;
+            nombreAuxiliar?: null | string;
+            nombreUnidad?: null | string;
             departamento?: null | string;
         };
         DiferenciaOrigen: {
@@ -2475,6 +2478,9 @@ export interface components {
             estado: string;
             /** Format: int32 */
             lineas: number | string;
+            /** Format: int64 */
+            departamentoId?: null | number | string;
+            departamento?: null | string;
         };
         FichaCompra: {
             proceso: components["schemas"]["ProcesoCompra"];
@@ -2571,6 +2577,9 @@ export interface components {
             moneda: string;
             importe: string;
             origenes: components["schemas"]["OrigenPlan"][];
+            nombreUnspsc?: null | string;
+            nombreAuxiliar?: null | string;
+            nombreUnidad?: null | string;
             departamento?: null | string;
         };
         GuardarLineas: {
@@ -2675,6 +2684,9 @@ export interface components {
             /** Format: int64 */
             revisionActual: number | string;
             vigente: boolean;
+            nombreUnspsc?: null | string;
+            nombreAuxiliar?: null | string;
+            nombreUnidad?: null | string;
         };
         JsonElement: unknown;
         LineaBorrador: {
@@ -2699,6 +2711,9 @@ export interface components {
             importeT3: string;
             importeT4: string;
             importeAnual: string;
+            nombreUnspsc?: null | string;
+            nombreAuxiliar?: null | string;
+            nombreUnidad?: null | string;
         };
         LineaCompra: {
             /** Format: int64 */
@@ -2804,6 +2819,7 @@ export interface components {
             cantidad: string;
             precioUnitario: string;
             importe: string;
+            nombreInsumo?: null | string;
             proyecto?: null | string;
             fuente?: null | string;
         };
@@ -8687,7 +8703,10 @@ export interface operations {
                      *           "importeT2": "15.02",
                      *           "importeT3": "0.00",
                      *           "importeT4": "0.00",
-                     *           "importeAnual": "20.03"
+                     *           "importeAnual": "20.03",
+                     *           "nombreUnspsc": null,
+                     *           "nombreAuxiliar": null,
+                     *           "nombreUnidad": null
                      *         }
                      *       ]
                      *     }
@@ -8841,7 +8860,10 @@ export interface operations {
                      *           "importeT2": "15.02",
                      *           "importeT3": "0.00",
                      *           "importeT4": "0.00",
-                     *           "importeAnual": "20.03"
+                     *           "importeAnual": "20.03",
+                     *           "nombreUnspsc": null,
+                     *           "nombreAuxiliar": null,
+                     *           "nombreUnidad": null
                      *         }
                      *       ]
                      *     }
@@ -10830,7 +10852,10 @@ export interface operations {
                      *           "vigenteDesde": "2027-01-01",
                      *           "revision": 1,
                      *           "revisionActual": 1,
-                     *           "vigente": true
+                     *           "vigente": true,
+                     *           "nombreUnspsc": null,
+                     *           "nombreAuxiliar": null,
+                     *           "nombreUnidad": null
                      *         }
                      *       ]
                      *     }

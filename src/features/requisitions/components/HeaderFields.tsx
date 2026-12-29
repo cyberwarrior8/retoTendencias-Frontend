@@ -42,8 +42,12 @@ export function HeaderFields({ source, data, options, errors, change }: Props) {
 }
 
 export function HeaderRefs({ row }: { row: Header }) {
-  return <RequestRefs row={row} extra={{ Proyecto: row.proyectoId, Fuente: row.fuenteId,
-    Área: row.areaId, Responsable: row.responsableId }} />;
+  return <>
+    {row.areaId && <small>Área {caption(row, "areaId")}</small>}
+    {row.responsableId && <small>Responsable {caption(row, "responsableId")}</small>}
+    <RequestRefs row={row} extra={{ Proyecto: row.proyectoId, Fuente: row.fuenteId,
+      Área: row.areaId, Responsable: row.responsableId }} />
+  </>;
 }
 
 export function Summary({ row }: { row: Header }) {

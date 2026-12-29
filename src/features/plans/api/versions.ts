@@ -39,11 +39,16 @@ function readContent(value: unknown, period: Period, expected: Version) {
 }
 
 // Un recibo puede llegar tras una actualización del directorio o del contrato.
-// Conservar todos los datos del corte salvo las tres etiquetas de presentación.
+// El departamento de una exclusión se consulta al leer la solicitud, no forma parte del corte.
 function content(plan: Snapshot) {
-  return JSON.stringify(plan.grupos.map(({ departamento: _department, origenes, ...group }) => ({
-    ...group, origenes: origenes.map(({ proyecto: _project, fuente: _fund, ...line }) => line),
-  })));
+  return JSON.stringify({
+    grupos: plan.grupos.map(({ departamento: _department, nombreUnidad: _unit, nombreAuxiliar: _account,
+      nombreUnspsc: _category, origenes, ...group }) => ({
+      ...group, origenes: origenes.map(({ proyecto: _project, fuente: _fund, nombreInsumo: _name, ...line }) => line),
+    })),
+    exclusiones: plan.exclusiones.map(({ departamentoId: _id, departamento: _name, ...data }) => data),
+    duplicados: plan.duplicados,
+  });
 }
 
 export function readConfirmation(value: unknown, intent: Intent, subject: string, original: Snapshot) {
@@ -55,9 +60,7 @@ export function readConfirmation(value: unknown, intent: Intent, subject: string
     requireValue(plan.referenciaOperacion === data.referenciaOperacion && plan.recuperadaDe === selected.versionId &&
       BigInt(plan.versionId) > BigInt(latest.versionId) && plan.corte === selected.corte &&
       plan.criterios === selected.criterios && plan.total === selected.total &&
-      content(plan) === content(original) &&
-      JSON.stringify(plan.exclusiones) === JSON.stringify(original.exclusiones) &&
-      JSON.stringify(plan.duplicados) === JSON.stringify(original.duplicados));
+      content(plan) === content(original));
     return { versionId: plan.versionId, revision: "1", estado: "consolidado" as const,
       referenciaOperacion: plan.referenciaOperacion, total: plan.total, moneda: plan.moneda, action };
   }
