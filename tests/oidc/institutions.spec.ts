@@ -1,7 +1,7 @@
 import { brand, icons } from "./brand";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { access } from "./support";
+import { access, answerExit } from "./support";
 
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
 const parameters = { region: "Norte", activo: true, lista: [1, "dos"], detalle: { limite: null } };
@@ -26,6 +26,8 @@ test("RF-001 · alta, edición, logo, conflictos y estado confirmado", async ({ 
   await expect(page.getByText("Por ejemplo, compras.example.invalid")).toHaveCount(0);
   await page.getByLabel("Código").fill(key);
   await page.getByLabel("Nombre").fill(name);
+  await answerExit(page, () => page.getByRole("button", { name: "Cancelar", exact: true }).click());
+  await expect(page.getByLabel("Nombre")).toHaveValue(name);
   await page.getByLabel("Dominio").fill("a.example.invalid");
   await page.getByLabel("Ejercicio fiscal").fill("2026");
   const money = page.getByRole("combobox", { name: "Moneda", exact: true });
@@ -163,7 +165,7 @@ test("QA-ACC-01 · advertir coincidencias antes de guardar o reactivar", async (
   await fill("NORTE" + key, "Región");
   await expect(code).toHaveAccessibleDescription("El código coincide con otro acceso institucional.");
   await expect(save).toBeDisabled();
-  await btn("Cancelar").click();
+  await answerExit(page, () => btn("Cancelar").click(), true);
   await first.getByRole("button", { name: "Desactivar" }).click();
   await btn("Confirmar desactivación").click();
   await expect(first).toContainText("Inactiva");
@@ -196,7 +198,7 @@ test("QA-ACC-01 · advertir coincidencias antes de guardar o reactivar", async (
   await fill("NORTE" + key, "Región");
   await expect(code).toHaveAccessibleDescription(/reservado por una institución inactiva/);
   await expect(save).toBeDisabled();
-  await btn("Cancelar").click();
+  await answerExit(page, () => btn("Cancelar").click(), true);
   await other.getByRole("button", { name: "Activar", exact: true }).click();
   await btn("Confirmar activación").click();
   await other.getByRole("button", { name: "Editar", exact: true }).click();

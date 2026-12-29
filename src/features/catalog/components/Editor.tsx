@@ -3,6 +3,7 @@ import { SaveForLater, textFields, type FormDraft } from "../../../shared/ui/For
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
 import { useActiveReferences, type LoadReferences } from "./useActiveReferences";
 import { useState } from "react";
+import { confirmDiscard, hasRecordChanges } from "../../../shared/ui/unsavedChanges";
 import { change, upload, type References, type Item, type Request } from "../api/catalog";
 
 export type Mode = "new" | "import" | Item;
@@ -49,7 +50,7 @@ export function Editor({ copy, mode, loadReferences, date, locked, cancel, send 
     unidad: fields?.unidad ?? item?.codigoUnidad ?? "",
   }));
   const selection = { codes, change: changeCodes, ready };
-  return <form data-editable-record onSubmit={event => {
+  return <form data-editable-record data-unsaved={locked} onSubmit={event => {
     event.preventDefault();
     if (!ready || locked) return;
     const fields = new FormData(event.currentTarget);
@@ -107,7 +108,10 @@ export function Editor({ copy, mode, loadReferences, date, locked, cancel, send 
       </>)}
       {message && <p role="alert" className="error">{message}</p>}
       <div className="actions">
-        <button type="button" onClick={cancel}>Cancelar</button>
+        <button type="button" onClick={event => {
+          const form = event.currentTarget.form;
+          if (form && confirmDiscard(hasRecordChanges(form))) cancel();
+        }}>Cancelar</button>
         {mode !== "import" && <SaveForLater draft={copy} leave={cancel} disabled={locked}
           fields={form => ({ ...codes, ...textFields(form, "codigo", "nombre", "descripcion", "precio", "fecha", "estado") })} />}
         <button className="primary" disabled={!ready}>{mode === "import" ? "Validar e importar" : "Guardar insumo"}</button>

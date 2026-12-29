@@ -1,3 +1,4 @@
+import { confirmDiscard } from "../../../shared/ui/unsavedChanges";
 import { SaveForLater, useFormDraft } from "../../../shared/ui/FormDraft";
 import { distinctLabels } from "../../../shared/references";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
@@ -68,7 +69,7 @@ export function NodeForm({ tree, node, parent, cancel, save }: Props) {
   }
 
   const changed = (Object.keys(original) as (keyof typeof original)[]).some(key => data[key] !== original[key]);
-  return <form data-unsaved={changed} ref={form} className="node-form" noValidate onSubmit={submit}>
+  return <form data-unsaved={changed || busy} ref={form} className="node-form" noValidate onSubmit={submit}>
     <h2 tabIndex={-1} ref={title}>{node ? "Editar " + node.codigo : "Nuevo nivel"}</h2>
     {node && <small>Ubicación actual {tree.path(node).map(item => item.nombre).join(" › ")}</small>}
     {issue && <p id="node-error" className="error" role="alert" tabIndex={-1}>{issue.message}</p>}
@@ -122,7 +123,7 @@ export function NodeForm({ tree, node, parent, cancel, save }: Props) {
       {node && (node.padreId !== data.padreId || node.nombre !== data.nombre.trim()) &&
         <small>Cambiar el nombre o el nivel superior crea una nueva versión. La anterior seguirá disponible en el historial.</small>}
       <div className="actions">
-        <button type="button" onClick={() => cancel(false)}>Cancelar</button>
+        <button type="button" onClick={() => { if (confirmDiscard(changed)) cancel(false); }}>Cancelar</button>
         {issue && <button className="danger" type="button" onClick={() => cancel(true)}>Descartar y actualizar</button>}
         {!issue?.reload && <SaveForLater draft={copy} leave={() => cancel(false)} fields={{
           tipo: data.tipo, codigo: data.codigo, nombre: data.nombre, padreId: data.padreId ?? "",

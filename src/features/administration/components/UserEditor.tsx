@@ -1,3 +1,4 @@
+import { confirmDiscard } from "../../../shared/ui/unsavedChanges";
 import { SaveForLater, type FormDraft } from "../../../shared/ui/FormDraft";
 import { departmentName } from "../../../shared/references";
 import { WrappedSelect } from "../../../shared/ui/WrappedSelect";
@@ -102,7 +103,7 @@ export function UserEditor({ edit, copy, allowInitial, data, issue, clearIssue, 
       ...(inviting && role && { accesoInicial: grant }) });
   }
 
-  return <form data-unsaved={changed} className="user-editor surface" noValidate onSubmit={submit} ref={form}>
+  return <form data-unsaved={changed || busy} className="user-editor surface" noValidate onSubmit={submit} ref={form}>
     <h2 tabIndex={-1} ref={title}>{edit.kind === "grant" ? grantLabel(edit.user)
       : user ? "Editar perfil" : "Crear usuario"}</h2>
     {user && <p><strong>{user.nombre}</strong><small>{user.correo}</small></p>}
@@ -160,7 +161,7 @@ export function UserEditor({ edit, copy, allowInitial, data, issue, clearIssue, 
         </fieldset>}
       </>}
       <div className="actions">
-        <button type="button" onClick={() => cancel(false)}>Cancelar</button>
+        <button type="button" onClick={() => { if (confirmDiscard(changed)) cancel(false); }}>Cancelar</button>
         {issue && <button className="danger" type="button" onClick={() => cancel(true)}>Descartar y actualizar</button>}
         {!issue?.reload && <SaveForLater draft={copy} leave={() => cancel(false)}
           fields={{ nombre: profile.nombre, correo: profile.correo, departamentoId: profile.departamentoId,

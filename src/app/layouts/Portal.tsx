@@ -1,4 +1,5 @@
 import { Dialog } from "../../shared/ui";
+import { discardChangesMessage, hasRecordChanges } from "../../shared/ui/unsavedChanges";
 import { Settings } from "./Settings";
 import { ThemePicker, useThemePreference } from "../../shared/theme/ThemePicker";
 import { Brand, SymbolIcon } from "../../shared/ui/Symbol";
@@ -34,22 +35,6 @@ const Purchases = lazy(() => import("../../features/procurement")
   .then(module => ({ default: module.Purchases }))
   .catch(() => ({ default: () => <p role="alert">No se pudo cargar Compras. Vuelve a cargar el portal.</p> })));
 
-// El catálogo compara con la copia existente o, si se eliminó, con la versión del servidor.
-// Solo los cambios de un registro cuentan, nunca las búsquedas o los filtros.
-function changesInRecord() {
-  return Array.from(document.querySelectorAll<HTMLFormElement>("#contenido form[data-editable-record]"))
-    .some(form => Array.from(form.elements).some(field => {
-      if (field instanceof HTMLSelectElement) {
-        const initial = field.dataset.initial ?? Array.from(field.options).find(o => o.defaultSelected)?.value ??
-          field.options[0]?.value;
-        // Al renovar el catálogo el control puede mostrar un valor vacío hasta validar la selección.
-        return (field.dataset.current ?? field.value) !== initial;
-      }
-      return (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) &&
-        field.value !== (field.dataset.initial ?? field.defaultValue).replace(/\r\n?/g, "\n");
-    }));
-}
-
 type Props = PortalAccess & {
   renamed?: string;
   refresh: () => void;
@@ -65,7 +50,8 @@ export function Portal({ session, api, refresh, logout, changeAccount, renamed }
   const [leaving, confirmExit] = useState(false);
 
   function edited() {
-    return !!warning || changesInRecord() || !!document.querySelector('#contenido [data-unsaved="true"]');
+    return !!warning || !!document.querySelector('#contenido [data-unsaved="true"]') ||
+      Array.from(document.querySelectorAll<HTMLFormElement>("#contenido form[data-editable-record]")).some(hasRecordChanges);
   }
 
   function openSettings() {
@@ -100,7 +86,7 @@ export function Portal({ session, api, refresh, logout, changeAccount, renamed }
     const changed = () => {
       if (location.hash === hash) return;
       const settings = location.hash === "#configuracion";
-      if (leaving || (settings ? edited() : warning && !window.confirm(warning))) {
+      if (leaving || (edited() && (settings || !window.confirm(warning ?? discardChangesMessage)))) {
         if (settings && !leaving) confirmExit(true);
         // Al cancelar Atrás/Adelante, restaurar la entrada sin perder el destino del historial.
         const current = window.navigation?.currentEntry?.index;
@@ -111,11 +97,12 @@ export function Portal({ session, api, refresh, logout, changeAccount, renamed }
       navigate(location.hash);
     };
     const unload = (event: BeforeUnloadEvent) => {
+      if (!leaving && !edited()) return;
       event.preventDefault();
       event.returnValue = true;
     };
     window.addEventListener("hashchange", changed);
-    if (warning || leaving) window.addEventListener("beforeunload", unload);
+    window.addEventListener("beforeunload", unload);
     return () => {
       window.removeEventListener("hashchange", changed);
       window.removeEventListener("beforeunload", unload);

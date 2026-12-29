@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { access, appearance } from "./support";
+import { access, answerExit, appearance } from "./support";
 
 const header = "version_plantilla,codigo_insumo,nombre_insumo,descripcion_tecnica,codigo_unspsc,"
   + "codigo_auxiliar,codigo_unidad,precio_referencia,estado,vigente_desde\n";
@@ -94,6 +94,11 @@ test.describe("Cambios de catálogo en base desechable", () => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await name.fill("Hojas · A4 / B5");
     expect(await height()).toBe(base);
+    await answerExit(page, () => button("Cancelar").click());
+    const home = page.locator('nav a[href="#inicio"]');
+    await answerExit(page, () => home.click());
+    await expect(page).toHaveURL(/#catalogo$/);
+    await expect(name).toHaveValue("Hojas · A4 / B5");
     await expect(page.getByLabel("Descripción técnica")).toHaveCSS("min-height", "100px");
     await page.getByLabel("UNSPSC").selectOption("14111507");
     await page.getByLabel("Auxiliar presupuestario").selectOption("211101");
@@ -138,6 +143,8 @@ test.describe("Cambios de catálogo en base desechable", () => {
     await page.getByLabel("Archivo CSV o XLSX").setInputFiles({
       name: "multilinea.csv", mimeType: "text/csv", buffer: Buffer.from(content),
     });
+    await answerExit(page, () => button("Cancelar").click());
+    await expect(page.getByLabel("Archivo CSV o XLSX")).toHaveValue(/multilinea\.csv$/);
     const response = page.waitForResponse(r => r.url().includes("/catalogo/insumos?"));
     await button("Validar e importar").click();
     const before = (await (await response).json()).items[0];

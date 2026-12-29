@@ -58,3 +58,15 @@ export async function appearance(page: Page, value: "system" | "dark" | "light")
     await page.bringToFront();
   }
 }
+
+export async function answerExit(page: Page, exit: () => Promise<unknown>, discard = false) {
+  const response = page.waitForEvent("dialog", { timeout: 5_000 }).then(async dialog => {
+    const type = dialog.type();
+    const message = dialog.message();
+    if (discard) await dialog.accept();
+    else await dialog.dismiss();
+    expect(type).toBe("confirm");
+    expect(message).toContain("sin guardar");
+  });
+  await Promise.all([response, exit()]);
+}
