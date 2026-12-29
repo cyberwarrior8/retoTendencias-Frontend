@@ -16,6 +16,14 @@
   width: 100%;
   margin-top: 4px;
 }
+.approval-selectors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+  flex-basis: 100%;
+  gap: 12px;
+}
+.approval-filters > *, .approval-selectors > * { min-width: 0; }
 .approval-entry {
   border-top: 1px solid var(--line);
   padding: 20px 0;

@@ -22,7 +22,7 @@ def run(backend):
             client = next(c for c in realm["clients"] if c["clientId"] == "pacc-spa")
             client["redirectUris"].append(origin + "/*")
             client["webOrigins"].append(origin)
-            self.keys = {"AREA_DEMO": passwords[DIRECTOR], "AREA_12_DEMO": passwords[AJENO],
+            self.keys = {"USER_B": passwords["USER_B"], "AREA_DEMO": passwords[DIRECTOR], "AREA_12_DEMO": passwords[AJENO],
                          "BUDGET_DEMO": passwords[PRESUPUESTO], "SECOND_DEMO": passwords[OTRO]}
 
         def prepare(self, db, issuer):
