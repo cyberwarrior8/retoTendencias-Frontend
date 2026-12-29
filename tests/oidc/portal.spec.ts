@@ -1,6 +1,6 @@
 import { test, expect, type Locator } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { access, appearance } from "./support";
+import { access, answerExit, appearance } from "./support";
 
 const reports = process.env.PACC_UI_REPORTES === "1";
 test.skip(!reports && process.env.PACC_ENTRADAS !== "1", "Ejecutar tests/fixtures/entradas.py o interfaz.py");
@@ -127,13 +127,18 @@ if (!reports) {
       await page.goto(user === "plataforma" ? "/plataforma" : "/");
       await access(page, user, key);
       await appearance(page, "system");
+      let edited = false;
       for (const [id, action] of forms) {
-        await page.locator('nav a[href="#' + id + '"]').press("Enter");
+        const open = () => page.locator('nav a[href="#' + id + '"]').press("Enter");
+        if (edited) await answerExit(page, open, true);
+        else await open();
+        edited = false;
         await page.getByRole("button", { name: action, exact: true }).press("Enter");
         await expect(page.locator("main form button.primary:visible")).toHaveCount(1);
         if (id === "usuarios" || id === "catalogo") {
           const select = page.getByRole("combobox", { name: id === "usuarios" ? "Departamento" : "Estado del insumo", exact: true });
           await select.selectOption({ index: 1 });
+          edited = true;
           await expect(select.locator("xpath=following-sibling::span")).toHaveText(await select.locator("option:checked").innerText());
         }
         for (const width of [834, 320]) {

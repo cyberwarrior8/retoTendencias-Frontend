@@ -1,7 +1,15 @@
 import { brand } from "./brand";
 import { access, authenticate, settings } from "./support";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+
+async function openDrafts(page: Page) {
+  await page.goto("/#requerimientos");
+  await access(page, "planificador-a", "USER_A", { open: "requerimientos" });
+  await expect(page.locator("h1")).toHaveText("Mis requerimientos");
+  // El listado verifica la sesión al montarse. Esperar esa consulta antes de simular fallos.
+  await expect(page.getByRole("button", { name: "Actualizar lista" })).toBeEnabled();
+}
 
 function deferred() {
   let resolve!: () => void;
@@ -42,10 +50,7 @@ test("BE-01-02 · el registro de plataforma no da acceso a módulos instituciona
 });
 
 test("ESC-001 · dos pestañas conservan el ámbito durante una consulta tardía", async ({ page, context }) => {
-  await page.goto("/#requerimientos");
-  await access(page, "planificador-a", "USER_A", { open: "requerimientos" });
-  await expect(page.locator("h1")).toHaveText("Mis requerimientos");
-  await expect(page.getByRole("button", { name: "Actualizar lista" })).toBeEnabled();
+  await openDrafts(page);
   const other = await context.newPage();
   await other.goto("/#correcciones");
   const gate = deferred();
@@ -84,10 +89,7 @@ test("cambiar cuenta reemplaza ámbito y permisos, sin redirigir a una vista aje
 });
 
 test("ESC-005 · una ruta directa con sesión caducada requiere nuevo acceso", async ({ page }) => {
-  await page.goto("/#requerimientos");
-  await access(page, "planificador-a", "USER_A", { open: "requerimientos" });
-  // Esperar a que la ruta elegida tras el acceso termine de cargar antes de simular la caducidad.
-  await expect(page.getByRole("button", { name: "Actualizar lista" })).toBeEnabled();
+  await openDrafts(page);
   await page.clock.setFixedTime(new Date(Date.now() + 86_400_000));
   await page.reload();
   await expect(page.locator("h1")).toHaveText("Sesión vencida");
@@ -98,8 +100,7 @@ test("ESC-005 · una ruta directa con sesión caducada requiere nuevo acceso", a
 });
 
 test("ESC-005 · una denegación retira el contexto y permite recuperar el acceso", async ({ page }) => {
-  await page.goto("/#requerimientos");
-  await access(page, "planificador-a", "USER_A", { open: "requerimientos" });
+  await openDrafts(page);
   await page.route("**/api/v1/sesion", route => route.fulfill({ status: 401 }), { times: 1 });
   await page.getByText("Actualizar acceso").click();
   await expect(page.locator("h1")).toHaveText("Sesión vencida");
@@ -131,8 +132,7 @@ for (const cause of ["red", "503"]) {
 }
 
 test("una lectura interrumpida oculta los datos hasta revalidar la sesión", async ({ page }) => {
-  await page.goto("/#requerimientos");
-  await access(page, "planificador-a", "USER_A", { open: "requerimientos" });
+  await openDrafts(page);
   await page.route("**/api/v1/sesion", route => route.abort(), { times: 1 });
   await page.getByText("Actualizar acceso").click();
   await expect(page.locator("h1")).toHaveText("No se pudo verificar el acceso");
