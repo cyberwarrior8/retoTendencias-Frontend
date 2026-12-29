@@ -11,7 +11,7 @@ const endpoint = "**/api/v1/requerimientos/" + rid + "/acciones";
 
 async function login(page: Page, account: string, key: string) {
   await page.goto(account === "planificador-a" ? "/#correcciones" : "/#bandeja");
-  await access(page, account, key);
+  await access(page, account, key, { open: account === "planificador-a" ? "correcciones" : "bandeja" });
 }
 
 async function history(page: Page, revision: number, action: string, actor: string, note?: string) {

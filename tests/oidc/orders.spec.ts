@@ -21,7 +21,7 @@ const selected = ["4.00 DOP", "4.00 DOP", "4.00 DOP", "2.00 DOP", "1.00 DOP"];
 
 async function enter(page: Page, user = "otro-director-a") {
   await page.goto("/#reportes");
-  await access(page, user, user);
+  await access(page, user, user, { open: "reportes" });
   await expect(result(page)).toBeVisible();
 }
 
@@ -232,10 +232,10 @@ test.describe("FE-07-02 · ESC-044", () => {
     await page.locator(".order-rows summary").first().focus();
     await page.keyboard.press("Enter");
     await inspect(page, info, "consultor-movil");
-    await access(page, "autoridad-b", "autoridad-b", "Cambiar cuenta");
+    await access(page, "autoridad-b", "autoridad-b", { change: true, open: "reportes" });
     await expect(field(page, "Proveedor").locator("option")).toHaveText(["Todos los proveedores", "Solo B"]);
     await expect(totals(page)).toHaveText(["2.50 DOP", "0.00 DOP", "2.50 DOP", "2.50 DOP", "2.50 DOP"]);
-    await access(page, "admin-a", "ADMIN_A", "Cambiar cuenta");
+    await access(page, "admin-a", "ADMIN_A", { change: true, open: "reportes" });
     await expect(page.locator("h1")).toHaveText("Acceso denegado");
     await expect(page.getByRole("link", { name: "Reporte de compras" })).toHaveCount(0);
     expect(await page.evaluate(() => sessionStorage.getItem("pacc.reportes.seleccion"))).toBeNull();
@@ -248,7 +248,7 @@ test.describe("FE-07-02 · ESC-044", () => {
     page.on("download", d => downloads.push(d.suggestedFilename()));
     try {
       await admin.goto("/#usuarios");
-      await access(admin, "admin-a", "ADMIN_A");
+      await access(admin, "admin-a", "ADMIN_A", { open: "usuarios" });
       await admin.getByRole("article", { name: "Z auditor-reportes" }).getByRole("button").click();
       await action(admin, "Asignar rol y permisos").click();
       await admin.getByRole("checkbox", { name: "Consultar reportes" }).uncheck();
@@ -270,7 +270,7 @@ test.describe("FE-07-02 · ESC-044", () => {
 
   test("orden con proveedor y partida del ejercicio, recuperación por referencia", async ({ page }) => {
     await page.goto("/#compras");
-    await access(page, "compras-a", "BUYER");
+    await access(page, "compras-a", "BUYER", { open: "compras" });
     await page.getByRole("button", { name: /^Expedientes \(/ }).click();
     await action(page, "Ver expediente " + process.env.PACC_ORDER_FILE).click();
     await action(page, "Ver ejecución").click();

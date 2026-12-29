@@ -19,7 +19,7 @@ async function inspect(page: Page, info: TestInfo, label: string) {
 async function open(page: Page) {
   page.setDefaultTimeout(8_000);
   await page.goto("/#usuarios");
-  await access(page, "admin-a", "ADMIN_A");
+  await access(page, "admin-a", "ADMIN_A", { open: "usuarios" });
   await expect(page.getByRole("heading", { name: "Cuentas" })).toBeVisible();
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const detail = page.locator("dl");
@@ -341,7 +341,7 @@ test("RF-003 · cambiar rol, leer como consultor, retirar permisos y bloquear", 
   const viewer = await browser.newPage();
   try {
     await viewer.goto(new URL("/#usuarios", page.url()).href);
-    await access(viewer, "planificador-a", "USER_A");
+    await access(viewer, "planificador-a", "USER_A", { open: "usuarios" });
     await expect(viewer.getByRole("button", { name: "Crear usuario" })).toHaveCount(0);
     await expect(viewer.getByRole("article", { name: "Paula Benítez" })).toHaveCount(0);
     await plannerRow(viewer).getByRole("button").click();

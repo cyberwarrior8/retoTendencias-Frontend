@@ -11,7 +11,7 @@ const renewed = (page: Page) => page.waitForResponse(r => r.url().endsWith("/api
 async function draft(page: Page) {
   await page.clock.install();
   await page.goto("/#organizacion");
-  await access(page, "admin-a", "ADMIN_A");
+  await access(page, "admin-a", "ADMIN_A", { open: "organizacion" });
   await page.getByRole("button", { name: "Nuevo nivel", exact: true }).click();
   await page.getByLabel("Código", { exact: true }).fill("U-" + Date.now());
   await prompt(page).fill(name);
@@ -87,7 +87,7 @@ test("la renovación de A no recoge la cuenta B de otra pestaña", async ({ page
   await page.clock.fastForward(90_000);
   const other = await context.newPage();
   await other.goto("/#requerimientos");
-  await access(other, "planificador-b", "USER_B");
+  await access(other, "planificador-b", "USER_B", { open: "requerimientos" });
   const changed = page.waitForResponse(r => r.url().endsWith("/protocol/openid-connect/token"), { timeout: 10_000 });
   await page.bringToFront();
   await page.clock.fastForward(95_000);
@@ -123,7 +123,7 @@ test("si la respuesta del guardado sigue pendiente al vencer, la escritura no se
   await page.clock.fastForward(60_000);
   await expect(expired(page)).toBeVisible();
   release();
-  await access(page, "admin-a", "ADMIN_A");
+  await access(page, "admin-a", "ADMIN_A", { open: "organizacion" });
   await expect(page.getByRole("heading", { name: "Organigrama" })).toBeVisible();
   expect(writes).toBe(1);
 });
@@ -156,7 +156,7 @@ test("una respuesta de renovación tardía no reabre la sesión cerrada", async 
 test("una recarga usa la sesión del proveedor o avisa antes de perder la edición", async ({ page }) => {
   await page.clock.install();
   await page.goto("/#organizacion");
-  await access(page, "admin-a", "ADMIN_A");
+  await access(page, "admin-a", "ADMIN_A", { open: "organizacion" });
   await page.reload();
   await page.getByRole("button", { name: "Nuevo nivel", exact: true }).click();
   await prompt(page).fill(name);
@@ -178,7 +178,7 @@ test("una recarga usa la sesión del proveedor o avisa antes de perder la edici�
 test("el aviso sobre un diálogo presupuestario conserva el clasificador sin guardar", async ({ page }) => {
   await page.clock.install();
   await page.goto("/#techos");
-  await access(page, "admin-a", "ADMIN_A");
+  await access(page, "admin-a", "ADMIN_A", { open: "techos" });
   await page.locator(".budget-catalog summary").click();
   await page.getByRole("button", { name: "Gestionar clasificadores" }).click();
   const field = page.getByLabel("Nombre", { exact: true });

@@ -19,7 +19,7 @@ async function open(page: Page) {
 
 async function login(page: Page, name: string, secret: string) {
   await page.goto("/#compras");
-  await access(page, name, secret);
+  await access(page, name, secret, { open: "compras" });
   await open(page);
 }
 
@@ -213,7 +213,7 @@ test.describe("FE-06-02 · ESC-034", () => {
     await expect(entry(page, "Factura FAC-2")).toContainText("Disponible 1.51 DOP");
     await expect(page.getByRole("button", { name: /^Registrar / })).toHaveCount(0);
     await check(page, info, "lector");
-    await access(page, "planificador-b", "USER_B", "Cambiar cuenta");
+    await access(page, "planificador-b", "USER_B", { change: true, open: "compras" });
     await expect(page.getByText("Aún no hay líneas publicadas.")).toBeVisible();
     await expect(page.getByRole("region", { name: "Historial confirmado" })).toHaveCount(0);
     await button(page, "Expedientes (0)").click();

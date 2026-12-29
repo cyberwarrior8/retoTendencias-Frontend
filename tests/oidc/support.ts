@@ -33,10 +33,19 @@ export async function authenticate(page: Page, user: string, key: string, action
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
 }
 
-export async function access(page: Page, user: string, key: string, action?: string) {
-  await authenticate(page, user, key, action);
+export async function access(page: Page, user: string, key: string,
+  options: { change?: boolean; open?: string } = {}) {
+  await authenticate(page, user, key, options.change ? "Cambiar cuenta" : undefined);
   await expect(page.locator("header")).toBeVisible({ timeout: 15_000 });
   expect(new URL(page.url()).search).toBe("");
+  await expect(page).toHaveURL(/#inicio$/);
+  await expect(page.locator("main h1")).toHaveText("Mi acceso");
+  // La navegación al módulo es una acción posterior al inicio de sesión.
+  if (options.open) {
+    const url = new URL(page.url());
+    url.hash = options.open;
+    await page.goto(url.href);
+  }
 }
 
 export async function settings(page: Page) {

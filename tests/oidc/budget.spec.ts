@@ -15,7 +15,7 @@ async function inspect(page: Page, info: TestInfo, label: string) {
 async function open(page: Page, admin = true) {
   page.setDefaultTimeout(10_000);
   await page.goto("/#techos");
-  await access(page, admin ? "admin-a" : "planificador-a", admin ? "ADMIN_A" : "USER_A");
+  await access(page, admin ? "admin-a" : "planificador-a", admin ? "ADMIN_A" : "USER_A", { open: "techos" });
   await expect(page.locator("h1")).toHaveText("Techos y disponibilidad");
   const row = (name: string) => page.getByRole("article", { name, exact: true });
   const field = (name: string) => page.getByRole("combobox", { name, exact: true });

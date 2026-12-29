@@ -16,7 +16,7 @@ async function inspect(page: Page, info: TestInfo, label: string) {
 
 async function open(page: Page) {
   await page.goto("/#organizacion");
-  await access(page, "admin-a", "ADMIN_A");
+  await access(page, "admin-a", "ADMIN_A", { open: "organizacion" });
   await expect(page.getByRole("heading", { name: "Organigrama" })).toBeVisible();
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const byId = async (id: string) => {
@@ -222,7 +222,7 @@ test("alcance de departamento, reintento de lectura y edición obsoleta", async 
     await route.fulfill({ response, json: { ...await response.json(), departamentoId: 11 } });
   }, { times: 1 });
   await page.goto("/#organizacion");
-  await access(page, "admin-a", "ADMIN_A");
+  await access(page, "admin-a", "ADMIN_A", { open: "organizacion" });
   await expect(page.locator("h1")).toHaveText("Acceso denegado");
   await expect(page.getByRole("link", { name: "Organización" })).toHaveCount(0);
   await page.route("**/api/v1/organizacion/responsables", route => route.abort(), { times: 1 });

@@ -7,7 +7,7 @@ const button = (page: Page, name: string) => page.getByRole("button", { name, ex
 async function open(page: Page, admin = true) {
   page.setDefaultTimeout(10_000);
   await page.goto("/#techos");
-  await access(page, admin ? "admin-a" : "planificador-a", admin ? "ADMIN_A" : "USER_A");
+  await access(page, admin ? "admin-a" : "planificador-a", admin ? "ADMIN_A" : "USER_A", { open: "techos" });
   await page.getByRole("combobox", { name: "Ejercicio fiscal" }).selectOption("1001");
   await expect(row(page, "Institución")).toBeVisible();
 }

@@ -14,7 +14,7 @@ const file = (page: Page) => page.getByRole("region", { name: /^Expediente / });
 
 async function login(page: Page, name: string, secret: string) {
   await page.goto("/#compras");
-  await access(page, name, secret);
+  await access(page, name, secret, { open: "compras" });
   await expect(page.getByRole("heading", { name: "Plan publicado" })).toBeVisible();
 }
 async function choose(page: Page, method: string) {
@@ -224,12 +224,12 @@ test.describe("FE-06-01 · CU-050", () => {
     await line(page).getByRole("button", { name: /^Ver expediente/ }).click();
     await expect(file(page)).toContainText("Solicitud generada");
     await expect(button(page, "Generar solicitud")).toHaveCount(0);
-    await access(page, "planificador-b", "USER_B", "Cambiar cuenta");
+    await access(page, "planificador-b", "USER_B", { change: true, open: "compras" });
     await expect(page.getByText("Aún no hay líneas publicadas.")).toBeVisible();
     await expect(file(page)).toHaveCount(0);
     await button(page, "Expedientes (0)").click();
     await expect(page.getByText("Aún no hay expedientes.")).toBeVisible();
-    await access(page, "admin-a", "ADMIN_A", "Cambiar cuenta");
+    await access(page, "admin-a", "ADMIN_A", { change: true, open: "compras" });
     await expect(page.getByRole("heading", { name: "Acceso denegado" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Solicitudes de compra" })).toHaveCount(0);
     await page.getByRole("link", { name: "Usuarios y roles" }).click();

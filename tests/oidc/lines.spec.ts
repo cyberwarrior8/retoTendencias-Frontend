@@ -26,7 +26,7 @@ async function leave(page: Page, action: () => Promise<unknown>, accept = false)
 async function planner(page: Page) {
   page.setDefaultTimeout(8000);
   await page.goto(test.info().project.use.baseURL + "/#requerimientos");
-  await access(page, "planificador-a", "USER_A");
+  await access(page, "planificador-a", "USER_A", { open: "requerimientos" });
   await expect(button(page, "Actualizar lista")).toBeEnabled();
 }
 
@@ -373,7 +373,7 @@ test.describe("Detalle y envío en base desechable", () => {
     try {
       const admin = await context.newPage();
       await admin.goto(test.info().project.use.baseURL + "/#catalogo");
-      await access(admin, "admin-a", "ADMIN_A");
+      await access(admin, "admin-a", "ADMIN_A", { open: "catalogo" });
       await button(admin, "Editar CAMBIO").click();
       await admin.getByLabel("Estado").selectOption("INACTIVO");
       await admin.getByLabel("Vigente desde").fill("2000-01-02");

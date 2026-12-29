@@ -14,7 +14,7 @@ async function inspect(page: Page, info: TestInfo, name: string) {
 
 async function open(page: Page, b = false) {
   await page.goto(test.info().project.use.baseURL + "/#requerimientos");
-  await access(page, b ? "planificador-b" : "planificador-a", b ? "USER_B" : "USER_A");
+  await access(page, b ? "planificador-b" : "planificador-a", b ? "USER_B" : "USER_A", { open: "requerimientos" });
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const select = (name: string) => page.getByRole("combobox", { name, exact: true });
   await expect(button("Actualizar lista")).toBeEnabled();
@@ -321,7 +321,7 @@ test.describe("Cabeceras en una base desechable", () => {
     try {
       const admin = await context.newPage();
       await admin.goto(test.info().project.use.baseURL + "/#periodos");
-      await access(admin, "admin-a", "ADMIN_A");
+      await access(admin, "admin-a", "ADMIN_A", { open: "periodos" });
       await admin.getByRole("button", { name: "Suspender", exact: true }).click();
       await admin.getByLabel("Motivo del cambio").fill("Verificación temporal");
       await admin.getByRole("button", { name: "Confirmar" }).click();
@@ -350,7 +350,7 @@ test.describe("Cabeceras en una base desechable", () => {
     try {
       const admin = await context.newPage();
       await admin.goto(test.info().project.use.baseURL + "/#usuarios");
-      await access(admin, "admin-a", "ADMIN_A");
+      await access(admin, "admin-a", "ADMIN_A", { open: "usuarios" });
       await admin.getByRole("article").filter({ has: admin.getByText("planificador-a@example.invalid", { exact: true }) })
         .getByRole("button").click();
       await admin.getByRole("button", { name: "Asignar rol y permisos" }).click();

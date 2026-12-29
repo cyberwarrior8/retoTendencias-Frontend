@@ -20,7 +20,7 @@ test("RF-001 · alta, edición, logo, conflictos y estado confirmado", async ({ 
   const row = page.getByRole("article").filter({ hasText: key });
   const save = page.getByRole("button", { name: "Guardar cambios" });
   await page.goto("/plataforma#instituciones");
-  await access(page, "plataforma", "PLATFORM");
+  await access(page, "plataforma", "PLATFORM", { open: "instituciones" });
   await page.getByRole("button", { name: "Nueva institución" }).click();
   await expect(page.getByLabel("Dominio")).toHaveAttribute("placeholder", "compras.example.invalid");
   await expect(page.getByText("Por ejemplo, compras.example.invalid")).toHaveCount(0);
@@ -152,7 +152,7 @@ test("QA-ACC-01 · advertir coincidencias antes de guardar o reactivar", async (
   }
 
   await page.goto("/plataforma#instituciones");
-  await access(page, "plataforma", "PLATFORM");
+  await access(page, "plataforma", "PLATFORM", { open: "instituciones" });
   await fill(key, "Centro de formación " + key);
   await save.click();
   await expect(first).toContainText("Activa");
@@ -209,7 +209,7 @@ test("QA-ACC-01 · advertir coincidencias antes de guardar o reactivar", async (
 
 test("ESC-006 · el administrador ve su institución y conserva el borrador ante un conflicto", async ({ page }) => {
   await page.goto("/#instituciones");
-  await access(page, "admin-a", "ADMIN_A");
+  await access(page, "admin-a", "ADMIN_A", { open: "instituciones" });
   await expect(page.getByRole("article")).toHaveCount(1);
   await expect(page.getByRole("article")).toContainText("Institución A");
   await expect(page.getByRole("button", { name: "Nueva institución" })).toHaveCount(0);
@@ -235,7 +235,7 @@ test("ESC-006 · el administrador ve su institución y conserva el borrador ante
 test("una nueva consulta de sesión tras el cambio de nombre ya no encuentra la copia", async ({ page }) => {
   await page.goto("/#instituciones");
   const directory = page.waitForResponse(r => r.url().endsWith("/api/v1/instituciones") && r.status() === 200);
-  await access(page, "admin-a", "ADMIN_A");
+  await access(page, "admin-a", "ADMIN_A", { open: "instituciones" });
   const [row] = await (await directory).json();
   const edit = page.getByRole("button", { name: "Editar", exact: true });
   await edit.click();
@@ -260,7 +260,7 @@ test("permiso de consulta, error de lectura y recuperación", async ({ page }) =
   });
   await page.route("**/api/v1/instituciones", route => route.abort(), { times: 1 });
   await page.goto("/#instituciones");
-  await access(page, "admin-a", "ADMIN_A");
+  await access(page, "admin-a", "ADMIN_A", { open: "instituciones" });
   await page.getByRole("button", { name: "Reintentar" }).click();
   await expect(page.getByRole("article")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Desactivar" })).toHaveCount(0);
@@ -277,7 +277,7 @@ test("RF-001 · modificar el nombre conserva las cifras de los parámetros anida
   const row = page.getByRole("article").filter({ hasText: code });
   const submit = page.getByRole("button", { name: "Guardar cambios" });
   await page.goto("/plataforma#instituciones");
-  await access(page, "plataforma", "PLATFORM");
+  await access(page, "plataforma", "PLATFORM", { open: "instituciones" });
   await page.getByRole("button", { name: "Nueva institución" }).click();
   await page.getByLabel("Código").fill(code);
   await page.getByLabel("Nombre").fill("Prueba de precisión " + code);
@@ -313,7 +313,7 @@ test("01 · primer administrador sin departamento, reanudación y cambio obligat
   const row = page.getByRole("article").filter({ hasText: key });
   const btn = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/plataforma#instituciones");
-  await access(page, "plataforma", "PLATFORM");
+  await access(page, "plataforma", "PLATFORM", { open: "instituciones" });
   await expect(page.getByRole("article", { name: "Institución A", exact: true })
     .getByText("Crear primer administrador")).toHaveCount(0);
   await btn("Nueva institución").click();
@@ -405,7 +405,7 @@ test("administración · alta con región sin escribir JSON y recuperación de u
   const technical = page.getByLabel("Parámetros (JSON)");
   const save = page.getByRole("button", { name: "Guardar cambios" });
   await page.goto("/plataforma#instituciones");
-  await access(page, "plataforma", "PLATFORM");
+  await access(page, "plataforma", "PLATFORM", { open: "instituciones" });
   await page.getByRole("button", { name: "Nueva institución" }).click();
   await page.getByLabel("Código").fill(key);
   await page.getByLabel("Nombre").fill("Unidad administrativa " + key);
@@ -438,7 +438,7 @@ test("administración · alta con región sin escribir JSON y recuperación de u
 test("DEC-04 · no cambia la moneda de los precios institucionales al pasar de año", async ({ page }) => {
   test.skip(!process.env.PACC_GESTION, "Con el catálogo de ensayo en DOP");
   await page.goto("/#instituciones");
-  await access(page, "admin-a", "ADMIN_A");
+  await access(page, "admin-a", "ADMIN_A", { open: "instituciones" });
   await page.getByRole("button", { name: "Editar", exact: true }).click();
   await expect(page.getByLabel("Moneda")).toHaveAttribute("readonly", "");
   await page.getByRole("button", { name: "Cancelar" }).click();

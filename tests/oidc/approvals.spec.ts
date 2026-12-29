@@ -11,7 +11,7 @@ const endpoint = "**/api/v1/requerimientos/*/acciones";
 
 async function open(page: Page, user: string, key: string) {
   await page.goto("/#bandeja");
-  await access(page, user, key);
+  await access(page, user, key, { open: "bandeja" });
   await expect(page.getByRole("heading", { name: "Aprobaciones", exact: true })).toBeVisible();
 }
 

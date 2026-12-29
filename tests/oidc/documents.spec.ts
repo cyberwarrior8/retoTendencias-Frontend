@@ -14,7 +14,7 @@ const path = "**/api/v1/expedientes/*/cargas/*/contenido";
 
 async function login(page: Page, read = false) {
   await page.goto("/#compras");
-  await access(page, read ? "segundo-compras-a" : "compras-a", read ? "READER" : "WRITER");
+  await access(page, read ? "segundo-compras-a" : "compras-a", read ? "READER" : "WRITER", { open: "compras" });
   await button(page, "Ver expediente " + process.env.DOCUMENT_FOLDER).click();
   await button(page, "Ver documentos").click();
   await expect(page.getByRole("heading", { name: "Historial documental" })).toBeVisible();
@@ -107,14 +107,14 @@ test("paso 1 · confirmar sin repetir el PUT y recuperar dos versiones", async (
   await capture(page, info, "historial");
   await button(page, "Volver a compras").click();
   await expect(button(page, "Ver documentos")).toBeVisible();
-  await access(page, "segundo-compras-a", "READER", "Cambiar cuenta");
+  await access(page, "segundo-compras-a", "READER", { change: true, open: "compras" });
   await button(page, "Ver expediente " + process.env.DOCUMENT_FOLDER).click();
   await button(page, "Ver documentos").click();
   await expect(page.getByText("Solo consulta de documentos.")).toBeVisible();
   await expect(button(page, "Adjuntar documento")).toHaveCount(0);
   await expect(button(page, "Nueva versión")).toHaveCount(0);
   await download(page, first, original);
-  await access(page, "planificador-b", "USER_B", "Cambiar cuenta");
+  await access(page, "planificador-b", "USER_B", { change: true, open: "compras" });
   await expect(page.getByText("Aún no hay líneas publicadas.")).toBeVisible();
   await expect(button(page, "Expedientes (0)")).toBeVisible();
   await expect(page.getByText(/Acta 1|Acta 2|Recibo.txt/)).toHaveCount(0);

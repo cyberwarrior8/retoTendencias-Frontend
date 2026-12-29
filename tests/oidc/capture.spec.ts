@@ -187,7 +187,7 @@ async function concurrent(page: Page, admin: Page) {
   await button(page, "Cambiar insumo").click();
   await page.getByRole("button", { name: /^CAMBIO/ }).click();
   await admin.goto("/#catalogo");
-  await access(admin, "admin-a", "ADMIN_A");
+  await access(admin, "admin-a", "ADMIN_A", { open: "catalogo" });
   await button(admin, "Editar CAMBIO").click();
   await admin.getByLabel("Estado").selectOption("INACTIVO");
   await admin.getByLabel("Vigente desde").fill("2000-01-02");
@@ -224,7 +224,7 @@ test("QA-02-01 · CU-020 del formulario y la plantilla al saldo y al cierre", as
   test.setTimeout(150_000);
   page.setDefaultTimeout(10_000);
   await page.goto("/#requerimientos");
-  await access(page, "planificador-a", "USER_A");
+  await access(page, "planificador-a", "USER_A", { open: "requerimientos" });
   const newDraft = button(page, "Nuevo requerimiento");
   await newDraft.click();
   const area = page.getByRole("combobox", { name: "Área", exact: true });

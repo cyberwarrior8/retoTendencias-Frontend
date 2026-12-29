@@ -13,7 +13,7 @@ const values = (p: Page) => p.locator("dl dd strong");
 
 async function enter(page: Page, name: string) {
   await page.goto("/#panel");
-  await access(page, name, name);
+  await access(page, name, name, { open: "panel" });
   await expect(results(page)).toBeVisible();
 }
 
@@ -132,12 +132,12 @@ test.describe("FE-07-01 · ESC-043", () => {
     await expect(department(page)).toHaveValue("11");
     await expect(values(page)).toHaveText(["30.03 DOP", "5.00 DOP", "-25.03 DOP", "2.00 DOP", "4", "22.52 DOP",
       "16.65 %", "-83.35 %", "50.00 %", "3.50 días"]);
-    await access(page, "autoridad-b", "autoridad-b", "Cambiar cuenta");
+    await access(page, "autoridad-b", "autoridad-b", { change: true, open: "panel" });
     await expect(values(page)).toHaveText(["2.50 DOP", "2.50 DOP", "0.00 DOP", "0.00 DOP", "0", "0.00 DOP",
       "100.00 %", "0.00 %", "100.00 %", "0.00 días"]);
     await expect(department(page).locator("option[value='11']")).toHaveCount(0);
     await expect(page.getByText("30.03 DOP", { exact: true })).toHaveCount(0);
-    await access(page, "admin-a", "ADMIN_A", "Cambiar cuenta");
+    await access(page, "admin-a", "ADMIN_A", { change: true, open: "panel" });
     await expect(page.locator("h1")).toHaveText("Acceso denegado");
     await expect(page.getByRole("link", { name: "Panel de ejecución" })).toHaveCount(0);
   });
@@ -147,7 +147,7 @@ test.describe("FE-07-01 · ESC-043", () => {
     const admin = await browser.newPage({ baseURL });
     try {
       await admin.goto("/#usuarios");
-      await access(admin, "admin-a", "ADMIN_A");
+      await access(admin, "admin-a", "ADMIN_A", { open: "usuarios" });
       await admin.getByRole("article", { name: "Z auditor-reportes" }).getByRole("button").click();
       await admin.getByRole("button", { name: "Asignar rol y permisos" }).click();
       await admin.getByRole("checkbox", { name: "Consultar reportes" }).uncheck();

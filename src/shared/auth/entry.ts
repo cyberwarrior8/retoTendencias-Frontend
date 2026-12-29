@@ -8,16 +8,20 @@ export function explicitEntry(pathname: string) {
 
 // Solo orienta el aspecto y el reintento antes de que el proveedor confirme la entrada.
 const returnKey = "pacc.retorno";
-export function rememberReturn(platform: boolean, target: string) {
-  sessionStorage.setItem(returnKey, (platform ? "/plataforma" : "/") + target);
+export function loginHome(platform: boolean) {
+  return platform ? "/plataforma#inicio" : "/#inicio";
+}
+
+export function rememberReturn(platform: boolean) {
+  sessionStorage.setItem(returnKey, loginHome(platform));
 }
 
 export function readReturn() {
   try {
     const origin = sessionStorage.getItem(returnKey) ?? "";
-    return { platform: origin.startsWith("/plataforma#"), target: origin.slice(origin.indexOf("#")) };
+    return { platform: origin.startsWith("/plataforma#") };
   } catch {
-    return { platform: false, target: "" };
+    return { platform: false };
   }
 }
 

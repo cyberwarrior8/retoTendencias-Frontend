@@ -14,7 +14,7 @@ const end = "2026-04-01T05:59:59.123457+02:00";
 async function open(page: Page, other = false) {
   page.setDefaultTimeout(8000);
   await page.goto("/#auditoria");
-  await access(page, other ? "planificador-b" : "otro-director-a", other ? "AUDITOR_B" : "AUDITOR_A");
+  await access(page, other ? "planificador-b" : "otro-director-a", other ? "AUDITOR_B" : "AUDITOR_A", { open: "auditoria" });
   await expect(page.locator("h1")).toHaveText("Auditoría");
   await expect(page.getByRole("status")).toContainText("Página 1");
 }
@@ -177,7 +177,7 @@ test.describe("Auditoría institucional en una base desechable", () => {
     const admin = await browser.newPage({ baseURL });
     try {
       await admin.goto("/#auditoria");
-      await access(admin, "admin-a", "ADMIN_A");
+      await access(admin, "admin-a", "ADMIN_A", { open: "auditoria" });
       await expect(admin.locator("h1")).toHaveText("Acceso denegado");
       await expect(admin.getByRole("link", { name: "Auditoría" })).toHaveCount(0);
       await expect(admin.getByRole("article")).toHaveCount(0);
@@ -218,7 +218,7 @@ test.describe("Auditoría institucional en una base desechable", () => {
     const admin = await browser.newPage({ baseURL });
     try {
       await admin.goto("/#usuarios");
-      await access(admin, "admin-a", "ADMIN_A");
+      await access(admin, "admin-a", "ADMIN_A", { open: "usuarios" });
       await admin.getByRole("article", { name: "Z otro-director-a" }).getByRole("button").click();
       await button(admin, "Retirar permisos").click();
       await button(admin, "Confirmar").click();

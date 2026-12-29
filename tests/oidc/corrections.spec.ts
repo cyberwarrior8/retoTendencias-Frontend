@@ -18,7 +18,7 @@ async function inspect(page: Page, info: TestInfo, name: string) {
 async function open(page: Page, key?: string, foreign = false) {
   page.setDefaultTimeout(8000);
   await page.goto("/#requerimientos");
-  await access(page, foreign ? "planificador-b" : "planificador-a", foreign ? "USER_B" : "USER_A");
+  await access(page, foreign ? "planificador-b" : "planificador-a", foreign ? "USER_B" : "USER_A", { open: "requerimientos" });
   await page.getByRole("link", { name: "Correcciones" }).click();
   if (!key) return;
   await card(page, key).getByRole("button", { name: "Ver expediente" }).click();
@@ -209,7 +209,7 @@ test.describe("Correcciones en una base desechable", () => {
 
   test("consulta sin edición y recuperación de una lectura fallida", async ({ page }) => {
     await page.goto("/#correcciones");
-    await access(page, "otro-director-a", "READER");
+    await access(page, "otro-director-a", "READER", { open: "correcciones" });
     await card(page, "READ").getByRole("button", { name: "Ver expediente" }).click();
     await expect(timeline(page)).toBeVisible();
     await expect(page.getByRole("button", { name: /Guardar|Editar|Reenviar/ })).toHaveCount(0);

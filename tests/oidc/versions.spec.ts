@@ -13,7 +13,7 @@ const actions = "**/api/v1/periodos/*/versiones/*/acciones";
 
 async function login(page: Page, name: string, secret: string) {
   await page.goto("/#versiones");
-  await access(page, name, secret);
+  await access(page, name, secret, { open: "versiones" });
   await expect(page.getByRole("heading", { name: "Versiones del plan" })).toBeVisible();
 }
 
@@ -29,7 +29,7 @@ test.describe("FE-05-04 · vigencia del plan", () => {
 
   test("ESC-029 · conciliar, comparar y recuperar sin cambiar la publicación", async ({ page }, info) => {
     await page.goto("/#consolidacion");
-    await access(page, "admin-a", "ADMIN_A");
+    await access(page, "admin-a", "ADMIN_A", { open: "consolidacion" });
     await expect(page.locator(".plan-preview dd").filter({ hasText: /^3 de 3$/ })).toBeVisible();
     await page.getByRole("link", { name: "Versiones del plan" }).click();
     await expect(publication(page)).toContainText(process.env.PACC_PUBLICATION!);
@@ -179,7 +179,7 @@ test.describe("FE-05-04 · vigencia del plan", () => {
     await button(page, "Ver versión " + v2).click();
     await expect(record(page)).toContainText("Consolidada. Revisión 1");
     await expect(page.locator(".version-workspace button.primary")).toHaveCount(0);
-    await access(page, "planificador-b", "USER_B", "Cambiar cuenta");
+    await access(page, "planificador-b", "USER_B", { change: true, open: "versiones" });
     await expect(page.getByText("Aún no hay versiones consolidadas.")).toBeVisible();
     await expect(publication(page)).toHaveCount(0);
   });
