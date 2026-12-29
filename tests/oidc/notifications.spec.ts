@@ -6,7 +6,7 @@ test.skip(process.env.PACC_AVISOS_DEMO !== "1", "Requiere los once envíos de FE
 
 async function inbox(page: Page) {
   await page.goto("/#avisos");
-  await access(page, "director-a", "DIRECTOR_A");
+  await access(page, "director-a", "DIRECTOR_A", { open: "avisos" });
   await expect(page.getByRole("heading", { name: "Bandeja de avisos" })).toBeVisible();
   const rows = page.getByRole("list", { name: "Avisos recibidos" }).getByRole("listitem");
   await expect(rows).toHaveCount(10);
@@ -85,7 +85,7 @@ test("no conserva datos al cambiar de institución y admite ampliación", async 
   await appearance(page, "dark");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
-  await access(page, "planificador-b", "USER_B", "Cambiar cuenta");
+  await access(page, "planificador-b", "USER_B", { change: true, open: "avisos" });
   await expect(page.getByText("No tienes avisos.")).toBeVisible();
   await expect(page.getByText(key)).toHaveCount(0);
 });

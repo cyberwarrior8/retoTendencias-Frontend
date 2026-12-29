@@ -16,7 +16,7 @@ test("GAP-05 · saldar FAC-25 conserva pendiente el hito formal", async ({ page 
     await definition.press("Enter");
   }
   await page.goto("/#compras");
-  await access(page, "compras-a", "BUYER");
+  await access(page, "compras-a", "BUYER", { open: "compras" });
   await page.getByRole("button", { name: "Expedientes (1)" }).click();
   await page.getByRole("button", { name: /^Ver expediente/ }).click();
   await page.getByRole("button", { name: "Ver ejecución" }).click();

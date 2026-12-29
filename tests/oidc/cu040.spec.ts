@@ -26,7 +26,7 @@ async function recovered(page: Page) {
 
 test("paso 1 · repetir el marco, comparar y recuperar el primer corte publicado", async ({ page }) => {
   await page.goto("/#consolidacion");
-  await access(page, "admin-a", "CU040_ADMIN");
+  await access(page, "admin-a", "CU040_ADMIN", { open: "consolidacion" });
   await expect(page.locator(".plan-preview dd").filter({ hasText: /^3 de 4$/ })).toBeVisible();
   const posts: string[] = [];
   await page.route("**/consolidaciones", async route => {
@@ -74,7 +74,7 @@ test("paso 1 · repetir el marco, comparar y recuperar el primer corte publicado
 
 test("paso 2 · aprobar y publicar la recuperación, conciliar el recibo tras recargar", async ({ page }) => {
   await page.goto("/#versiones");
-  await access(page, "otro-director-a", "CU040_AUTHORITY");
+  await access(page, "otro-director-a", "CU040_AUTHORITY", { open: "versiones" });
   const version = process.env.CU040_RECOVERED!;
   await expect(selected(page)).toContainText("Versión " + version + ". Consolidada. Revisión 1");
   await expect(current(page)).toContainText(previous);

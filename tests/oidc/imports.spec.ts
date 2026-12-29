@@ -21,7 +21,7 @@ async function inspect(page: Page, info: TestInfo, name: string) {
 async function start(page: Page) {
   page.setDefaultTimeout(8000);
   await page.goto("/#requerimientos");
-  await access(page, "planificador-a", "USER_A");
+  await access(page, "planificador-a", "USER_A", { open: "requerimientos" });
   await button(page, "Nuevo requerimiento").click();
   await button(page, "Guardar borrador").click();
   await expect(page.getByRole("status")).toContainText("Revisión 1");
@@ -268,7 +268,7 @@ test.describe("Importación de detalle en una base desechable", () => {
     try {
       const second = await other.newPage();
       await second.goto(new URL("/#requerimientos", page.url()).href);
-      await access(second, "planificador-a", "USER_A");
+      await access(second, "planificador-a", "USER_A", { open: "requerimientos" });
       await button(second, "Abrir borrador").first().click();
       await button(second, "Guardar borrador").click();
       await expect(second.getByRole("status")).toContainText("Revisión 2");
@@ -285,7 +285,7 @@ test.describe("Importación de detalle en una base desechable", () => {
     try {
       const admin = await reviewer.newPage();
       await admin.goto(new URL("/#catalogo", page.url()).href);
-      await access(admin, "admin-a", "ADMIN_A");
+      await access(admin, "admin-a", "ADMIN_A", { open: "catalogo" });
       await button(admin, "Editar PAPEL").click();
       await admin.getByLabel("Precio de referencia").fill("14.70");
       await admin.getByLabel("Vigente desde").fill("2000-01-02");

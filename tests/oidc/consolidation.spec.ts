@@ -7,7 +7,7 @@ test.skip(process.env.PACC_CONSOLIDACION_DEMO !== "1", "Usar el ensayo aislado d
 
 test("recupera el resultado del corte y concilia cada aporte sin repetir la versión", async ({ page }, info) => {
   await page.goto("/#consolidacion");
-  await access(page, "admin-a", "ADMIN_A");
+  await access(page, "admin-a", "ADMIN_A", { open: "consolidacion" });
   const preview = page.getByRole("region", { name: "Vista previa" });
   await expect(preview.locator(".plan-metrics dd")).toHaveText(["50.06 DOP", "2 de 3", "1", "6"]);
   await page.screenshot({ path: info.outputPath("previa.png"), fullPage: true });
@@ -128,7 +128,7 @@ test("recupera el resultado del corte y concilia cada aporte sin repetir la vers
 
 test("una ejecución en curso o con origen contradictorio no se presenta como versión", async ({ page }) => {
   await page.goto("/#consolidacion");
-  await access(page, "admin-a", "ADMIN_A");
+  await access(page, "admin-a", "ADMIN_A", { open: "consolidacion" });
   const preview = page.getByRole("region", { name: "Vista previa" });
   await expect(preview.locator(".plan-metrics dd")).toHaveText(["50.06 DOP", "2 de 3", "1", "6"]);
   await page.setViewportSize({ width: 320, height: 740 });
@@ -195,7 +195,7 @@ test("una ejecución en curso o con origen contradictorio no se presenta como ve
 test("el periodo coincide con el calendario y la elegibilidad prevalece al cambiar el estado", async ({ page }, info) => {
   const eligible = page.waitForResponse(r => r.url().endsWith("/consolidaciones/elegibilidad"));
   await page.goto("/#consolidacion");
-  await access(page, "admin-a", "ADMIN_A");
+  await access(page, "admin-a", "ADMIN_A", { open: "consolidacion" });
   const actual = await (await eligible).json();
   const period = page.getByRole("combobox", { name: "Periodo", exact: true });
   const year = page.getByRole("combobox", { name: "Ejercicio fiscal", exact: true });
@@ -283,7 +283,7 @@ test("no genera un corte cuando solo quedan borradores", async ({ page }) => {
     await route.fulfill({ response, json: data });
   });
   await page.goto("/#consolidacion");
-  await access(page, "admin-a", "ADMIN_A");
+  await access(page, "admin-a", "ADMIN_A", { open: "consolidacion" });
   await expect(page.locator(".plan-preview dd")).toHaveText(["0.00 DOP", "0 de 1", "1", "0"]);
   await expect(page.getByRole("button", { name: "Generar consolidado" })).toBeDisabled();
   await page.getByLabel("Estado del requerimiento").selectOption("borrador");
@@ -293,7 +293,7 @@ test("no genera un corte cuando solo quedan borradores", async ({ page }) => {
 
 test("sin el rol administrador la ruta queda restringida", async ({ page }) => {
   await page.goto("/#consolidacion");
-  await access(page, "planificador-a", "USER_A");
+  await access(page, "planificador-a", "USER_A", { open: "consolidacion" });
   await expect(page.getByRole("heading", { name: "Acceso denegado" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Consolidación" })).toHaveCount(0);
 });

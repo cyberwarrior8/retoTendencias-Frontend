@@ -7,7 +7,7 @@ test.skip(process.env.PACC_AISLAMIENTO !== "1", "Ejecutar tests/fixtures/aislami
 
 async function enter(page: Page, user: string) {
   await page.goto("/#reportes");
-  await access(page, user, user);
+  await access(page, user, user, { open: "reportes" });
   await expect(page.getByRole("heading", { name: "Resultados de compras" })).toBeVisible();
 }
 

@@ -168,14 +168,14 @@ for (const action of ["Reintentar", "Iniciar sesión"]) {
     await page.route("**/protocol/openid-connect/token", route => route.abort(), { times: 1 });
     await authenticate(page, "plataforma", "PLATFORM");
     await expect(page.locator("h1")).toHaveText("No se pudo verificar el acceso");
-    await expect(page).toHaveURL(/\/plataforma#instituciones$/);
+    await expect(page).toHaveURL(/\/plataforma#inicio$/);
     await expect(page.locator("main[data-entry=platform]")).toBeVisible();
     await expect(page.locator("header, nav, main a")).toHaveCount(0);
     await page.getByRole("button", { name: action }).click();
     await expect(page.locator("main[data-portal]")).toHaveAttribute("data-entry", "platform");
     await expect(page.locator("#institution")).toHaveCount(0);
     await access(page, "plataforma", "PLATFORM");
-    await expect(page.locator("h1")).toHaveText("Instituciones");
+    await expect(page.locator("h1")).toHaveText("Mi acceso");
     expect(await page.evaluate(() => sessionStorage.getItem("pacc.retorno"))).toBeNull();
   });
 }
@@ -217,7 +217,7 @@ test("al limpiar la búsqueda sin resultados el foco vuelve al campo de borrador
     proyectoId: null, fuenteId: null, areaId: null, responsableId: null,
   }] }));
   await page.goto("/institucion/#requerimientos");
-  await access(page, "planificador-a", "USER_A");
+  await access(page, "planificador-a", "USER_A", { open: "requerimientos" });
   const search = page.getByRole("searchbox", { name: "Buscar borradores" });
   await search.fill("sin-datos");
   await page.getByRole("button", { name: "Limpiar búsqueda" }).press("Enter");
@@ -231,7 +231,7 @@ for (const action of ["cerrar", "cerrar sin escritura", "denegar"]) {
     const errors: string[] = [];
     page.on("pageerror", e => errors.push(e.name));
     await page.goto("/institucion/#requerimientos");
-    await access(page, "planificador-a", "USER_A");
+    await access(page, "planificador-a", "USER_A", { open: "requerimientos" });
     await expect(page.getByRole("button", { name: "Actualizar lista" })).toBeEnabled();
     await page.evaluate(blockWrites => {
       window.name = "pestana-de-prueba";
@@ -281,7 +281,7 @@ test("una sola pantalla de plataforma, sin directorio y con contraseña visible 
   await page.getByRole("button", { name: "Ocultar contraseña" }).click();
   await expect(password).toHaveAttribute("type", "password");
   await access(page, "plataforma", "PLATFORM");
-  await expect(page.locator("h1")).toHaveText("Instituciones");
+  await expect(page.locator("h1")).toHaveText("Mi acceso");
   expect(directory).toBe(0);
   expect(submissions).toBe(1);
 });
@@ -313,7 +313,7 @@ test("al cambiar la institución durante la comprobación final se cancela el en
   await expect(page.locator("#password")).toHaveValue("muestra");
 });
 
-test("un error de contraseña conserva la entrada institucional y el destino", async ({ page }) => {
+test("un error de contraseña conserva la entrada y el acceso correcto abre Mi acceso", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("pacc.tema", "dark"));
   await page.goto("/institucion#requerimientos");
   await page.getByLabel("Institución", { exact: true }).fill("A");
@@ -326,7 +326,7 @@ test("un error de contraseña conserva la entrada institucional y el destino", a
   await expect(page.locator("#password")).toHaveValue("");
   await expect(page.locator("#institution")).toBeVisible();
   await access(page, "planificador-a", "USER_A");
-  await expect(page.locator("h1")).toHaveText("Mis requerimientos");
+  await expect(page.locator("h1")).toHaveText("Mi acceso");
 });
 
 test("la plataforma solo ofrece apariencia y cierre de sesión incluso desde la raíz", async ({ page }) => {
@@ -356,7 +356,7 @@ test("13 · la configuración recuerda el tema y conserva ambas entradas", async
   await page.goto("/institucion#usuarios");
   await expect(page.locator("#kc-form-login")).toBeVisible();
   await expect(root).toHaveCSS("color-scheme", "light");
-  await access(page, "admin-a", "ADMIN_A");
+  await access(page, "admin-a", "ADMIN_A", { open: "usuarios" });
   await expect(page.locator("header")).toContainText("Institución A");
   await expect(page.locator("header button, header select")).toHaveCount(0);
   await expect(picker).toHaveCount(0);
@@ -394,7 +394,7 @@ test("13 · la configuración recuerda el tema y conserva ambas entradas", async
   await expect(page.locator("#kc-form-login")).toBeVisible();
   await expect(root).toHaveCSS("color-scheme", "dark");
   await page.goto("/plataforma#configuracion");
-  await access(page, "plataforma", "PLATFORM");
+  await access(page, "plataforma", "PLATFORM", { open: "configuracion" });
   await expect(picker).toHaveValue("light");
   await expect(root).toHaveCSS("color-scheme", "light");
   await expect(page.getByRole("button", { name: "Cambiar cuenta" })).toHaveCount(0);
@@ -408,7 +408,7 @@ test("13 · la configuración recuerda el tema y conserva ambas entradas", async
   await expect(page.locator("#institution")).toBeVisible();
   await expect(root).toHaveCSS("color-scheme", "dark");
   await page.goto("/plataforma#configuracion");
-  await access(page, "plataforma", "PLATFORM");
+  await access(page, "plataforma", "PLATFORM", { open: "configuracion" });
   await expect(picker).toHaveValue("light");
   await picker.selectOption("system");
   await page.reload();
@@ -434,7 +434,7 @@ test("13 · la configuración recuerda el tema y conserva ambas entradas", async
   await page.emulateMedia({ colorScheme: "light" });
   await expect(root).toHaveCSS("color-scheme", "light");
   await page.goto("/institucion#configuracion");
-  await access(page, "admin-a", "ADMIN_A");
+  await access(page, "admin-a", "ADMIN_A", { open: "configuracion" });
   await expect(picker).toHaveValue("dark");
   await picker.selectOption("light");
   await page.emulateMedia({ colorScheme: "dark" });

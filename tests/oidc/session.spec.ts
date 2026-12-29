@@ -12,7 +12,7 @@ function deferred() {
 test("PKCE, retorno, navegación protegida, recarga y salida", async ({ page }) => {
   await page.goto("/#instituciones");
   await expect(page.getByRole("navigation")).toHaveCount(0);
-  await access(page, "admin-a", "ADMIN_A");
+  await access(page, "admin-a", "ADMIN_A", { open: "instituciones" });
   await expect(page.locator("h1")).toHaveText("Instituciones");
   await expect(page.locator("header")).toContainText("Institución A");
   await brand(page);
@@ -33,7 +33,7 @@ test("PKCE, retorno, navegación protegida, recarga y salida", async ({ page }) 
 test("BE-01-02 · el registro de plataforma no da acceso a módulos institucionales", async ({ page }) => {
   test.skip(!process.env.PLATFORM, "Requiere BE-01-02 y la cuenta de plataforma");
   await page.goto("/plataforma#instituciones");
-  await access(page, "plataforma", "PLATFORM");
+  await access(page, "plataforma", "PLATFORM", { open: "instituciones" });
   await expect(page.locator("header")).toContainText("Plataforma PACC");
   await expect(page.locator("h1")).toHaveText("Instituciones");
   await expect(page.locator("main")).toContainText("Registro de instituciones");
@@ -43,7 +43,7 @@ test("BE-01-02 · el registro de plataforma no da acceso a módulos instituciona
 
 test("ESC-001 · dos pestañas conservan el ámbito durante una consulta tardía", async ({ page, context }) => {
   await page.goto("/#requerimientos");
-  await access(page, "planificador-a", "USER_A");
+  await access(page, "planificador-a", "USER_A", { open: "requerimientos" });
   await expect(page.locator("h1")).toHaveText("Mis requerimientos");
   await expect(page.getByRole("button", { name: "Actualizar lista" })).toBeEnabled();
   const other = await context.newPage();
@@ -58,7 +58,7 @@ test("ESC-001 · dos pestañas conservan el ámbito durante una consulta tardía
   }, { times: 1 });
   await page.getByText("Actualizar acceso").click();
   await pending.promise;
-  await access(other, "planificador-b", "USER_B");
+  await access(other, "planificador-b", "USER_B", { open: "correcciones" });
   await expect(other.locator("header")).toContainText("Institución B");
   gate.resolve();
   // El listado vuelve a validar la sesión al montarse. Esperar también esa lectura.
@@ -71,20 +71,23 @@ test("ESC-001 · dos pestañas conservan el ámbito durante una consulta tardía
 
 test("cambiar cuenta reemplaza ámbito y permisos, sin redirigir a una vista ajena", async ({ page }) => {
   await page.goto("/#instituciones");
-  await access(page, "admin-a", "ADMIN_A");
+  await access(page, "admin-a", "ADMIN_A", { open: "instituciones" });
   await expect(page.getByRole("link", { name: "Usuarios y roles" })).toBeVisible();
-  await access(page, "planificador-b", "USER_B", "Cambiar cuenta");
-  await expect(page.locator("h1")).toHaveText("Acceso denegado");
+  await access(page, "planificador-b", "USER_B", { change: true });
+  await expect(page.locator("h1")).toHaveText("Mi acceso");
   await expect(page.locator("header")).toContainText("Institución B");
   await expect(page.getByRole("link", { name: "Usuarios y roles" })).toHaveCount(0);
-  await page.getByText("Volver al inicio").click();
   await expect(page.locator("main")).toContainText("D1 - Departamento B1");
+  await page.goto("/#instituciones");
+  await expect(page.locator("h1")).toHaveText("Acceso denegado");
   await expect(page.locator("body")).not.toContainText("Institución A");
 });
 
 test("ESC-005 · una ruta directa con sesión caducada requiere nuevo acceso", async ({ page }) => {
   await page.goto("/#requerimientos");
-  await access(page, "planificador-a", "USER_A");
+  await access(page, "planificador-a", "USER_A", { open: "requerimientos" });
+  // Esperar a que la ruta elegida tras el acceso termine de cargar antes de simular la caducidad.
+  await expect(page.getByRole("button", { name: "Actualizar lista" })).toBeEnabled();
   await page.clock.setFixedTime(new Date(Date.now() + 86_400_000));
   await page.reload();
   await expect(page.locator("h1")).toHaveText("Sesión vencida");
@@ -96,13 +99,13 @@ test("ESC-005 · una ruta directa con sesión caducada requiere nuevo acceso", a
 
 test("ESC-005 · una denegación retira el contexto y permite recuperar el acceso", async ({ page }) => {
   await page.goto("/#requerimientos");
-  await access(page, "planificador-a", "USER_A");
+  await access(page, "planificador-a", "USER_A", { open: "requerimientos" });
   await page.route("**/api/v1/sesion", route => route.fulfill({ status: 401 }), { times: 1 });
   await page.getByText("Actualizar acceso").click();
   await expect(page.locator("h1")).toHaveText("Sesión vencida");
   await expect(page.locator("header")).toHaveCount(0);
   await access(page, "planificador-a", "USER_A");
-  await expect(page.locator("h1")).toHaveText("Mis requerimientos");
+  await expect(page.locator("h1")).toHaveText("Mi acceso");
   await page.route("**/api/v1/sesion", route => route.fulfill({ status: 403 }), { times: 1 });
   await page.getByText("Actualizar acceso").click();
   await expect(page.locator("h1")).toHaveText("Acceso denegado");
@@ -122,14 +125,14 @@ for (const cause of ["red", "503"]) {
     await expect(page.locator("main a")).toHaveCount(0);
     await expect(page.locator("nav")).toHaveCount(0);
     await page.getByRole("button", { name: "Reintentar" }).click();
-    await expect(page.locator("h1")).toHaveText("Correcciones");
+    await expect(page.locator("h1")).toHaveText("Mi acceso");
     await expect(page.locator("header")).toContainText("Institución B");
   });
 }
 
 test("una lectura interrumpida oculta los datos hasta revalidar la sesión", async ({ page }) => {
   await page.goto("/#requerimientos");
-  await access(page, "planificador-a", "USER_A");
+  await access(page, "planificador-a", "USER_A", { open: "requerimientos" });
   await page.route("**/api/v1/sesion", route => route.abort(), { times: 1 });
   await page.getByText("Actualizar acceso").click();
   await expect(page.locator("h1")).toHaveText("No se pudo verificar el acceso");
@@ -181,14 +184,14 @@ for (const same of [true, false]) {
     expect(await target.evaluate(() => sessionStorage.getItem("prueba.cuentaOculta"))).toBe("true");
     await expect(target.locator("#institution")).toHaveCount(0);
     await expect(target.locator("main")).not.toContainText("admin-a");
-    await access(target, "plataforma", "PLATFORM");
+    await access(target, "plataforma", "PLATFORM", { open: "instituciones" });
     await expect(target.locator("header")).toContainText("Plataforma PACC");
     await expect(target.locator("main")).toContainText("Registro de instituciones");
     await target.goto("/institucion#organizacion");
     await expect(target.locator("#username")).toHaveValue("");
     await expect(target.locator("#institution")).toHaveValue("");
     await expect(target.locator("#kc-login")).toBeDisabled();
-    await access(target, "admin-a", "ADMIN_A");
+    await access(target, "admin-a", "ADMIN_A", { open: "organizacion" });
     await expect(target.locator("header")).toContainText("Institución A");
     await expect(target.locator("h1")).toHaveText("Organización");
   });

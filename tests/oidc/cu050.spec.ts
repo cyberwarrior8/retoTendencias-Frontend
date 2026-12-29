@@ -16,7 +16,7 @@ const contents = (sc: string, detail: string) => Buffer.from(sc + " / OC-1 / FAC
 
 async function choose(page: Page, secondBuyer: boolean) {
   await page.goto("/#compras");
-  await access(page, secondBuyer ? "segundo-compras-a" : "compras-a", secondBuyer ? "SECOND" : "BUYER");
+  await access(page, secondBuyer ? "segundo-compras-a" : "compras-a", secondBuyer ? "SECOND" : "BUYER", { open: "compras" });
   await expect(line(page)).toContainText(fiscalYear);
   await expect(line(page)).toContainText("2 orígenes");
   await expect(line(page)).toContainText("7.51 DOP");
@@ -187,7 +187,7 @@ test("CU-050 · dos compradores, solicitud recuperada, pagos y dos versiones", a
 test("CU-050 · lectura histórica tras recuperar el plan y separación entre instituciones", async ({ page }, info) => {
   test.skip(step !== "lectura", "Usar la segunda fase de tests/fixtures/cu050.py");
   await page.goto("/#compras");
-  await access(page, "presupuesto-a", "READER");
+  await access(page, "presupuesto-a", "READER", { open: "compras" });
   await expect(line(page)).toContainText("Origen compartido con la versión " + process.env.PACC_PREVIOUS);
   await expect(line(page)).toContainText("Proceso activo");
   await expect(line(page)).toContainText(fiscalYear);
@@ -223,7 +223,7 @@ test("CU-050 · lectura histórica tras recuperar el plan y separación entre in
     }
     await route.fulfill({ response, json: rows });
   });
-  await access(page, "planificador-b", "USER_B", "Cambiar cuenta");
+  await access(page, "planificador-b", "USER_B", { change: true, open: "compras" });
   await expect(page.getByRole("article")).toContainText("Ejercicio " + alternate);
   await button(page, "Expedientes (1)").click();
   const own = button(page, "Ver expediente " + process.env.PACC_OTHER_FOLDER);

@@ -16,7 +16,7 @@ async function inspect(page: Page, info: TestInfo, name: string) {
 async function calendar(page: Page, user = "admin-a", key = "ADMIN_A") {
   page.setDefaultTimeout(10_000);
   await page.goto(test.info().project.use.baseURL + "/#periodos");
-  await access(page, user, key);
+  await access(page, user, key, { open: "periodos" });
   const year = page.getByRole("combobox", { name: "Ejercicio fiscal" });
   await expect(year).toBeEnabled();
   const id = user === "planificador-b" ? "2001" : exercise;
@@ -203,7 +203,7 @@ test("el ámbito de otra institución no contiene los periodos de A", async ({ p
 test("reintenta una lectura, mantiene fechas y bloquea el reenvío durante la recarga", async ({ page }) => {
   await page.route("**/api/v1/periodos/ejercicios", route => route.abort(), { times: 1 });
   await page.goto("/#periodos");
-  await access(page, "admin-a", "ADMIN_A");
+  await access(page, "admin-a", "ADMIN_A", { open: "periodos" });
   await page.getByRole("button", { name: "Reintentar consulta" }).click();
   const from = page.getByLabel("Desde");
   const to = page.getByLabel("Hasta");

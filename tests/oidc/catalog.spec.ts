@@ -14,7 +14,7 @@ async function inspect(page: Page, info: TestInfo, name: string) {
 async function open(page: Page, account = "admin-a", key = "ADMIN_A") {
   page.setDefaultTimeout(8_000);
   await page.goto("/#catalogo");
-  await access(page, account, key);
+  await access(page, account, key, { open: "catalogo" });
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await page.getByLabel("Fecha de consulta").fill("2027-01-15");
   await button("Buscar").click();

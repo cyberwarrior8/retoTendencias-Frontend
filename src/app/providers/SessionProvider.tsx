@@ -4,7 +4,7 @@ import { ApiError, createClient, type AccessFailure } from "../../shared/api/cli
 import { readSession } from "../../shared/api/contract/session";
 import type { PortalAccess } from "../../shared/auth/context";
 import { applyTheme, currentTheme, entryKey as themeKey, readTheme } from "../../shared/theme/preference";
-import { explicitEntry, forgetReturn, readReturn, rememberReturn } from "../../shared/auth/entry";
+import { explicitEntry, forgetReturn, loginHome, readReturn, rememberReturn } from "../../shared/auth/entry";
 import { clearExit, confirmExit, followExit, pendingExit, rememberExit, ticket, type Entry, type Ticket } from "../../shared/auth/logout";
 import { continuity, forgetActivity, type Reminder } from "../../shared/auth/continuity";
 import { forgetForms, openForms, type FormStore } from "../../shared/auth/forms";
@@ -108,7 +108,7 @@ export function SessionProvider({ manager, base }: Props) {
     if (callback) {
       forgetForms();
       const hint = readReturn();
-      history.replaceState(null, "", (hint.platform ? "/plataforma" : "/") + destination(hint.target));
+      history.replaceState(null, "", loginHome(hint.platform));
       forgetReturn();
     }
     let user: User | null;
@@ -130,7 +130,7 @@ export function SessionProvider({ manager, base }: Props) {
       if (!user) {
         return redirect(true);
       }
-      const resumed = user.state as { entry?: unknown; target?: unknown } | undefined;
+      const resumed = user.state as { entry?: unknown } | undefined;
       const requestedEntry = callback ? resumed?.entry : sessionStorage.getItem(entryKey);
       if (typeof requestedEntry !== "string") return invalidate("forbidden");
       let entry = requestedEntry;
@@ -143,7 +143,7 @@ export function SessionProvider({ manager, base }: Props) {
       }
       if (callback) {
         sessionStorage.setItem(entryKey, entry);
-        history.replaceState(null, "", (platform ? "/plataforma" : "/") + destination(resumed?.target));
+        history.replaceState(null, "", loginHome(platform));
       }
       if (!callback && platform && !requested)
         history.replaceState(null, "", "/plataforma" + destination(location.hash));
@@ -277,14 +277,13 @@ export function SessionProvider({ manager, base }: Props) {
     clearTab();
     // Atrás puede haber cambiado la ruta mientras esperábamos la confirmación del cierre.
     if (closed) history.replaceState(null, "", closed === "plataforma" ? "/plataforma" : "/");
-    const target = closed ? "#inicio" : destination(location.hash);
     try {
       if (!empty) await manager.removeUser();
       const platform = (closed ?? explicitEntry(location.pathname)) === "plataforma";
       const reference = platform ? "plataforma" : crypto.randomUUID();
-      rememberReturn(platform, target);
+      rememberReturn(platform);
       await manager.signinRedirect({
-        state: { entry: platform ? reference : "seleccion." + reference, target },
+        state: { entry: platform ? reference : "seleccion." + reference },
         prompt: "login", redirectMethod: "replace",
         extraQueryParams: { pacc_entrada: reference, pacc_tema: theme },
       });
