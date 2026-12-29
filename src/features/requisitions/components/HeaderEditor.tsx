@@ -29,8 +29,14 @@ function resume(data: Values, saved?: Partial<Values>, existing = false) {
   return data;
 }
 
+function unavailablePeriod(refs: Options, draft: Values) {
+  return !!draft.ejercicioId && !refs.periodos.some(p =>
+    p.parent === draft.ejercicioId && (!draft.periodoId || p.id === draft.periodoId));
+}
+
 export function HeaderEditor({ service, options, opened, period, close, showDetail, warn, verify }: Props) {
   const [refs, replace] = useState(options);
+  const [calendarFailed, setCalendarFailed] = useState(false);
   const [source, edit] = useState(opened);
   const recent = useLastForm(["cabecera", null]);
   const read = useFormReader();
@@ -67,22 +73,22 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
     if ((!tick && !pending) || busy) return;
     let current = true;
     service.options().then(data => {
-      if (current) replace(data);
-    }).catch(() => {
       if (current) {
-        replace(previous => ({ ...previous, periodos: [] }));
-        fail({ message: "No se pudo verificar el calendario. Actualiza las opciones." });
+        replace(data);
+        setCalendarFailed(false);
       }
+    }).catch(() => {
+      // Una consulta fallida no invalida las etiquetas de la última lectura confirmada.
+      if (current) setCalendarFailed(true);
     });
     return () => { current = false; };
   }, [service, tick, busy, pending]);
 
-  const unavailable = source && !refs.periodos.some(p => p.id === source.periodoId && p.parent === source.ejercicioId);
+  const unavailable = source && (calendarFailed || unavailablePeriod(refs, values(source)));
   // Una actualización del calendario nunca traslada una propuesta a otro periodo.
-  const closed = !source && !!draft.ejercicioId && !refs.periodos.some(p =>
-    p.parent === draft.ejercicioId && (!draft.periodoId || p.id === draft.periodoId));
+  const closed = !source && !calendarFailed && unavailablePeriod(refs, draft);
   const correction = opened && opened.estado !== "borrador";
-  const retryAllowed = pending && refs.periodos.some(p => p.id === String(pending.request.data.periodoId) &&
+  const retryAllowed = !calendarFailed && pending && refs.periodos.some(p => p.id === String(pending.request.data.periodoId) &&
     p.parent === String(pending.request.data.ejercicioId));
   const original = source ? values(source) : initial(options, period);
   const dirty = fields.some(f => original[f] !== draft[f]);
@@ -118,18 +124,20 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
         service.options(), checkRevision && source ? service.detail(source.requerimientoId) : undefined,
       ]);
       replace(next);
+      setCalendarFailed(false);
       if (latest && source) {
         if (BigInt(latest.revision) <= BigInt(source.revision)) throw new Error("Revisión antigua");
         compare(latest);
         fail({ message: correction ? "Otra sesión modificó la solicitud. Se conservó tu propuesta."
           : "Otra sesión modificó el borrador. Se conservó tu propuesta." });
-      } else {
+      } else if (!unavailablePeriod(next, draft)) {
         const invalid = validate(next, draft);
         if (invalid) fail(invalid);
         else report("Opciones actualizadas.");
       }
     } catch {
-      fail({ message: "No se pudo consultar la versión actual. Conservamos tus datos. Vuelve a intentarlo." });
+      if (checkRevision) fail({ message: "No se pudo consultar la versión actual. Conservamos tus datos. Vuelve a intentarlo." });
+      else setCalendarFailed(true);
     } finally { wait(false); }
   }
 
@@ -206,7 +214,7 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
 
   return <form data-unsaved={!!warning} className="surface draft-editor" ref={form} noValidate onSubmit={event => {
     event.preventDefault();
-    if (pending || busy || stale || unavailable || closed || related.blocked) return;
+    if (pending || busy || stale || calendarFailed || unavailable || closed || related.blocked) return;
     const invalid = validate(refs, draft);
     if (invalid) { report(""); fail(invalid); return; }
     if (canFinish()) void save(attempt(refs, draft, source));
@@ -221,11 +229,12 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
     </div>
     {source && <Summary row={source} />}
     {correction && <p>Guardar la cabecera deja la solicitud en Observado. Confirma la corrección desde el expediente.</p>}
-    {unavailable && !issue && <p className="error">El periodo ya no admite captura. Puedes consultar la cabecera.</p>}
+    {calendarFailed && <p role="alert" className="error">No se pudo verificar el calendario. Actualiza las opciones.</p>}
+    {unavailable && !calendarFailed && !issue && <p className="error">El periodo ya no admite captura. Puedes consultar la cabecera.</p>}
     {closed && <p role="alert" className="error">El periodo ya no admite captura. Actualiza las opciones o elige otro periodo abierto.</p>}
-    {!source && !closed && !refs.periodos.length && <p role="status">No hay periodos abiertos dentro del plazo fiscal.</p>}
+    {!source && !calendarFailed && !closed && !refs.periodos.length && <p role="status">No hay periodos abiertos dentro del plazo fiscal.</p>}
     {!source && !refs.departamentos.length && <p>No hay un departamento disponible para tu cuenta.</p>}
-    {!!(issue || notice) && <p ref={feedback} tabIndex={-1} role={issue ? "alert" : "status"} className={issue ? "error" : ""}>
+    {!!(issue || notice && !calendarFailed && !closed && !unavailable) && <p ref={feedback} tabIndex={-1} role={issue ? "alert" : "status"} className={issue ? "error" : ""}>
       {issue?.message ?? notice}
     </p>}
     {stale && !busy && (current && source ? <>
@@ -284,7 +293,7 @@ export function HeaderEditor({ service, options, opened, period, close, showDeta
         onClick={() => showDetail(source.requerimientoId)}>Detalle trimestral</button>}
       <button type="button" disabled={busy} onClick={() => reload()}>Actualizar opciones</button>
       {(!unavailable || dirty || copy.saved) && <SaveForLater draft={copy} fields={draft} disabled={busy} beforeSave={canFinish} leave={close} />}
-      {!unavailable && <button className="primary" disabled={busy || closed || related.blocked || !refs.periodos.length || !refs.departamentos.length}>
+      {!unavailable && <button className="primary" disabled={busy || calendarFailed || closed || related.blocked || !refs.periodos.length || !refs.departamentos.length}>
         {correction ? "Guardar cabecera" : "Guardar borrador"}
       </button>}
     </div>}
