@@ -77,8 +77,14 @@ test("ESC-001 · dos pestañas conservan el ámbito durante una consulta tardía
 test("cambiar cuenta reemplaza ámbito y permisos, sin redirigir a una vista ajena", async ({ page }) => {
   await page.goto("/#instituciones");
   await access(page, "admin-a", "ADMIN_A", { open: "instituciones" });
-  await expect(page.getByRole("link", { name: "Usuarios y roles" })).toBeVisible();
+  await page.getByRole("link", { name: "Usuarios y roles" }).click();
+  await page.getByRole("button", { name: "Crear usuario" }).click();
+  await page.getByRole("textbox", { name: "Nombre de la persona", exact: true }).fill("Copia de A");
+  await page.getByRole("button", { name: "Guardar para después" }).click();
+  await expect(page.getByRole("button", { name: "Crear usuario" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("pacc.formularios.v1")?.includes("Copia de A"))).toBe(true);
   await access(page, "planificador-b", "USER_B", { change: true });
+  expect(await page.evaluate(() => sessionStorage.getItem("pacc.formularios.v1"))).toBeNull();
   await expect(page.locator("h1")).toHaveText("Mi acceso");
   await expect(page.locator("header")).toContainText("Institución B");
   await expect(page.getByRole("link", { name: "Usuarios y roles" })).toHaveCount(0);
@@ -86,6 +92,30 @@ test("cambiar cuenta reemplaza ámbito y permisos, sin redirigir a una vista aje
   await page.goto("/#instituciones");
   await expect(page.locator("h1")).toHaveText("Acceso denegado");
   await expect(page.locator("body")).not.toContainText("Institución A");
+});
+
+test("PACC-13 · cambiar de cuenta abre Mi acceso aunque ambas puedan usar el módulo anterior", async ({ page }) => {
+  await openDrafts(page);
+  await page.reload();
+  await expect(page.locator("main h1")).toHaveText("Mis requerimientos");
+  const opened = page.waitForEvent("popup");
+  await page.evaluate(() => { window.open("/#requerimientos", "_blank"); });
+  const other = await opened;
+  await expect(other.locator("header")).toContainText("Institución A");
+  let exits = 0;
+  page.on("request", request => {
+    if (request.method() === "POST" && request.url().endsWith("/api/v1/sesion/cerrar")) exits++;
+  });
+  await access(page, "planificador-b", "USER_B", { change: true });
+  expect(exits).toBe(0);
+  await expect(page.locator("header")).toContainText("Institución B");
+  await expect(page.getByRole("link", { name: "Mis requerimientos" })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("Institución A");
+  await other.reload();
+  await expect(other.locator("header")).toContainText("Institución A");
+  await expect(other.locator("main h1")).toHaveText("Mis requerimientos");
+  await expect(page).toHaveURL(/#inicio$/);
+  await expect(page.locator("main h1")).toHaveText("Mi acceso");
 });
 
 test("ESC-005 · una ruta directa con sesión caducada requiere nuevo acceso", async ({ page }) => {
